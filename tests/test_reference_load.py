@@ -103,6 +103,10 @@ def test_load_data_is_synthetic_and_cannot_change_catalog_or_viewmodel():
     rows = mode.ark_rows(cat['Arks'])
     items = mode.inventory_rows()
     assert len(rows) == 300 and len(items) == 100
+    assert all(
+        len(title.splitlines()) == 3 and 'Testwerte:' in title.splitlines()[2]
+        for title, _ in rows
+    )
     assert len({key for _, key in rows + items}) == 400
     assert all('nur Belastungstest' in title and 'Typ:' in title for title, _ in rows)
     mode.select(rows[-1][1])

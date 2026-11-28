@@ -19,7 +19,8 @@ class LoadMode:
             [
                 (
                     f'Test {i + 1:03d} · {arks[i % len(arks)]["ArkName"]}\n'
-                    f'Typ: {arks[i % len(arks)]["ArkType"]} · nur Belastungstest',
+                    f'Typ: {arks[i % len(arks)]["ArkType"]}\n'
+                    'Testwerte: ANG 0 · Sekundärwert 0 · nur Belastungstest',
                     f'TEST_LOAD_ARK_{i:03d}',
                 )
                 for i in range(300)

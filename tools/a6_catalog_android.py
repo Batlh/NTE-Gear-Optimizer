@@ -1,6 +1,8 @@
 """Actual AVD gestures: sourced normal catalog versus isolated presentation load."""
 
 import json
+import os
+from android_ime_state import current_editor_input_type
 import subprocess
 import time
 import traceback
@@ -13,6 +15,7 @@ out.mkdir(parents=True, exist_ok=False)
 activity = 'io.github.batlh.nte_gear_optimizer/org.kivy.android.PythonActivity'
 records = []
 failure = None
+numeric_only = os.environ.get('NTE_A6_LOAD_NUMERIC_ONLY') == '1'
 
 
 def command(*args):
@@ -172,21 +175,24 @@ try:
     else:
         raise AssertionError('App did not start')
     assert s['load_mode']['available'] and not s['load_mode']['enabled']
-    command('--ez', 'nte_ci_frame_profiling', 'true')
-    rect, s = ui.reach(
-        lambda s: s['selectors']['Ark']['rect'], lambda s: s['page_scroll']
-    )
-    ui.tap(rect, s)
-    s = ui.fresh()
-    assert all('Typ:' in r['name'] for r in s['modal']['rows'] if r['id'] is not None)
-    s = list_to_last(s, 52, 'normal_arks')  # 51 sourced Arks + explicit no-choice
-    old_state = s['comparison_inputs']
-    for kind, count in [('arks', 300), ('inventory', 100)]:
-        s = command('--es', 'nte_ci_load_list', kind)
-        s = list_to_last(s, count, 'load_' + kind)
-        assert s['comparison_inputs'] == old_state, (
-            'Synthetic list mutated actual inputs'
+    if not numeric_only:
+        command('--ez', 'nte_ci_frame_profiling', 'true')
+        rect, s = ui.reach(
+            lambda s: s['selectors']['Ark']['rect'], lambda s: s['page_scroll']
         )
+        ui.tap(rect, s)
+        s = ui.fresh()
+        assert all(
+            'Typ:' in r['name'] for r in s['modal']['rows'] if r['id'] is not None
+        )
+        s = list_to_last(s, 52, 'normal_arks')  # 51 sourced Arks + explicit no-choice
+        old_state = s['comparison_inputs']
+        for kind, count in [('arks', 300), ('inventory', 100)]:
+            s = command('--es', 'nte_ci_load_list', kind)
+            s = list_to_last(s, count, 'load_' + kind)
+            assert s['comparison_inputs'] == old_state, (
+                'Synthetic list mutated actual inputs'
+            )
     for title, value in [
         ('Leistungstyp', 'DAMAGE'),
         ('Skalierung', 'ANG'),
@@ -203,7 +209,7 @@ try:
     assert s['step'] == 2
     original = s['comparison_inputs']
     input_count = len(s['inputs'])
-    for enabled in [False, True, True, False]:
+    for enabled in [] if numeric_only else [False, True, True, False]:
         s = command('--ez', 'nte_ci_load_mode', 'true' if enabled else 'false')
         assert s['load_mode']['enabled'] == enabled
         assert s['comparison_inputs'] == original and len(s['inputs']) == input_count
@@ -248,21 +254,60 @@ try:
         lambda s: s['load_inputs'][key]['rect'], lambda s: s['page_scroll']
     )
     ui.tap(rect, s)
+    input_stages = []
+    deadline = time.monotonic() + 15
+    while time.monotonic() < deadline:
+        s = ui.fresh()
+        ime_dump = ui.adb('shell', 'dumpsys', 'input_method')
+        ime = ui.read_ime_state(ime_dump)
+        flags = current_editor_input_type(ime_dump)
+        if s['load_inputs'][key]['focus'] and ime['shown'] and flags == 0x3002:
+            break
+    else:
+        raise AssertionError('Synthetic numeric field/IME not ready for real input')
+    assert s['load_inputs'][key]['text'] == ''
+    assert s['comparison_inputs'] == original
+    input_stages.append({'stage': 'IME_READY', 'text': '', 'actual_flags': flags})
     ui.adb('shell', 'input', 'text', '1')
     s = ui.fresh()
+    assert s['load_inputs'][key]['text'] == '1', s['load_inputs'][key]
+    assert s['comparison_inputs'] == original
+    input_stages.append({'stage': 'FIRST_DIGIT', 'text': '1'})
     ui.tap(s['load_decimal_buttons'][key], s)
+    s = ui.fresh()
+    assert s['load_inputs'][key]['text'] == '1,', s['load_inputs'][key]
+    assert s['comparison_inputs'] == original
+    input_stages.append({'stage': 'COMMA_BUTTON', 'text': '1,'})
     ui.adb('shell', 'input', 'text', '5')
     s = ui.fresh()
-    assert s['load_inputs'][key]['text'] == '1,5' and s['comparison_inputs'] == original
+    assert s['load_inputs'][key]['text'] == '1,5', s['load_inputs'][key]
+    assert s['comparison_inputs'] == original
+    input_stages.append({'stage': 'SECOND_DIGIT', 'text': '1,5'})
     (out / 'load_comma.png').write_bytes(
         subprocess.check_output(['adb', 'exec-out', 'screencap', '-p'])
     )
     ui.adb('shell', 'input', 'keyevent', '66')
     records.append(
-        {'kind': 'load_numeric_input', 'value': '1,5', 'actual_inputs_unchanged': True}
+        {
+            'kind': 'load_numeric_input',
+            'value': '1,5',
+            'actual_inputs_unchanged': True,
+            'input_stages': input_stages,
+        }
     )
 except Exception:
     failure = traceback.format_exc()
+    try:
+        (out / 'failure_state.json').write_text(
+            json.dumps(ui.state(), ensure_ascii=False, indent=2),
+            encoding='utf-8',
+            newline='\n',
+        )
+        (out / 'failure.png').write_bytes(
+            subprocess.check_output(['adb', 'exec-out', 'screencap', '-p'])
+        )
+    except Exception:
+        pass
 finally:
     (out / 'result.json').write_text(
         json.dumps(

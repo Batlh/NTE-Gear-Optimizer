@@ -47,4 +47,3 @@ jobs:
             build/a7_numbers_android
             build/a6_catalog_android
             build/a3_probe_apk.json
-

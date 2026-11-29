@@ -10,3 +10,14 @@
              if action == 'quit':
                  if self.dispatch('on_request_close'):
                      continue
+--- a/kivy/core/window/_window_sdl2.pyx
++++ b/kivy/core/window/_window_sdl2.pyx
+@@ -764,7 +764,7 @@
+             return ('textinput', s)
+         elif event.type == SDL_TEXTEDITING:
+             s = event.edit.text.decode('utf-8')
+-            return ('textedit', s)
++            return ('textedit', s, event.edit.start, event.edit.length)
+         elif event.type == SDL_DROPFILE:
+             return ('dropfile', event.drop.file)
+         elif event.type == SDL_DROPTEXT:

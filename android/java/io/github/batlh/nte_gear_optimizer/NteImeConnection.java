@@ -23,6 +23,7 @@ public final class NteImeConnection extends InputConnectionWrapper {
     public NteImeConnection(InputConnection connection) {
         super(connection, false);
         target = connection;
+        record("connectionCreated", new Object[]{}, state(), JSONObject.NULL);
     }
     public static synchronized void setEnabled(boolean value) { enabled = value; }
     private JSONObject state() {
@@ -39,12 +40,13 @@ public final class NteImeConnection extends InputConnectionWrapper {
         } catch (Exception error) { /* Observation must never alter input. */ }
         return row;
     }
-    private synchronized void record(String operation, Object[] args, JSONObject before, boolean result) {
+    private synchronized void record(String operation, Object[] args, JSONObject before, Object result) {
         synchronized (NteImeConnection.class) {
             if (!enabled) return;
             try {
                 JSONObject row = new JSONObject();
                 row.put("sequence", ++sequence);
+                row.put("connection", System.identityHashCode(this));
                 row.put("elapsedRealtimeNanos", SystemClock.elapsedRealtimeNanos());
                 row.put("uptimeMillis", SystemClock.uptimeMillis());
                 row.put("operation", operation);
@@ -113,6 +115,31 @@ public final class NteImeConnection extends InputConnectionWrapper {
     @Override public boolean endBatchEdit() {
         JSONObject before = state(); boolean result = super.endBatchEdit();
         record("endBatchEdit", new Object[]{}, before, result); return result;
+    }
+
+    @Override public boolean setComposingRegion(int start, int end, TextAttribute attr) {
+        JSONObject before = state(); boolean result = super.setComposingRegion(start, end, attr);
+        record("setComposingRegionWithAttribute", new Object[]{start, end}, before, result); return result;
+    }
+    @Override public boolean performEditorAction(int action) {
+        JSONObject before = state(); boolean result = super.performEditorAction(action);
+        record("performEditorAction", new Object[]{action}, before, result); return result;
+    }
+    @Override public void closeConnection() {
+        JSONObject before = state(); super.closeConnection();
+        record("closeConnection", new Object[]{}, before, JSONObject.NULL);
+    }
+    @Override public CharSequence getTextBeforeCursor(int length, int flags) {
+        JSONObject before = state(); CharSequence result = super.getTextBeforeCursor(length, flags);
+        record("getTextBeforeCursor", new Object[]{length, flags}, before, result == null ? JSONObject.NULL : result.toString()); return result;
+    }
+    @Override public CharSequence getTextAfterCursor(int length, int flags) {
+        JSONObject before = state(); CharSequence result = super.getTextAfterCursor(length, flags);
+        record("getTextAfterCursor", new Object[]{length, flags}, before, result == null ? JSONObject.NULL : result.toString()); return result;
+    }
+    @Override public CharSequence getSelectedText(int flags) {
+        JSONObject before = state(); CharSequence result = super.getSelectedText(flags);
+        record("getSelectedText", new Object[]{flags}, before, result == null ? JSONObject.NULL : result.toString()); return result;
     }
 
     /** CI only: uses the existing live connection, never creates a new editor. */

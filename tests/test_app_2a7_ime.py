@@ -86,3 +86,27 @@ def test_hook_selects_app_source_and_leaves_jni_template(monkeypatch, tmp_path):
     hook.before_apk_assemble(SimpleNamespace(_dist=SimpleNamespace(dist_dir=tmp_path)))
     assert app.read_text(encoding='utf-8') == 'original observed'
     assert template.read_text(encoding='utf-8') == 'original'
+
+
+def test_native_poll_patch_preserves_real_sdl_edit_bounds():
+    patch = (ROOT / 'build_recipes/kivy/nte-ime-observer.patch').read_text(
+        encoding='utf-8'
+    )
+    assert '+++ b/kivy/core/window/_window_sdl2.pyx' in patch
+    assert (
+        "+            return ('textedit', s, event.edit.start, event.edit.length)"
+        in patch
+    )
+    java = (
+        ROOT / 'android/java/io/github/batlh/nte_gear_optimizer/NteImeConnection.java'
+    ).read_text(encoding='utf-8')
+    for name in (
+        'performEditorAction',
+        'closeConnection',
+        'getTextBeforeCursor',
+        'getTextAfterCursor',
+        'getSelectedText',
+    ):
+        assert 'super.' + name in java
+        assert 'record("' + name + '"' in java
+    assert 'System.identityHashCode(this)' in java

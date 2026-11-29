@@ -19,6 +19,7 @@ class NumericKeyboard:
         self.apply = apply
         self.emit = emit
         self.last = None
+        self.locale_probe_state = {'status': 'NOT_REQUESTED'}
 
     def configure(self, widget, new_keyboard):
         flags = flags_for(widget)
@@ -46,4 +47,52 @@ def android_keyboard(emit):
 
             emit('numeric_keyboard_flags_failed', error=private_traceback(error))
 
-    return NumericKeyboard(apply, emit)
+    bridge = NumericKeyboard(apply, emit)
+
+    @run_on_ui_thread
+    def probe_locale_hint():
+        try:
+            editor = activity.mActivity.getCurrentFocus()
+            locale = str(
+                activity.mActivity.getResources()
+                .getConfiguration()
+                .getLocales()
+                .toLanguageTags()
+            )
+            text_view = autoclass('java.lang.Class').forName('android.widget.TextView')
+            if editor is None:
+                result = {'status': 'NO_FOCUSED_EDITOR', 'system_locale': locale}
+            elif not text_view.isInstance(editor):
+                result = {
+                    'status': 'UNSUPPORTED_SDL_VIEW',
+                    'editor_class': str(editor.getClass().getName()),
+                    'system_locale': locale,
+                }
+            else:
+                from jnius import cast
+
+                view = cast('android.widget.TextView', editor)
+                view.setImeHintLocales(
+                    autoclass('android.os.LocaleList').forLanguageTags('de-DE')
+                )
+                manager = cast(
+                    'android.view.inputmethod.InputMethodManager',
+                    activity.mActivity.getSystemService('input_method'),
+                )
+                manager.restartInput(editor)
+                result = {
+                    'status': 'REQUESTED_SAMSUNG_UNVERIFIED',
+                    'editor_class': str(editor.getClass().getName()),
+                    'system_locale': locale,
+                }
+            bridge.locale_probe_state = result
+            emit('numeric_locale_probe', **result)
+        except Exception as error:
+            bridge.locale_probe_state = {
+                'status': 'UNVERIFIED_ERROR',
+                'error_type': type(error).__name__,
+            }
+            emit('numeric_locale_probe', **bridge.locale_probe_state)
+
+    bridge.probe_locale_hint = probe_locale_hint
+    return bridge

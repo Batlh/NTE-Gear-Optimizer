@@ -290,5 +290,5 @@ def filter_arks(arks, character_id, mappings):
 
 
 def ark_display_name(row):
-    suffix = ' · 1.4 ungeprüft' if row.get('DataStatus') == STATUS else ''
+    suffix = ' · Altstand ungeprüft' if row.get('DataStatus') == STATUS else ''
     return row['ArkName'] + '\nTyp: ' + row.get('ArkType', 'unbekannt') + suffix

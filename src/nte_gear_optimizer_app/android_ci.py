@@ -82,6 +82,9 @@ def install_probe(app):
                 0,
             )
 
+        if intent.hasExtra('nte_ci_locale_hint_probe') and app.numeric_keyboard:
+            app.numeric_keyboard.probe_locale_hint()
+
         if intent.hasExtra('nte_ci_keyboard_scroll_skip'):
             skip = bool(intent.getBooleanExtra('nte_ci_keyboard_scroll_skip', True))
             Clock.schedule_once(
@@ -281,6 +284,9 @@ def install_probe(app):
                 'choice': app.load_mode.choice,
                 'fields': len(app.load_fields),
             },
+            'numeric_locale_probe': dict(
+                getattr(app.numeric_keyboard, 'locale_probe_state', {})
+            ),
             'numeric_flags': getattr(
                 getattr(app, 'numeric_keyboard', None), 'last', None
             ),

@@ -152,9 +152,10 @@ jobs:
           profile: pixel_2
           force-avd-creation: true
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -prop persist.sys.locale=de-DE
           script: |
             python tools/test_android_touch.py
+            python tools/a7_numbers_android.py
             python tools/a6_catalog_android.py
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: always()
@@ -163,3 +164,4 @@ jobs:
           path: |
             build/emulator_touch
             build/a6_catalog_android
+            build/a7_numbers_android

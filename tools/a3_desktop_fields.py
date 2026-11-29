@@ -336,6 +336,47 @@ class FieldProbe(ComparisonApp):
         self.evidence.append({'real_export_only': 'PASS'})
         yield 0.1
 
+    def numeric_matrix(self):
+        from a7_numeric_matrix import CASES
+
+        self.vm = ComparisonViewModel()
+        for k, v in {
+            'ProfileType': 'DAMAGE',
+            'ScalingStat': 'ANG',
+            'CritEligible': 'TRUE',
+            'BreakEligible': 'TRUE',
+            'CycleType': 'NONE',
+        }.items():
+            self.vm.set_override(k, v)
+        self.vm.item_y['ScalingPercentPP'] = '10'
+        for step in [1, 2]:
+            self.vm.step = step
+            self.render()
+            yield 0.1
+            assert not self.decimal_buttons
+            for key, widget in list(self.inputs.items()):
+                if key[0] == 'level':
+                    continue
+                for row in CASES:
+                    widget.focus = True
+                    widget.text = row['Raw']
+                    assert widget.text == row['Raw']
+                    if row['Valid'] == '0':
+                        assert widget._nte_hint.text
+                    widget.focus = False
+                    assert widget.text == row['Display'], (key, row, widget.text)
+                    self.evidence.append(
+                        {
+                            'phase2a7_numeric_field': ':'.join(key),
+                            'raw': row['Raw'],
+                            'display': widget.text,
+                            'status': 'PASS',
+                            'scope': 'Actual Kivy text/focus bindings; OS reachability tested separately',
+                        }
+                    )
+                    widget.text = ''
+        yield 0.1
+
     def scenarios(self):
         yield 0.5
         from a5_header_geometry import verify_header
@@ -345,6 +386,7 @@ class FieldProbe(ComparisonApp):
         if os.environ.get('NTE_A3_EXPORT_ONLY') == '1':
             yield from self.export_only()
             return
+        yield from self.numeric_matrix()
         from a5_desktop_touch_cases import cases as h01_cases
 
         yield from h01_cases(self, native_button)

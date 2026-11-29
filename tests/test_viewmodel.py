@@ -35,7 +35,6 @@ def ready_model(kind='DAMAGE', scale='ANG'):
         ('-0', '0'),
         ('', None),
         ('  ', None),
-        ('1 234,50', '1234.5'),
     ],
 )
 def test_normalization(raw, expected):
@@ -297,14 +296,14 @@ def test_all_bundled_profiles_and_branches_can_display_missing_inputs_without_cr
             assert vm.display()
 
 
-@pytest.mark.parametrize('value', ['2.560', '12.345', '1.234.567', '-2.560', '1.234,5'])
-def test_thousands_point_requires_local_help_without_interpretation(value):
+@pytest.mark.parametrize('value', ['1.234.567', '1,2.3', '1.234,5'])
+def test_multiple_separators_require_local_help_without_interpretation(value):
     from nte_gear_optimizer_app.viewmodel import InputFormatError, numeric_hint
     from nte_gear_optimizer_app import texts as T
 
     with pytest.raises(InputFormatError) as error:
         normalize(value)
-    assert error.value.hint == numeric_hint(value) == T.THOUSANDS_HINT
+    assert error.value.hint == numeric_hint(value) == T.SEPARATOR_HINT
 
 
 @pytest.mark.parametrize(
@@ -314,35 +313,33 @@ def test_german_decimal_and_plain_integer_are_unambiguous(raw, expected):
     assert normalize(raw) == expected
 
 
-def test_other_points_are_rejected_consistently_with_comma_help():
+def test_decimal_point_is_explicitly_accepted_with_visible_interpretation():
     from nte_gear_optimizer_app.viewmodel import numeric_hint
-    from nte_gear_optimizer_app import texts as T
 
-    with pytest.raises(ValueError):
-        normalize('1.5')
-    assert numeric_hint('1.5') == T.DECIMAL_HINT
+    assert normalize('1.5') == '1.5'
+    assert numeric_hint('1.5') == 'übernommen als 1,5'
 
 
 def test_ambiguous_active_value_keeps_local_raw_help_and_independent_delta():
     from nte_gear_optimizer_app import texts as T
 
     vm = ready_model()
-    vm.set_value('current', 'ScaleDirect', '2.560')
+    vm.set_value('current', 'ScaleDirect', '1.2.3')
     result = vm.calculate()
     assert result['engine']['Verdict'] is None
-    assert list(result['errors'].values()) == [T.THOUSANDS_HINT]
+    assert list(result['errors'].values()) == [T.SEPARATOR_HINT]
     assert result['part_deltas']['ScaleDirect'] == '10'
     compact = vm.compact_display()
     assert (
-        '2.560' + T.UNPARSED in vm.clarification_display()
-        and T.THOUSANDS_HINT in compact
+        '1.2.3' + T.UNPARSED in vm.clarification_display()
+        and T.SEPARATOR_HINT in compact
     )
     assert 'Δ 10' in compact
 
 
 def test_irrelevant_ambiguous_value_is_not_a_global_gate():
     vm = ready_model()
-    vm.set_value('current', 'CritRatePP', '2.560')
+    vm.set_value('current', 'CritRatePP', '1.2.3')
     assert vm.calculate()['engine']['Verdict'] == 'BETTER'
     assert not vm.last_result['errors']
 

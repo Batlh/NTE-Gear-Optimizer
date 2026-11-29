@@ -233,8 +233,8 @@ try:
             i.get('page') == 3 and i.get('widgets', 0) > 0 for i in inventories
         ), inventories
         if enabled:
-            assert all(350 <= i['widgets'] <= 550 for i in inventories), (
-                'Load should be about400 actual widgets',
+            assert all(250 <= i['widgets'] <= 450 for i in inventories), (
+                'Load after removal of all comma buttons: actual250..450 widgets',
                 inventories,
             )
 
@@ -273,16 +273,22 @@ try:
     assert s['load_inputs'][key]['text'] == '1', s['load_inputs'][key]
     assert s['comparison_inputs'] == original
     input_stages.append({'stage': 'FIRST_DIGIT', 'text': '1'})
-    ui.tap(s['load_decimal_buttons'][key], s)
+    assert not s['load_decimal_buttons']
+    ui.adb('shell', 'input', 'text', '.')
     s = ui.fresh()
-    assert s['load_inputs'][key]['text'] == '1,', s['load_inputs'][key]
+    assert s['load_inputs'][key]['text'] == '1.', s['load_inputs'][key]
     assert s['comparison_inputs'] == original
-    input_stages.append({'stage': 'COMMA_BUTTON', 'text': '1,'})
+    input_stages.append({'stage': 'DECIMAL_POINT', 'text': '1.'})
     ui.adb('shell', 'input', 'text', '5')
+    s = ui.fresh()
+    assert s['load_inputs'][key]['text'] == '1.5', s['load_inputs'][key]
+    assert s['comparison_inputs'] == original
+    input_stages.append({'stage': 'SECOND_DIGIT', 'text': '1.5'})
+    ui.adb('shell', 'input', 'keyevent', '66')
     s = ui.fresh()
     assert s['load_inputs'][key]['text'] == '1,5', s['load_inputs'][key]
     assert s['comparison_inputs'] == original
-    input_stages.append({'stage': 'SECOND_DIGIT', 'text': '1,5'})
+    input_stages.append({'stage': 'VISIBLE_COMMIT', 'text': '1,5'})
     (out / 'load_comma.png').write_bytes(
         subprocess.check_output(['adb', 'exec-out', 'screencap', '-p'])
     )

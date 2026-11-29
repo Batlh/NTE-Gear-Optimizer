@@ -31,35 +31,41 @@ def numeric_hint(value):
         parsed = normalize(value)
     except ValueUnavailable as error:
         return getattr(error, 'hint', T.MESSAGES['invalid'])
-    if parsed is not None and (
-        re.search(r',\d{3}$', value.strip())
-        or any(c in value.strip() for c in (' ', '\u00a0', '\u202f'))
-    ):
+    if parsed is not None and ('.' in value or re.search(r',\d{3}$', value.strip())):
         return 'übernommen als ' + parsed.replace('.', ',')
     return ''
 
 
 def normalize(value):
+    # Phase2A7: a single dot OR comma is decimal; no grouping separator.
     if value is None:
         return None
     if not isinstance(value, str):
         raise ValueUnavailable('Eingabe', True)
-    value = value.replace('\u00a0', ' ').replace('\u202f', ' ').strip()
+    value = value.strip()
     if any(c.isspace() for c in value):
-        if not re.fullmatch(r'[+-]?[0-9]{1,3}( [0-9]{3})+(,[0-9]+)?', value):
-            raise InputFormatError(
-                'Bitte Leerzeichen nur in Dreiergruppen verwenden, z. B. 2 560 – sonst ohne Leerzeichen eingeben.'
-            )
-        value = value.replace(' ', '')
-    if '.' in value:
-        if re.fullmatch(r'[+-]?[0-9]{1,3}(?:\.[0-9]{3})+', value.split(',')[0]):
-            raise InputFormatError(T.THOUSANDS_HINT)
-        raise InputFormatError(T.DECIMAL_HINT)
+        raise InputFormatError(T.GROUPING_HINT)
+    if value.count('.') + value.count(',') > 1:
+        raise InputFormatError(T.SEPARATOR_HINT)
     value = value.replace(',', '.')
     if not value:
         return None
     result = number(value)
     return '0' if result == 0 else text(result)
+
+
+def finish_numeric_edit(widget, focused):
+    # Never rewrite while composing: trimming 1.0 before the next 5 would
+    # turn a user's intended 1.05 into 15. Commit only on blur/Done.
+    if focused:
+        return
+    try:
+        parsed = normalize(widget.text)
+    except ValueUnavailable:
+        return
+    display = '' if parsed is None else parsed.replace('.', ',')
+    if widget.text != display:
+        widget.text = display
 
 
 ARK_LEVEL_HINT = 'Bitte ganze Zahl von 1 bis 80 eingeben (oder leer lassen)'

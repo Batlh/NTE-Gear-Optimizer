@@ -363,23 +363,21 @@ try:
     field = s['inputs']['current:ScaleDirect']
     assert field['text'] == '2560' and field['focus'], field
     screenshot('keyboard_open')
-    # The visible app comma button must work on keyboards without a comma key.
-    tap(s['decimal_buttons']['current:ScaleDirect'], s)
-    adb('shell', 'input', 'text', '5')
+    # Phase2A7: no per-field comma widgets; native decimal point is supported.
+    assert not s['decimal_buttons']
+    adb('shell', 'input', 'text', '.5')
     s = fresh()
     decimal_field = s['inputs']['current:ScaleDirect']
-    assert decimal_field['text'] == '2560,5' and decimal_field['focus']
-    assert read_ime_state(adb('shell', 'dumpsys', 'input_method'))['shown']
-    screenshot('decimal_comma_button')
+    assert decimal_field['text'] == '2560.5' and decimal_field['focus']
+    assert '2560,5' in decimal_field['hint']
+    screenshot('decimal_point_input')
     for _ in range(len(decimal_field['text'])):
         adb('shell', 'input', 'keyevent', '67')
     adb('shell', 'input', 'text', '2.560')
     s = fresh()
     ambiguous = s['inputs']['current:ScaleDirect']
-    assert ambiguous['text'] == '2.560' and 'Tausenderpunkt' in ambiguous['hint'], (
-        ambiguous
-    )
-    screenshot('thousands_point_hint')
+    assert ambiguous['text'] == '2.560' and '2,56' in ambiguous['hint'], ambiguous
+    screenshot('decimal_point_visible_interpretation')
     # Assignment step 6 requires the real screenshot as visibility evidence.
     # Android native surface panning is not represented by Kivy widget/matrix
     # coordinates here. Do not manufacture a visual PASS from those coordinates.
@@ -394,6 +392,7 @@ try:
     adb('shell', 'input', 'keyevent', '66')
     s = fresh()
     assert not s['inputs']['current:ScaleDirect']['focus']
+    assert s['inputs']['current:ScaleDirect']['text'] == '2,56'
     closed_dump = adb('shell', 'dumpsys', 'input_method')
     (out / 'ime_closed.txt').write_text(closed_dump, encoding='utf-8', newline='\n')
     closed_ime_state = read_ime_state(closed_dump)
@@ -419,7 +418,8 @@ try:
         'numeric_keyboard': {
             'actual_decimal_flags': 0x3002,
             'actual_level_flags': 2,
-            'comma_button_text': '2560,5',
+            'decimal_point_text': '2560.5',
+            'per_field_comma_buttons': 0,
             'ambiguous_input_text': '2.560',
             'ambiguous_input_hint': ambiguous['hint'],
         },

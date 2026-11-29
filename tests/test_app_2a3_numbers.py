@@ -11,11 +11,13 @@ from test_viewmodel import ready_model
 
 
 @pytest.mark.parametrize('space', [' ', '\u00a0', '\u202f'])
-def test_grouping_spaces_identical(space):
+def test_grouping_spaces_identically_rejected_under_phase2a7(space):
     raw = '2' + space + '560'
-    assert normalize(raw) == '2560'
-    assert numeric_hint(raw) == 'übernommen als 2560'
-    assert normalize('1' + space + '234' + space + '567,5') == '1234567.5'
+    with pytest.raises(InputFormatError):
+        normalize(raw)
+    assert numeric_hint(raw)
+    with pytest.raises(InputFormatError):
+        normalize('1' + space + '234' + space + '567,5')
     with pytest.raises(InputFormatError):
         normalize('25' + space + '60')
 

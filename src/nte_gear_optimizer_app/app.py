@@ -41,7 +41,12 @@ from .design_widgets import (
     StepSegments,
 )
 from kivy.uix.textinput import TextInput
-from .viewmodel import ComparisonViewModel, numeric_hint, ark_level_hint
+from .viewmodel import (
+    ComparisonViewModel,
+    numeric_hint,
+    ark_level_hint,
+    finish_numeric_edit,
+)
 from .legacy_reference import load_extended_catalog, filter_arks, ark_display_name
 from . import texts as T
 from .performance import timed
@@ -370,8 +375,6 @@ class ComparisonApp(App):
             widget = self.building_page['controls'][key]
             self.inputs[(group, field)] = widget
             self.input_hints[(group, field)] = widget._nte_hint
-            if getattr(widget, '_nte_comma', None) is not None:
-                self.decimal_buttons[(group, field)] = widget._nte_comma
             if widget.text != (value or ''):
                 widget.text = value or ''
             return widget._nte_box
@@ -393,6 +396,8 @@ class ComparisonApp(App):
             else 'text',
         )
         widget._nte_integer_only = group == 'level'
+        if group != 'level':
+            widget.bind(focus=finish_numeric_edit)
         widget.bind(on_text_validate=lambda field: setattr(field, 'focus', False))
         if self.keyboard_session:
             widget.bind(focus=self.keyboard_session.focus_changed)
@@ -433,25 +438,7 @@ class ComparisonApp(App):
 
         hint.bind(texture_size=resize)
         widget.bind(text=validate)
-        if KIVY_PLATFORM == 'android' and group != 'level':
-            row = BoxLayout(spacing=dp(4), size_hint_y=None, height=dp(50))
-            row.add_widget(widget)
-
-            def insert_comma():
-                widget.focus = True
-                widget.insert_text(',')
-
-            comma = self.button(
-                ',', insert_comma, cache_key='comma:' + group + ':' + field
-            )
-            comma.size_hint = (None, None)
-            comma.size = (dp(44), dp(50))
-            row.add_widget(comma)
-            self.decimal_buttons[(group, field)] = comma
-            widget._nte_comma = comma
-            box.add_widget(row)
-        else:
-            box.add_widget(widget)
+        box.add_widget(widget)
         box.add_widget(hint)
         validate(widget, widget.text)
         self.input_hints[(group, field)] = hint
@@ -1060,6 +1047,7 @@ class ComparisonApp(App):
             write_tab=False,
         )
         widget._nte_integer_only = False
+        widget.bind(focus=finish_numeric_edit)
         widget.bind(on_text_validate=lambda w: setattr(w, 'focus', False))
         if self.keyboard_session:
             widget.bind(focus=self.keyboard_session.focus_changed)
@@ -1090,22 +1078,7 @@ class ComparisonApp(App):
 
         hint.bind(texture_size=resize)
         widget.bind(text=validate)
-        if KIVY_PLATFORM == 'android':
-            field_row = BoxLayout(spacing=dp(4), size_hint_y=None, height=dp(50))
-            field_row.add_widget(widget)
-
-            def insert_comma():
-                widget.focus = True
-                widget.insert_text(',')
-
-            comma = self.button(',', insert_comma)
-            comma.size_hint = (None, None)
-            comma.size = (dp(44), dp(50))
-            field_row.add_widget(comma)
-            box.add_widget(field_row)
-            self.load_commas[key] = comma
-        else:
-            box.add_widget(widget)
+        box.add_widget(widget)
         box.add_widget(hint)
         widget._nte_hint = hint
         validate(widget, widget.text)
@@ -1200,7 +1173,7 @@ class ComparisonApp(App):
         if self.vm.catalog.get('LegacyReference') is not None:
             self.body.add_widget(
                 self.button(
-                    'Alte Daten ansehen (1.4 ungeprüft)',
+                    'Alte Daten ansehen (ungeprüft)',
                     self.open_legacy_library,
                     cache_key='legacy:library',
                 )

@@ -190,3 +190,21 @@ lassen. Keine gespeicherten Nutzerdaten vorhanden; Eingaben gelten je Sitzung.
   Für eine gezielte Prüfung einer Seite/Liste direkt nach deren fünf Gesten
   exportieren: Nur die letzten fünf Gesten behalten Rohbildprofile; ältere
   Gesten bleiben als Zusammenfassungen erhalten. Vor dem Beenden exportieren.
+
+
+## Ergänzung 2A-7 – Schritt 1
+
+- Nach Review als Update über 2A-6 installieren, nicht deinstallieren.
+- Die zusätzlichen Komma-Knöpfe neben Zahlenfeldern sind entfernt.
+- Komma und Punkt sind Dezimalzeichen. 1,5 / 1.5 / -1.5 eingeben.
+  Bei 2.560 steht noch während der Eingabe „übernommen als 2,56“; nach Fertig
+  bzw. Feldwechsel muss das Feld 2,56 anzeigen. Keine Tausendertrennzeichen.
+- 1.234.567 und 1,2.3 müssen direkt am betroffenen Feld einen Hinweis zeigen.
+  Andere bekannte Werte/Deltas dürfen deshalb nicht verschwinden.
+- Leer lassen bleibt unbekannt, nicht still0. Ark-Level bleibt eine Ganzzahl;
+  Dezimalzeichen/Emoji beim Level bleiben feldlokale Hinweise.
+- 1.05 langsam tippen: keine Null darf beim Tippen verschwinden. Nach Fertig1,05.
+- Zwischen Feldern bei geöffneter Samsung-Tastatur wechseln; kein Flackern und
+  kein verlorener erster Tastendruck. Rohdaten bei Startfehlern vollständig sichern.
+- Dieser Abschnitt behauptet noch keinen Erfolg der späteren Bildtakt-/GPU-
+  Varianten. Schalter-Kombinationen werden mit dem vollständigen2A7-Stand ergänzt.

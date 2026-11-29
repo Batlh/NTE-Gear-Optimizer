@@ -1,4 +1,4 @@
-"""Number flags and focus handoffs must not alter the accepted parser."""
+"""Number flags and focus handoffs preserve handoff while the Phase2A7 decimal contract is applied."""
 
 from pathlib import Path
 import runpy
@@ -51,15 +51,24 @@ def test_actual_managed_keyboard_handoff_preserves_native_editor():
     assert window.requests == 2 and applied == [12290, 2, 12290, 12290]
 
 
-@pytest.mark.parametrize('text', ['2.560', '12.345', '1.234.567', '1.5'])
-def test_keypad_never_converts_dot_to_a_different_value(text):
+@pytest.mark.parametrize('text', ['1.234.567', '1,2.3'])
+def test_keypad_rejects_multiple_decimal_separators(text):
     with pytest.raises(InputFormatError):
         normalize(text)
     assert numeric_hint(text)
 
 
 @pytest.mark.parametrize(
-    'text,expected', [('1,5', '1.5'), ('2560', '2560'), ('-1,5', '-1.5'), ('0', '0')]
+    'text,expected',
+    [
+        ('1,5', '1.5'),
+        ('1.5', '1.5'),
+        ('2.560', '2.56'),
+        ('2560', '2560'),
+        ('-1,5', '-1.5'),
+        ('-1.5', '-1.5'),
+        ('0', '0'),
+    ],
 )
 def test_comma_signed_and_integer_values_unchanged(text, expected):
     assert normalize(text) == expected

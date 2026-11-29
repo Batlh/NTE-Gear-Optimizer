@@ -14,7 +14,7 @@ STAT_LABELS = {
     'STAT_ANIMA_DMG': 'Anima-Schaden',
     'STAT_COSMOS_DMG': 'Kosmos-Schaden',
 }
-NOTICE = 'Stand 1.4, für 1.5 ungeprüft. Nur zum Nachlesen; wird nicht in die Berechnung übernommen.'
+NOTICE = 'Älterer Quellenstand, für 1.5 ungeprüft. Nur zum Nachlesen; wird nicht in die Berechnung übernommen.'
 
 
 def source_note(record):
@@ -67,7 +67,7 @@ def reference_sections(reference):
             text += (
                 '\nQuellhinweis: ' + (r.get('Notes') or 'keiner') + source_note(record)
             )
-        sets.append((row['SetID'], row['SetName'] + '\n1.4 ungeprüft', text))
+        sets.append((row['SetID'], row['SetName'] + '\nAltstand ungeprüft', text))
     sections.append(('sets', 'Kassetten-Sets', sets))
     cartridges = []
     for row in reference['CartridgeLevels']:
@@ -143,7 +143,7 @@ def reference_sections(reference):
     }
     for row in reference['ArkMixingContract']:
         r = row['Original']
-        title = labels.get(r['Field'], 'Quellenhinweis') + '\n1.4 ungeprüft'
+        title = labels.get(r['Field'], 'Quellenhinweis') + '\nAltstand ungeprüft'
         text = (
             NOTICE
             + '\nAus dem alten Projektvertrag; keine vollständige Wertetabelle je Ark und Mischstufe.\n\nOriginalhinweis: '

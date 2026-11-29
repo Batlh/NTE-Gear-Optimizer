@@ -205,3 +205,8 @@ NO_SINGLE_RATIO = 'Kein einzelnes Verhältnis für diese gemeinsame Zweigentsche
 
 def footer(test_mode=False, font_probe=False):
     return FONT_PROBE if test_mode and font_probe else SESSION
+
+
+# Phase2A7: no thousands grouping in numeric UI fields.
+GROUPING_HINT = 'Bitte ohne Tausendertrennzeichen eingeben, z. B. 2560. Komma oder Punkt ist das Dezimalzeichen.'
+SEPARATOR_HINT = 'Bitte nur ein Dezimalzeichen verwenden (Komma oder Punkt), z. B. 1,5.'

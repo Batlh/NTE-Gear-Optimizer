@@ -7,7 +7,7 @@ from types import SimpleNamespace
 import pytest
 
 from nte_gear_optimizer_app.load_mode import LoadMode
-from nte_gear_optimizer_app.viewmodel import numeric_hint
+from nte_gear_optimizer_app.viewmodel import numeric_hint, finish_numeric_edit
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -94,6 +94,7 @@ def builder(platform):
         'sp': lambda v: v,
         'rgba': lambda v: (1, 1, 1, 1),
         'numeric_hint': numeric_hint,
+        'finish_numeric_edit': finish_numeric_edit,
     }
     exec(
         compile(
@@ -115,29 +116,27 @@ def test_real_component_keeps_values_and_hints_separate_from_comparison(platform
     assert len(box.children) == 2 and w._nte_hint.text == ''
     assert w.keyboard_mode == ('managed' if platform == 'android' else 'auto')
     assert w.input_type == ('number' if platform == 'android' else 'text')
-    w.text = '2.560'
-    assert 'Tausenderpunkt' in w._nte_hint.text
-    assert app.load_mode.values[key] == '2.560'
+    w.text = '1.2.3'
+    assert 'Dezimalzeichen' in w._nte_hint.text
+    assert app.load_mode.values[key] == '1.2.3'
     assert app.inputs == {'actual': 'unchanged'}
     assert app.vm.current == {'ScaleDirect': '2560'}
     assert app.vm.item_x == {'ScaleDirect': '10'} and app.vm.item_y == {
         'ScaleDirect': '20'
     }
-    assert (
-        key in app.load_commas if platform == 'android' else key not in app.load_commas
-    )
+    assert not app.load_commas
 
 
-def test_actual_load_comma_button_preserves_focus_and_decimal_syntax():
+def test_load_fields_use_decimal_point_commit_without_comma_buttons():
     app = builder('android')
     key = (1, 'after', 'CritRatePP')
     app.load_text_input(key)
     w = app.load_fields[key]
-    w.text = '1'
-    app.load_commas[key].callback()
-    w.insert_text('5')
-    assert w.focus and w.text == '1,5'
-    assert app.load_mode.values[key] == '1,5' and not w._nte_hint.text
+    w.text = '1.50'
+    assert not app.load_commas
+    finish_numeric_edit(w, False)
+    assert w.text == '1,5' and app.load_mode.values[key] == '1,5'
+    assert not w._nte_hint.text
 
 
 def test_load_field_maps_are_retained_per_page_instead_of_accumulated_globally():

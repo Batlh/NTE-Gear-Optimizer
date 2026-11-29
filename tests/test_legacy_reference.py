@@ -170,7 +170,7 @@ def test_no_character_mapping_shows_all_arks_with_visible_type_and_status():
     )
     legacy = next(r for r in filtered if r.get('DataStatus') == STATUS)
     assert legacy['ArkType'] in ark_display_name(legacy)
-    assert '1.4 ungeprüft' in ark_display_name(legacy)
+    assert 'Altstand ungeprüft' in ark_display_name(legacy)
 
 
 def test_future_filter_requires_real_sourced_mapping_and_never_infers_guide_type():

@@ -13,7 +13,7 @@ from nte_gear_optimizer_app.probe_protocol import decode_probe
 from android_ime_state import read_ime_state
 
 assert os.environ.get('GITHUB_ACTIONS') == 'true'
-out = Path('build/a3_android_fields')
+out = Path(os.environ.get('NTE_A3_OUTPUT_DIR', 'build/a3_android_fields'))
 out.mkdir(parents=True, exist_ok=False)
 timeline = []
 started = time.monotonic()

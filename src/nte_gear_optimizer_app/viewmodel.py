@@ -9,6 +9,7 @@ from nte_gear_optimizer.comparison.recommendation import compare
 from nte_gear_optimizer.comparison.robust_branches import Branch
 from .catalog import load_catalog, branch_profile
 from . import texts as T
+from .numeric_domains import negative_policy
 from .performance import timed
 
 MANUAL_RELEASE = {
@@ -26,11 +27,35 @@ class InputFormatError(ValueUnavailable):
         super().__init__('Eingabe', True)
 
 
-def numeric_hint(value):
+def normalize_field(group, field, value):
+    parsed = normalize(value)
+    if (
+        parsed is not None
+        and number(parsed) < 0
+        and negative_policy(group, field) == 'NO'
+    ):
+        raise InputFormatError('Wert kann nicht negativ sein')
+    return parsed
+
+
+def numeric_hint(value, *, editing=False, group=None, field=None):
+    raw = (value or '').strip()
+    # Incomplete editing is not an error; commit still validates '.' and '-'.
+    if editing and (
+        raw in ('.', ',', '-', '-.', '-,') or re.fullmatch(r'-?[0-9]+[.,]', raw)
+    ):
+        return ''
     try:
-        parsed = normalize(value)
+        parsed = normalize_field(group, field, value)
     except ValueUnavailable as error:
         return getattr(error, 'hint', T.MESSAGES['invalid'])
+    if (
+        parsed is not None
+        and number(parsed) < 0
+        and negative_policy(group, field) == 'OPEN'
+        and group is not None
+    ):
+        return 'Vorzeichen ungeprüft'
     if parsed is not None and ('.' in value or re.search(r',\d{3}$', value.strip())):
         return 'übernommen als ' + parsed.replace('.', ',')
     return ''
@@ -50,6 +75,10 @@ def normalize(value):
     value = value.replace(',', '.')
     if not value:
         return None
+    if re.fullmatch(r'-?[0-9]+\.', value):
+        value = value[:-1]
+    elif re.fullmatch(r'-?\.[0-9]+', value):
+        value = value.replace('.', '0.', 1)
     result = number(value)
     return '0' if result == 0 else text(result)
 
@@ -320,11 +349,11 @@ class ComparisonViewModel:
         fields = self.fields()
         errors = {}
 
-        def parsed(group, prefix, active):
+        def parsed(group, prefix, active, group_name):
             result = {}
             for field in active:
                 try:
-                    result[field] = normalize(group.get(field))
+                    result[field] = normalize_field(group_name, field, group.get(field))
                 except ValueUnavailable as error:
                     result[field] = None
                     errors[prefix + ' ' + T.FIELD_LABELS.get(field, field)] = getattr(
@@ -333,11 +362,11 @@ class ComparisonViewModel:
             return result
 
         part_fields = fields + (['ScalingPercentPP'] if 'ScaleDirect' in fields else [])
-        current = parsed(self.current, T.CURRENT, fields)
-        x = parsed(self.item_x, T.PART_X, part_fields)
-        y = parsed(self.item_y, T.PART_Y, part_fields)
+        current = parsed(self.current, T.CURRENT, fields, 'current')
+        x = parsed(self.item_x, T.PART_X, part_fields, 'x')
+        y = parsed(self.item_y, T.PART_Y, part_fields, 'y')
         try:
-            white = normalize(self.white_panel_base)
+            white = normalize_field('white', 'WhitePanelBase', self.white_panel_base)
         except ValueUnavailable as error:
             white = None
             errors[T.FIELD_LABELS['WhitePanelBase']] = getattr(
@@ -347,18 +376,18 @@ class ComparisonViewModel:
 
         # Retain valid known inputs even when the selected performance type
         # no longer consumes them. Invalid irrelevant input is not a gate.
-        def known(group):
+        def known(group, group_name):
             result = {}
             for key, value in group.items():
                 try:
-                    result[key] = normalize(value)
+                    result[key] = normalize_field(group_name, key, value)
                 except ValueUnavailable:
                     result[key] = None
             return result
 
-        current_all = {**known(self.current), **current}
-        x_all = {**known(self.item_x), **x}
-        y_all = {**known(self.item_y), **y}
+        current_all = {**known(self.current, 'current'), **current}
+        x_all = {**known(self.item_x, 'x'), **x}
+        y_all = {**known(self.item_y, 'y'), **y}
         extra = [
             f
             for f in set(x_all) | set(y_all)

@@ -85,6 +85,13 @@ class DebugControl:
         self.scroll_observer.gc_policy = self.gc_policy
         self.scroll_observer.metrics.profile = self.frame_profiler
         self.metadata = build_metadata()
+        self.ime_trace = None
+        if self.metadata.get('test_build'):
+            from .ime_trace import ImeTrace
+
+            self.ime_trace = ImeTrace(
+                Window, self.journal.emit, android=platform == 'android'
+            )
         self.bound = weakref.WeakSet()
         self.full_report = False
         self.export_pool = ThreadPoolExecutor(
@@ -136,11 +143,13 @@ class DebugControl:
         ):
             self.input_flush_skips += 1
             return  # None keeps the recurring callback scheduled.
+        if getattr(self, 'ime_trace', None) is not None:
+            self.ime_trace.drain()
         self.journal.flush_inputs()
 
     def device(self):
         values = {
-            'app_version': '0.29.0 Phase 2A-6 (Profil-Test)',
+            'app_version': '0.29.0 Phase 2A-7 Schritt 1b (Eingabe-Diagnose)',
             'commit': self.metadata.get('commit', 'development-unbundled'),
             'version_code': None,
             'platform': platform,
@@ -578,6 +587,8 @@ class DebugControl:
             self.journal.exception(error, caught=True)
 
     def stop(self):
+        if self.ime_trace is not None:
+            self.ime_trace.stop()
         self.stopped = True
         self.export_pool.shutdown(wait=True, cancel_futures=True)
         self.scroll_observer.stop()

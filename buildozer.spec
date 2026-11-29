@@ -28,6 +28,7 @@ p4a.branch = develop
 p4a.commit = 9562d1b4f306d0af1e76991c711114010dea4152
 p4a.local_recipes = build_recipes
 p4a.bootstrap = sdl2
+p4a.hook = tools/android_ime_hook.py
 
 [buildozer]
 log_level = 2

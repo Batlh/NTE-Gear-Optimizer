@@ -361,9 +361,14 @@ class FieldProbe(ComparisonApp):
                     widget.focus = True
                     widget.text = row['Raw']
                     assert widget.text == row['Raw']
+                    if row.get('TypingInvalid', row['Valid']) == '0':
+                        if row['Raw'] in ('.', '-'):
+                            assert widget._nte_hint.text == ''
+                        elif row['Valid'] == '0':
+                            assert widget._nte_hint.text
+                    widget.focus = False
                     if row['Valid'] == '0':
                         assert widget._nte_hint.text
-                    widget.focus = False
                     assert widget.text == row['Display'], (key, row, widget.text)
                     self.evidence.append(
                         {

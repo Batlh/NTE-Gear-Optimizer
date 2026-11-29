@@ -208,3 +208,20 @@ lassen. Keine gespeicherten Nutzerdaten vorhanden; Eingaben gelten je Sitzung.
   kein verlorener erster Tastendruck. Rohdaten bei Startfehlern vollständig sichern.
 - Dieser Abschnitt behauptet noch keinen Erfolg der späteren Bildtakt-/GPU-
   Varianten. Schalter-Kombinationen werden mit dem vollständigen2A7-Stand ergänzt.
+
+
+## Phase 2A-7 Schritt 1b – Eingabe-Diagnose (H02 noch offen)
+
+Erst nach Review auf dem Samsung prüfen. Die neue Ereignisspur beobachtet
+die Eingaben unverändert; sie ist noch kein nachgewiesener Fix für den
+verlorenen Punkt. In einem Feld für einen aktuellen Bonus nacheinander:
+1. `1.5` zügig über die Samsung-Taste `.-` tippen.
+2. Nach dem Punkt kurz warten, dann die nächste Ziffer tippen.
+3. Den vorläufigen Punkt über dieselbe Taste durch Minus ersetzen.
+4. `2560.`, `.6`, `-.5` tippen und jeweils das Feld verlassen/Fertig drücken.
+5. Einen negativen Teilwert prüfen: Feldhinweis, keine unmögliche Rechnung.
+
+Danach im Debug-Menü **Vollständigen Bericht** wählen und die Berichtsdatei
+exportieren. Nur dieser enthält die gesamte rohe InputConnection-/SDL-Spur.
+Aktuelle Gesamtboni mit ungeklärter Vorzeichenregel zeigen bei Minus
+„Vorzeichen ungeprüft“. Noch keine Messung der Varianten aus Schritt 2–4.

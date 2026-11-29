@@ -129,7 +129,7 @@ jobs:
     needs: android-debug
     if: github.event_name == 'push' && github.repository == 'Batlh/NTE-Gear-Optimizer'
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
@@ -157,6 +157,7 @@ jobs:
             python tools/a7_prepare_locale.py
             python tools/test_android_touch.py
             python tools/a7_numbers_android.py
+            python tools/a7_input_connection_android.py
             python tools/a6_catalog_android.py
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: always()
@@ -166,3 +167,4 @@ jobs:
             build/emulator_touch
             build/a6_catalog_android
             build/a7_numbers_android
+            build/a7_input_connection_android

@@ -36,6 +36,7 @@ def install_probe(app):
         'boundaries': [],
         'flip_count': 0,
         'idle_snapshot_nonce': None,
+        'input_connection': {},
     }
     app.debug.pause_ci_snapshot_on_scroll = True
     app.debug.ci_snapshots_deferred = 0
@@ -81,6 +82,40 @@ def install_probe(app):
                 ),
                 0,
             )
+
+        if intent.hasExtra('nte_ci_input_connection_program_b64'):
+            # install_probe has already required BOTH emulator_test_only and
+            # an explicit CI launch. No replay endpoint exists in user ARM APK.
+            from android.runnable import run_on_ui_thread
+
+            import base64
+
+            program = base64.b64decode(
+                str(intent.getStringExtra('nte_ci_input_connection_program_b64'))
+            ).decode('utf-8')
+            nonce = str(intent.getStringExtra('nte_ci_input_connection_nonce'))
+
+            @run_on_ui_thread
+            def execute():
+                try:
+                    native = autoclass(
+                        'io.github.batlh.nte_gear_optimizer.NteImeConnection'
+                    )
+                    state = str(native.runProgram(activity.getCurrentFocus(), program))
+                    result = {'nonce': nonce, 'native_state': json.loads(state)}
+                    Clock.schedule_once(
+                        lambda dt: perf_state.__setitem__('input_connection', result), 0
+                    )
+                    app.debug.journal.emit('ci_input_connection_result', **result)
+                except Exception as error:
+                    failure = {'nonce': nonce, 'error_type': type(error).__name__}
+                    Clock.schedule_once(
+                        lambda dt: perf_state.__setitem__('input_connection', failure),
+                        0,
+                    )
+                    app.debug.journal.emit('ci_input_connection_error', **failure)
+
+            execute()
 
         if intent.hasExtra('nte_ci_locale_hint_probe') and app.numeric_keyboard:
             app.numeric_keyboard.probe_locale_hint()
@@ -284,6 +319,7 @@ def install_probe(app):
                 'choice': app.load_mode.choice,
                 'fields': len(app.load_fields),
             },
+            'input_connection': dict(perf_state['input_connection']),
             'numeric_locale_probe': dict(
                 getattr(app.numeric_keyboard, 'locale_probe_state', {})
             ),

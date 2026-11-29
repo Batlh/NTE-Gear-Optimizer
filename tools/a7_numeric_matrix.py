@@ -3,7 +3,7 @@
 import csv
 from pathlib import Path
 
-CASES = list(
+BASE_CASES = list(
     csv.DictReader(
         (
             Path(__file__).resolve().parents[1] / 'tests/fixtures/phase2a7_numbers.tsv'
@@ -11,3 +11,13 @@ CASES = list(
         delimiter='\t',
     )
 )
+
+EDGE_CASES = list(
+    csv.DictReader(
+        (
+            Path(__file__).resolve().parents[1] / 'tests/fixtures/phase2a7_1b_edges.tsv'
+        ).open(encoding='utf-8'),
+        delimiter='\t',
+    )
+)
+CASES = BASE_CASES + EDGE_CASES

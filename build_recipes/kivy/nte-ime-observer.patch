@@ -1,0 +1,12 @@
+--- a/kivy/core/window/window_sdl2.py
++++ b/kivy/core/window/window_sdl2.py
+@@ -581,6 +581,9 @@
+                 continue
+ 
+             action, args = event[0], event[1:]
++            observer = getattr(self, '_nte_sdl_observer', None)
++            if observer is not None and action in ('textinput', 'textedit', 'keydown', 'keyup'):
++                observer(action, args)
+             if action == 'quit':
+                 if self.dispatch('on_request_close'):
+                     continue

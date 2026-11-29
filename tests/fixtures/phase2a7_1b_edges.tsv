@@ -1,0 +1,8 @@
+Raw	Canonical	Display	Valid	TypingInvalid
+2560.	2560	2560	1	0
+2560,	2560	2560	1	0
+.6	0.6	0,6	1	0
+,6	0.6	0,6	1	0
+-.5	-0.5	-0,5	1	0
+.	NULL	.	0	0
+-	NULL	-	0	0

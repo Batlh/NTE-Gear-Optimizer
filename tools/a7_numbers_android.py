@@ -53,8 +53,11 @@ def enter(key, raw):
 def check(key, row):
     s = enter(key, row['Raw'])
     assert not s['decimal_buttons']
-    if row['Valid'] == '0':
-        assert s['inputs'][key]['hint']
+    if row.get('TypingInvalid', row['Valid']) == '0':
+        if row['Raw'] in ('.', '-'):
+            assert s['inputs'][key]['hint'] == ''
+        elif row['Valid'] == '0':
+            assert s['inputs'][key]['hint']
     if key == 'current:ScaleDirect' and row['Raw'] == '2.560':
         assert '2,56' in s['inputs'][key]['hint']
         (ui.out / 'point_before_commit.png').write_bytes(
@@ -210,7 +213,7 @@ try:
     ]['white:WhitePanelBase']
     for row in CASES:
         check('white:WhitePanelBase', row)
-    assert len(rows) == 28
+    assert len(rows) == 4 * len(CASES)
     result = {
         'status': 'PASS',
         'apk_commit': probe['metadata']['commit'],

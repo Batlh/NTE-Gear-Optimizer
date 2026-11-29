@@ -432,12 +432,15 @@ class ComparisonApp(App):
 
         def validate(_, value):
             hint.text = (
-                numeric_hint(value) if group != 'level' else ark_level_hint(value)
+                numeric_hint(value, editing=widget.focus, group=group, field=field)
+                if group != 'level'
+                else ark_level_hint(value)
             )
             resize()
 
         hint.bind(texture_size=resize)
         widget.bind(text=validate)
+        widget.bind(focus=lambda *_: validate(widget, widget.text))
         box.add_widget(widget)
         box.add_widget(hint)
         validate(widget, widget.text)
@@ -1073,11 +1076,12 @@ class ComparisonApp(App):
             box.height = dp(50) + hint.height
 
         def validate(_, value):
-            hint.text = numeric_hint(value)
+            hint.text = numeric_hint(value, editing=widget.focus)
             resize()
 
         hint.bind(texture_size=resize)
         widget.bind(text=validate)
+        widget.bind(focus=lambda *_: validate(widget, widget.text))
         box.add_widget(widget)
         box.add_widget(hint)
         widget._nte_hint = hint

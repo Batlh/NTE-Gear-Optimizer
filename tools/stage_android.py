@@ -47,6 +47,7 @@ info = {
                 'tools/configure_android_ci.py',
                 'tools/stage_android.py',
                 'tools/sign_android.py',
+                'tools/android_ime_hook.py',
             ]
         )
         .decode('utf-8')

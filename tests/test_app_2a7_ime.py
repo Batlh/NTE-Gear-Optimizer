@@ -66,3 +66,23 @@ def test_native_journal_keeps_real_composition_bounds_and_loss_count():
     trace.drain()
     assert calls[0] == ('android_input_connection', row)
     assert calls[1][0] == 'android_input_trace_dropped'
+
+
+def test_hook_selects_app_source_and_leaves_jni_template(monkeypatch, tmp_path):
+    spec = importlib.util.spec_from_file_location(
+        'path_hook', ROOT / 'tools/android_ime_hook.py'
+    )
+    hook = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(hook)
+    app = tmp_path / 'src/main/java/org/libsdl/app/SDLActivity.java'
+    template = (
+        tmp_path
+        / 'jni/SDL/android-project/app/src/main/java/org/libsdl/app/SDLActivity.java'
+    )
+    for p in (app, template):
+        p.parent.mkdir(parents=True)
+        p.write_text('original', encoding='utf-8', newline='\n')
+    monkeypatch.setattr(hook, 'observed_source', lambda source: source + b' observed')
+    hook.before_apk_assemble(SimpleNamespace(_dist=SimpleNamespace(dist_dir=tmp_path)))
+    assert app.read_text(encoding='utf-8') == 'original observed'
+    assert template.read_text(encoding='utf-8') == 'original'

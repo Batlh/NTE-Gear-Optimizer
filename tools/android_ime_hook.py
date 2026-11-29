@@ -24,9 +24,11 @@ def observed_source(source):
 
 def before_apk_assemble(toolchain):
     dist = Path(toolchain._dist.dist_dir)
-    candidates = list(dist.glob('**/org/libsdl/app/SDLActivity.java'))
-    assert len(candidates) == 1, candidates
-    path = candidates[0]
+    # The JNI tree also contains SDL's untouched Android-project template.
+    # Only this exact Gradle app source is compiled into the application.
+    path = dist / 'src/main/java/org/libsdl/app/SDLActivity.java'
+    if not path.is_file():
+        raise RuntimeError('Pinned Gradle app SDLActivity.java is missing')
     output = observed_source(path.read_bytes())
     with path.open('w', encoding='utf-8', newline='\n') as stream:
         stream.write(output.decode('utf-8'))

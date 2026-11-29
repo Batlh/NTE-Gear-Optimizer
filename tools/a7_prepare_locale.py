@@ -34,13 +34,20 @@ def prepare_locale():
     assert adb('shell', 'id', '-u') == '0'
     adb('shell', 'settings', 'put', 'system', 'system_locales', 'de-DE')
     adb('shell', 'setprop', 'persist.sys.locale', 'de-DE')
-    adb('shell', 'stop')
-    time.sleep(5)
-    adb('shell', 'start')
-    deadline = time.monotonic() + 100
+    # Full guest boot gives a genuine boot_completed barrier. Restarting
+    # only zygote left Activity/PackageManager transiently unavailable even
+    # after Configuration and a built-in package were queryable.
+    adb('unroot')
+    adb('wait-for-device')
+    adb('reboot')
+    adb('wait-for-device')
+    deadline = time.monotonic() + 180
     after = ''
     while time.monotonic() < deadline:
         try:
+            if adb('shell', 'getprop', 'sys.boot_completed') != '1':
+                time.sleep(2)
+                continue
             after = adb('shell', 'am', 'get-config')
             if ('de-rDE' in after or 'de-DE' in after) and adb(
                 'shell', 'pm', 'path', 'com.android.settings'

@@ -272,7 +272,30 @@ try:
                 hashlib.sha256((Path('src') / relative).read_bytes()).hexdigest()
                 == digest
             ), relative
-    adb('install', '-r', str(apk))
+    install_output = adb('install', '-r', str(apk))
+    assert 'Success' in install_output, (
+        'APK installation did not succeed',
+        install_output,
+    )
+    installed_path = adb(
+        'shell', 'pm', 'path', 'io.github.batlh.nte_gear_optimizer'
+    ).strip()
+    (out / 'install_preflight.json').write_text(
+        json.dumps(
+            {
+                'install_output': install_output,
+                'installed_path': installed_path,
+                'configuration': adb('shell', 'am', 'get-config'),
+            },
+            ensure_ascii=False,
+            indent=2,
+        ),
+        encoding='utf-8',
+        newline='\n',
+    )
+    assert installed_path.startswith('package:'), (
+        'Installed package is not available to PackageManager'
+    )
     installed_imes = adb('shell', 'ime', 'list', '-s').splitlines()
     latin_imes = [name.strip() for name in installed_imes if 'latin' in name.lower()]
     assert latin_imes, 'No installed Latin soft keyboard in emulator image'

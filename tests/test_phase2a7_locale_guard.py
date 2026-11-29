@@ -60,6 +60,8 @@ def test_exact_locale_restart_and_independent_config_check(monkeypatch):
             return '0'
         if a == ['shell', 'am', 'get-config']:
             return 'config: en-rUS' if len(calls) == 3 else 'config: de-rDE'
+        if a == ['shell', 'getprop', 'sys.boot_completed']:
+            return '1'
         if a == ['shell', 'pm', 'path', 'com.android.settings']:
             return 'package:/system/priv-app/Settings/Settings.apk'
         if a == ['shell', 'getprop', 'persist.sys.locale']:
@@ -71,9 +73,10 @@ def test_exact_locale_restart_and_independent_config_check(monkeypatch):
     assert 'en-rUS' in r['before'] and 'de-rDE' in r['after']
     assert (
         calls.index(['shell', 'setprop', 'persist.sys.locale', 'de-DE'])
-        < calls.index(['shell', 'stop'])
-        < calls.index(['shell', 'start'])
+        < calls.index(['unroot'])
+        < calls.index(['reboot'])
     )
+    assert ['shell', 'stop'] not in calls and ['shell', 'start'] not in calls
 
 
 def test_already_german_never_restarts_installed_app_framework(monkeypatch):

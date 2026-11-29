@@ -35,6 +35,7 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: |
+            python tools/a7_prepare_locale.py
             python tools/test_android_touch.py
             python tools/a7_numbers_android.py
             python tools/a6_catalog_android.py
@@ -47,3 +48,4 @@ jobs:
             build/a7_numbers_android
             build/a6_catalog_android
             build/a3_probe_apk.json
+            build/a7_locale_setup.json

@@ -60,6 +60,8 @@ def test_exact_locale_restart_and_independent_config_check(monkeypatch):
             return '0'
         if a == ['shell', 'am', 'get-config']:
             return 'config: en-rUS' if len(calls) == 3 else 'config: de-rDE'
+        if a == ['shell', 'pm', 'path', 'com.android.settings']:
+            return 'package:/system/priv-app/Settings/Settings.apk'
         if a == ['shell', 'getprop', 'persist.sys.locale']:
             return 'de-DE'
         return ''
@@ -72,3 +74,28 @@ def test_exact_locale_restart_and_independent_config_check(monkeypatch):
         < calls.index(['shell', 'stop'])
         < calls.index(['shell', 'start'])
     )
+
+
+def test_already_german_never_restarts_installed_app_framework(monkeypatch):
+    m = helper()
+    monkeypatch.setenv('GITHUB_ACTIONS', 'true')
+    calls = []
+
+    def adb(args, **kwargs):
+        a = args[1:]
+        calls.append(a)
+        assert 'root' not in a and 'stop' not in a and 'start' not in a
+        if a == ['get-serialno']:
+            return 'emulator-5554'
+        if a == ['shell', 'getprop', 'ro.kernel.qemu']:
+            return '1'
+        if a == ['shell', 'am', 'get-config']:
+            return 'config: de-rDE'
+        if a == ['shell', 'pm', 'path', 'com.android.settings']:
+            return 'package:/system/Settings.apk'
+        if a == ['shell', 'getprop', 'persist.sys.locale']:
+            return 'de-DE'
+        raise AssertionError(a)
+
+    monkeypatch.setattr(m.subprocess, 'check_output', adb)
+    assert m.prepare_locale()['status'] == 'ALREADY_GERMAN_NO_RESTART'

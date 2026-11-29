@@ -15,6 +15,17 @@ def prepare_locale():
     assert serial.startswith('emulator-'), 'Never change a physical device locale'
     assert adb('shell', 'getprop', 'ro.kernel.qemu') == '1'
     before = adb('shell', 'am', 'get-config')
+    if ('de-rDE' in before or 'de-DE' in before) and adb(
+        'shell', 'pm', 'path', 'com.android.settings'
+    ).startswith('package:'):
+        return {
+            'serial': serial,
+            'before': before,
+            'after': before,
+            'property': adb('shell', 'getprop', 'persist.sys.locale'),
+            'status': 'ALREADY_GERMAN_NO_RESTART',
+            'scope': 'Actual Android config and package manager ready; no framework restart after app installation',
+        }
     # Android's official localization guide requires the property plus a
     # framework restart. Emulator -prop did NOT update Configuration (en-US).
     # This root belongs only to the disposable AVD, never the local OS/device.
@@ -31,7 +42,9 @@ def prepare_locale():
     while time.monotonic() < deadline:
         try:
             after = adb('shell', 'am', 'get-config')
-            if 'de-rDE' in after or 'de-DE' in after:
+            if ('de-rDE' in after or 'de-DE' in after) and adb(
+                'shell', 'pm', 'path', 'com.android.settings'
+            ).startswith('package:'):
                 break
         except subprocess.CalledProcessError:
             pass
@@ -48,3 +61,14 @@ def prepare_locale():
         'scope': 'Disposable CI AVD only; actual app Resources locale is separately asserted',
         'source': 'https://developer.android.com/guide/topics/resources/localization#testing',
     }
+
+
+if __name__ == '__main__':
+    import json
+    from pathlib import Path
+
+    result = prepare_locale()
+    out = Path('build/a7_locale_setup.json')
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with out.open('x', encoding='utf-8', newline='\n') as f:
+        json.dump(result, f, ensure_ascii=False, indent=2)

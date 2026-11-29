@@ -139,6 +139,21 @@ try:
             'status': 'PASS',
         }
     )
+    # Negative control: Android commitText replaces an un-finished composing
+    # dot. Preserving it blindly would corrupt legitimate IME replacements.
+    focus('current:UniversalPP')
+    s = program([['commitText', '1'], ['setComposingText', '.'], ['commitText', '5']])
+    assert s['inputs']['current:UniversalPP']['text'] == '15'
+    rows.append(
+        {
+            'case': 'android_composition_replacement_control',
+            'expected': '15',
+            'actual': s['inputs']['current:UniversalPP'],
+            'native': s['input_connection'],
+            'status': 'PASS',
+            'samsung_sequence': 'UNVERIFIED',
+        }
+    )
     ui.adb('shell', 'input', 'keyevent', '66')
 
     from nte_gear_optimizer_app.numeric_domains import SIGN_DOMAINS

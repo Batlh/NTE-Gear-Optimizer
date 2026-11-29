@@ -370,6 +370,22 @@ class FieldProbe(ComparisonApp):
                     if row['Valid'] == '0':
                         assert widget._nte_hint.text
                     assert widget.text == row['Display'], (key, row, widget.text)
+                    if row['Canonical'] != 'NULL' and row['Canonical'].startswith('-'):
+                        # Independent expected contract: all item fields,
+                        # white basis and current scale are nonnegative.
+                        no_negative = (
+                            key[0] in ('x', 'y', 'white') or key[1] == 'ScaleDirect'
+                        )
+                        expected_hint = (
+                            'Wert kann nicht negativ sein'
+                            if no_negative
+                            else 'Vorzeichen ungeprüft'
+                        )
+                        assert widget._nte_hint.text == expected_hint, (
+                            key,
+                            row,
+                            widget._nte_hint.text,
+                        )
                     self.evidence.append(
                         {
                             'phase2a7_numeric_field': ':'.join(key),

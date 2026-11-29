@@ -54,7 +54,31 @@ def test_field_domains(group, field):
         group = 'white'
     assert normalize_field(group, field, '1.5') == '1.5'
     assert normalize_field(group, field, '') is None
-    if negative_policy(group, field) == 'NO':
+    item_fields = {
+        'ScaleDirect',
+        'ScalingPercentPP',
+        'UniversalPP',
+        'ElementPP',
+        'SkillPP',
+        'OtherPP',
+        'ReductionPP',
+        'CritRatePP',
+        'CritDamagePP',
+        'Break',
+        'ExtraBreakBuff',
+        'CycleIntensity',
+        'HealingPP',
+        'ShieldPP',
+    }
+    expected = (
+        'NO'
+        if (group in ('x', 'y') and field in item_fields)
+        or field == 'WhitePanelBase'
+        or (group == 'current' and field == 'ScaleDirect')
+        else 'OPEN'
+    )
+    assert negative_policy(group, field) == expected
+    if expected == 'NO':
         with pytest.raises(ValueUnavailable):
             normalize_field(group, field, '-15')
         assert (

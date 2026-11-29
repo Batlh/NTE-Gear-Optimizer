@@ -3,7 +3,10 @@
 from pathlib import Path
 import hashlib
 
-SDL_SHA = '5c66bc3a716d37979400b4dbf5637d08e9c202999606d2c3e54f3abc18bbfe50'
+# SDL 2.30.11 plus the pinned p4a SDLActivity.java.patch (six exact hunks).
+# p4a 9562d1b4f306d0af1e76991c711114010dea4152, patch blob
+# 434be4e8ba94d5aa0759b2b2df9fd69823806de7. See builder source-chain proof.
+SDL_SHA = '254aae4c8262232e5ff05a2d37b8b369cee7d3fdf473a3d8d5e737149b3f89c6'
 OLD = 'ic = new SDLInputConnection(this, true);'
 NEW = 'ic = new io.github.batlh.nte_gear_optimizer.NteImeConnection(new SDLInputConnection(this, true));'
 
@@ -19,7 +22,12 @@ def observed_source(source):
         restored = text.replace(NEW, OLD).encode('utf-8')
         assert hashlib.sha256(restored).hexdigest() == SDL_SHA
         return source
-    raise RuntimeError('Pinned SDLActivity.java differs; refuse speculative patch')
+    raise RuntimeError(
+        'Pinned p4a SDLActivity.java differs; expected='
+        + SDL_SHA
+        + ' actual='
+        + hashlib.sha256(source).hexdigest()
+    )
 
 
 def before_apk_assemble(toolchain):

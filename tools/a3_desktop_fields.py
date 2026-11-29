@@ -387,6 +387,11 @@ class FieldProbe(ComparisonApp):
             yield from self.export_only()
             return
         yield from self.numeric_matrix()
+        # The numeric matrix deliberately ends on step3. H01 starts on step1;
+        # restore its original independent precondition, not its assertions.
+        self.vm = ComparisonViewModel()
+        self.render()
+        yield 0.2
         from a5_desktop_touch_cases import cases as h01_cases
 
         yield from h01_cases(self, native_button)

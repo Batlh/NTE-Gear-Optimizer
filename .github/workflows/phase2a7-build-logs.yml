@@ -1,0 +1,26 @@
+name: phase2a7-completed-build-diagnostic
+on:
+  push:
+    branches: [v029-phase2a]
+    paths: [tools/a4_build_logs.py, .github/workflows/phase2a7-build-logs.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  completed-job-excerpt:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.14.10'
+      - name: Read only the completed failed build, never expose credentials
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python tools/a4_build_logs.py
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: a7-completed-build-diagnostic
+          path: build/a7_build_diagnostic

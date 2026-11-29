@@ -1449,24 +1449,31 @@ class ComparisonApp(App):
         self.vm.step = 1
         self.render()
         self.inputs[('current', 'ScaleDirect')].text = '2.560'
-        assert self.input_hints[('current', 'ScaleDirect')].text == T.THOUSANDS_HINT
+        assert '2,56' in self.input_hints[('current', 'ScaleDirect')].text
+        assert self.vm.calculate()['engine']['Verdict'] == 'BETTER'
+        field = self.inputs[('current', 'ScaleDirect')]
+        finish_numeric_edit(field, False)
+        assert field.text == '2,56'
+        field.text = '1.2.3'
+        assert self.input_hints[('current', 'ScaleDirect')].text == T.SEPARATOR_HINT
         result = self.vm.calculate()
         assert (
             result['engine']['Verdict'] is None
             and result['part_deltas']['ScaleDirect'] == '10'
         )
-        assert T.THOUSANDS_HINT in self.vm.compact_display()
+        assert T.SEPARATOR_HINT in self.vm.compact_display()
         Clock.schedule_once(lambda dt: self.capture_input_help(out), 0.7)
 
     def capture_input_help(self, out):
         self.capture_view(out, 'input_help')
         self.vm.set_value('current', 'ScaleDirect', '100')
-        self.vm.set_value('current', 'CritRatePP', '2.560')
+        self.vm.set_value('current', 'CritRatePP', '1.2.3')
         assert self.vm.calculate()['engine']['Verdict'] == 'BETTER'
         report = {
             'details_toggle': 'PASS',
             'show_all_toggle': 'PASS',
-            'thousands_field_hint': 'PASS',
+            'decimal_dot_visible_commit': 'PASS',
+            'multiple_separator_field_hint': 'PASS',
             'known_delta_retained': 'PASS',
             'irrelevant_field_not_global_gate': 'PASS',
             'normal_font_probe_hidden': T.footer(False, True) == T.SESSION,

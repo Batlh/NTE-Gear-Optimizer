@@ -108,3 +108,16 @@ def test_irrelevant_negative_part_does_not_block_active_output():
 def test_open_total_bonus_is_allowed_without_global_gate():
     assert negative_policy('current', 'ReductionPP') == 'OPEN'
     assert normalize_field('current', 'ReductionPP', '-1') == '-1'
+
+
+@pytest.mark.parametrize('side', ['x', 'y'])
+def test_negative_item_percentage_is_missing_for_white_input_dependency(side):
+    vm = ready_model()
+    vm.item_x['ScalingPercentPP'] = '0'
+    vm.item_y['ScalingPercentPP'] = '10'
+    assert vm.needs_white_base()
+    vm.set_value(side, 'ScalingPercentPP', '-1')
+    assert not vm.needs_white_base()
+    assert vm.calculate()['engine']['Verdict'] is None
+    vm.set_value(side, 'ScalingPercentPP', '1')
+    assert vm.needs_white_base()

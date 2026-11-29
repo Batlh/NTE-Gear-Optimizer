@@ -338,8 +338,12 @@ class ComparisonViewModel:
 
     def needs_white_base(self):
         try:
-            before = normalize(self.item_x.get('ScalingPercentPP'))
-            after = normalize(self.item_y.get('ScalingPercentPP'))
+            before = normalize_field(
+                'x', 'ScalingPercentPP', self.item_x.get('ScalingPercentPP')
+            )
+            after = normalize_field(
+                'y', 'ScalingPercentPP', self.item_y.get('ScalingPercentPP')
+            )
             return before is not None and after is not None and before != after
         except ValueUnavailable:
             return False

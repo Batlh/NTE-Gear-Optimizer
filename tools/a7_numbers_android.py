@@ -10,6 +10,7 @@ import tarfile
 import zipfile
 import time
 import traceback
+import hashlib
 import a3_android_common as ui
 from android_ime_state import current_editor_input_type
 from a7_numeric_matrix import CASES
@@ -79,7 +80,17 @@ def check(key, row):
 
 
 try:
-    apk = next(ui.Path('emulator_apk').rglob('*.apk'))
+    binding_path = ui.Path('build/a3_probe_apk.json')
+    binding = (
+        json.loads(binding_path.read_text(encoding='utf-8'))
+        if binding_path.exists()
+        else None
+    )
+    apk = (
+        ui.Path(binding['apk'])
+        if binding
+        else next(ui.Path('emulator_apk').rglob('*.apk'))
+    )
     with zipfile.ZipFile(apk) as archive:
         with tarfile.open(
             fileobj=io.BytesIO(archive.read('assets/private.tar')), mode='r:*'
@@ -90,7 +101,20 @@ try:
             encoding='utf-8'
         )
     )
-    assert metadata['commit'] == prior['app_source_commit'] == os.environ['GITHUB_SHA']
+    assert metadata['commit'] == prior['app_source_commit']
+    if not binding:
+        assert metadata['commit'] == os.environ['GITHUB_SHA']
+    else:
+        assert binding['test_driver_commit'] == os.environ['GITHUB_SHA']
+        assert binding['metadata'] == metadata
+    # Driver-only commits may reuse a native package only after the exact
+    # staged runtime and native build-input manifest were independently bound.
+    for relative, digest in metadata['files'].items():
+        if relative.startswith(('nte_gear_optimizer/', 'nte_gear_optimizer_app/')):
+            assert (
+                hashlib.sha256((ui.Path('src') / relative).read_bytes()).hexdigest()
+                == digest
+            ), relative
     assert metadata['emulator_test_only'] is True
     keyboard = json.loads(
         ui.Path('build/emulator_touch/keyboard_setup.json').read_text(encoding='utf-8')
@@ -100,6 +124,9 @@ try:
     )
     probe = {'metadata': metadata, 'keyboard': keyboard}
 
+    from a7_prepare_locale import prepare_locale
+
+    locale_setup = prepare_locale()
     ui.adb('shell', 'am', 'force-stop', 'io.github.batlh.nte_gear_optimizer')
     ui.adb('logcat', '-c')
     ui.adb(
@@ -180,6 +207,9 @@ try:
         'driver_commit': os.environ['GITHUB_SHA'],
         'matrix_rows': rows,
         'locale_probe': locale,
+        'locale_setup': locale_setup,
+        'runtime_files': metadata['files'],
+        'native_build_inputs': metadata['build_inputs'],
         'keyboard': probe['keyboard'],
         'per_field_comma_buttons': 0,
         'source_fixture': 'tests/fixtures/phase2a7_numbers.tsv',

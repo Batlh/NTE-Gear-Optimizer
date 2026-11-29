@@ -195,9 +195,19 @@ try:
     for key in ['x:ScaleDirect', 'y:ScaleDirect']:
         for row in CASES:
             check(key, row)
+    # Both percentages must be explicitly known and different. A blank
+    # current-part percentage is UNKNOWN, not an implicit zero.
+    enter('x:ScalingPercentPP', '0')
+    ui.adb('shell', 'input', 'keyevent', '66')
+    s = ui.fresh()
     enter('y:ScalingPercentPP', '10')
     ui.adb('shell', 'input', 'keyevent', '66')
     s = ui.fresh()
+    assert s['comparison_inputs']['before']['ScalingPercentPP'] == '0'
+    assert s['comparison_inputs']['after']['ScalingPercentPP'] == '10'
+    assert s['input_visibility']['white:WhitePanelBase']['tree_visible'], s[
+        'input_visibility'
+    ]['white:WhitePanelBase']
     for row in CASES:
         check('white:WhitePanelBase', row)
     assert len(rows) == 28

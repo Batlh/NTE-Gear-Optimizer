@@ -61,3 +61,13 @@ def test_grouping_is_not_a_second_number_convention(raw):
 @pytest.mark.parametrize('raw', ['80.8', '80,8', '80 8', '80ü8', '😀'])
 def test_level_remains_integer_and_outside_decimal_committer(raw):
     assert ark_level_hint(raw)
+
+
+def test_white_fixture_requires_explicit_current_part_percentage():
+    from nte_gear_optimizer_app.viewmodel import ComparisonViewModel
+
+    vm = ComparisonViewModel()
+    vm.item_y['ScalingPercentPP'] = '10'
+    assert not vm.needs_white_base(), 'Blank current part is UNKNOWN, never zero'
+    vm.item_x['ScalingPercentPP'] = '0'
+    assert vm.needs_white_base()

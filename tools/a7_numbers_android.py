@@ -37,6 +37,9 @@ def enter(key, raw):
     rect, s = ui.reach(lambda s: s['inputs'][key]['rect'], lambda s: s['page_scroll'])
     ui.tap(rect, s)
     s = wait_editor(key)
+    # A physical tap places the cursor at the tapped glyph, not at the end.
+    # Use an actual Android End key before backspaces; never set widget state.
+    ui.adb('shell', 'input', 'keyevent', '123')
     for _ in s['inputs'][key]['text']:
         ui.adb('shell', 'input', 'keyevent', '67')
     if raw:
@@ -89,7 +92,13 @@ try:
     )
     assert metadata['commit'] == prior['app_source_commit'] == os.environ['GITHUB_SHA']
     assert metadata['emulator_test_only'] is True
-    probe = {'metadata': metadata}
+    keyboard = json.loads(
+        ui.Path('build/emulator_touch/keyboard_setup.json').read_text(encoding='utf-8')
+    )
+    assert keyboard['selected'].startswith('com.google.android.inputmethod.latin/'), (
+        keyboard
+    )
+    probe = {'metadata': metadata, 'keyboard': keyboard}
 
     ui.adb('shell', 'am', 'force-stop', 'io.github.batlh.nte_gear_optimizer')
     ui.adb('logcat', '-c')
@@ -171,6 +180,7 @@ try:
         'driver_commit': os.environ['GITHUB_SHA'],
         'matrix_rows': rows,
         'locale_probe': locale,
+        'keyboard': probe['keyboard'],
         'per_field_comma_buttons': 0,
         'source_fixture': 'tests/fixtures/phase2a7_numbers.tsv',
         'scope': 'Actual ADB field input and IME/Done; Samsung comma and device performance remain unverified',

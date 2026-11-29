@@ -15,9 +15,59 @@ result = subprocess.run(
     ['gh', 'api', f'repos/Batlh/NTE-Gear-Optimizer/actions/jobs/{JOB}/logs'],
     capture_output=True,
 )
-assert result.returncode == 0, (
-    'Authenticated CI log read failed; credential output omitted'
-)
+attempts = []
+
+
+def safe_failure(process, method):
+    error = process.stderr.decode('utf-8', errors='replace')
+    codes = re.findall(r'HTTP (\d{3})', error)
+    reason = next(
+        (
+            name
+            for text, name in (
+                ('API rate limit exceeded', 'API_RATE_LIMIT'),
+                ('Resource not accessible', 'RESOURCE_ACCESS_DENIED'),
+                ('Not Found', 'NOT_FOUND'),
+                ('Bad credentials', 'AUTHENTICATION_FAILED'),
+                ('failed to create request', 'REQUEST_FAILED'),
+            )
+            if text.lower() in error.lower()
+        ),
+        'UNCLASSIFIED_CLI_ERROR',
+    )
+    return {
+        'method': method,
+        'exit': process.returncode,
+        'http_codes': codes,
+        'reason': reason,
+    }
+
+
+attempts.append(safe_failure(result, 'job_logs_api'))
+if result.returncode != 0:
+    result = subprocess.run(
+        [
+            'gh',
+            'run',
+            'view',
+            '46249799268',
+            '--repo',
+            'Batlh/NTE-Gear-Optimizer',
+            '--job',
+            str(JOB),
+            '--log',
+        ],
+        capture_output=True,
+    )
+    attempts.append(safe_failure(result, 'run_job_log_archive'))
+with (root / 'fetch_status.json').open('x', encoding='utf-8', newline='\n') as f:
+    json.dump(
+        {'source_job': JOB, 'attempts': attempts, 'credential_output': 'omitted'},
+        f,
+        indent=2,
+    )
+assert result.returncode == 0, 'CI log read unavailable; see redacted status codes'
+
 before = deque(maxlen=80)
 excerpt = []
 remaining = 0

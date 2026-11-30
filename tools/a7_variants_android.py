@@ -16,9 +16,28 @@ ACTIVITY = PKG + '/org.kivy.android.PythonActivity'
 records, gestures, idle_rows = [], [], []
 baseline_border_images = {}
 failure = None
+raw_fresh = ui.fresh
+observed_initial_window = False
+
+
+def native_window_evidence(name):
+    shot(name)
+    for service in ('window', 'input', 'power'):
+        (ui.out / (name + '_' + service + '.txt')).write_text(
+            ui.adb('shell', 'dumpsys', service), encoding='utf-8', newline='\n'
+        )
+    (ui.out / (name + '_state.json')).write_text(
+        json.dumps(ui.state(), ensure_ascii=False, indent=2),
+        encoding='utf-8',
+        newline='\n',
+    )
 
 
 def idle():
+    global observed_initial_window
+    if not observed_initial_window:
+        observed_initial_window = True
+        native_window_evidence('before_first_nonce')
     nonce = uuid.uuid4().hex
     ui.adb(
         'shell',
@@ -32,7 +51,7 @@ def idle():
         nonce,
     )
     for _ in range(24):
-        s = ui.fresh()
+        s = raw_fresh()
         p = s['performance_probe']
         if (
             p.get('idle_snapshot_nonce') == nonce
@@ -179,6 +198,11 @@ def idle_measurement():
     idle_rows.append(result)
 
 
+# The old driver used generic snapshots while performance observations can be
+# deferred. Request a bounded NEW nonce and idle state for every UI traversal.
+# This is read-only and brings the already running Activity to the foreground.
+ui.fresh = idle
+
 try:
     ui.adb('shell', 'am', 'force-stop', PKG)
     ui.adb('logcat', '-c')
@@ -268,6 +292,7 @@ try:
     assert groups and any(r['timing_perturbed'] for r in groups), groups
 except Exception:
     failure = traceback.format_exc()
+    native_window_evidence('failure_window')
 finally:
     ui.collect_private_debug()
     (ui.out / 'app_logcat.txt').write_text(

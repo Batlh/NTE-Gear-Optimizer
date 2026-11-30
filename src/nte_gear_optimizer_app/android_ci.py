@@ -10,6 +10,16 @@ from .probe_protocol import encode_probe
 from pathlib import Path
 
 
+def enable_native_fault_trace(emulator_only, opted_in, enable=None):
+    """Native abort callsites only in explicit isolated emulator diagnostics."""
+    if emulator_only is not True or opted_in is not True:
+        return False
+    if enable is None:
+        from faulthandler import enable
+    enable(all_threads=True)
+    return True
+
+
 def should_defer_snapshot(enabled, gesture):
     return bool(
         enabled and gesture is not None and gesture.get('slop_crossed') is not None
@@ -25,6 +35,7 @@ def install_probe(app):
     activity = autoclass('org.kivy.android.PythonActivity').mActivity
     if not activity.getIntent().getBooleanExtra('nte_ci_test', False):
         return
+    enable_native_fault_trace(metadata.get('emulator_test_only'), True)
     from kivy.clock import Clock
     from kivy.core.window import Window
     from .motion_buffer import MotionBuffer

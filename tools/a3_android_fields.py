@@ -75,6 +75,36 @@ try:
             break
         except AssertionError:
             pass
+    # The diagnostic log is intentionally bounded. Preserve startup exception
+    # evidence BEFORE the many-field scenario can rotate its old segments.
+    startup_rows = []
+    for name in ui.adb(
+        'shell',
+        'run-as',
+        'io.github.batlh.nte_gear_optimizer',
+        'find',
+        'files',
+        '-name',
+        'events_*.jsonl',
+    ).splitlines():
+        assert name.startswith('files/') and '..' not in name
+        startup_rows.extend(
+            json.loads(line)
+            for line in ui.adb(
+                'shell', 'run-as', 'io.github.batlh.nte_gear_optimizer', 'cat', name
+            ).splitlines()
+        )
+    startup_error = next(
+        row
+        for row in startup_rows
+        if row['event'] == 'exception'
+        and 'NTE_A3_TEST_EXCEPTION' in row.get('stacktrace', '')
+    )
+    (ui.out / 'startup_exception_evidence.json').write_text(
+        json.dumps(startup_error, ensure_ascii=False, indent=2),
+        encoding='utf-8',
+        newline='\n',
+    )
     from a3_h01_android_cases import run as h01_cases
 
     from a3_h01_keyboard_barrier import NativeUI
@@ -296,9 +326,39 @@ try:
         'native_keyboard_window',
     ]:
         assert any(row['event'] == event for row in events), event
-    assert any(
-        row['event'] == 'exception' and 'NTE_A3_TEST_EXCEPTION' in row['stacktrace']
+    retained_startup = [
+        row
         for row in events
+        if row['session'] == startup_error['session']
+        and row['seq'] == startup_error['seq']
+    ]
+    if retained_startup:
+        assert retained_startup == [startup_error]
+    else:
+        # This is allowed only if the whole older range was rotated out.
+        # Actual full-export stacktrace proof runs in a3_android_export.py.
+        same_session = [
+            row for row in events if row['session'] == startup_error['session']
+        ]
+        assert (
+            same_session
+            and min(row['seq'] for row in same_session) > startup_error['seq']
+        )
+    assert payload['state']['journal_health'] == {
+        'queue_dropped': 0,
+        'worker_error': None,
+    }
+    (ui.out / 'startup_retention_evidence.json').write_text(
+        json.dumps(
+            {
+                'startup': startup_error,
+                'retained': bool(retained_startup),
+                'first_retained_seq': min(row['seq'] for row in events),
+            },
+            indent=2,
+        ),
+        encoding='utf-8',
+        newline='\n',
     )
     session = payload['events'][-1]['session']
     current = [e['seq'] for e in events if e['session'] == session]

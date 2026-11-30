@@ -84,12 +84,45 @@ try:
         for e in payload['events']
     )
     (ui.out / ('Downloads_' + name)).write_bytes(data)
+    # Separate actual native full export before bounded-log rotation. Keep the
+    # default SHORT assertions above; do not silently replace that coverage.
+    s = ui.fresh()
+    ui.tap(s['debug_button'], s)
+    action('Bericht: Kurzbericht (Standard)')
+    action('Vollständig')
+    action('In Downloads speichern')
+    action('Fortfahren')
+    names = ui.adb('shell', 'ls', '/sdcard/Download').splitlines()
+    full_name = max(
+        n.strip()
+        for n in names
+        if n.startswith('NTE_Debugbericht_') and n.endswith('.txt')
+    )
+    assert full_name != name
+    full_data = ui.subprocess.check_output(
+        ['adb', 'exec-out', 'cat', '/sdcard/Download/' + full_name]
+    )
+    full_payload = json.loads(
+        full_data.decode('utf-8').split('--- NTE_DEBUG_JSON ---')[1]
+    )
+    assert full_payload['format'] == 'NTE_DEBUG_V1'
+    assert full_payload.get('report_mode') != 'SHORT'
+    assert any(
+        e['event'] == 'exception' and 'NTE_A3_TEST_EXCEPTION' in e.get('stacktrace', '')
+        for e in full_payload['events']
+    )
+    assert full_payload['state']['journal_health'] == {
+        'queue_dropped': 0,
+        'worker_error': None,
+    }
+    (ui.out / ('Full_Downloads_' + full_name)).write_bytes(full_data)
     result = {
         'status': 'PASS',
         'share_chooser': True,
         'downloads_json_roundtrip': True,
         'completed_share_export_timing': True,
         'default_short_report': True,
+        'full_native_exception_export': True,
         'report_bytes': len(data),
         'retained_events': len(payload['events']),
         'apk_commit': probe['metadata']['commit'],

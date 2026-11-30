@@ -1,5 +1,7 @@
 """Bounded per-combination/view/refresh summaries; no device success inference."""
 
+from collections import deque
+from copy import deepcopy
 import math
 import statistics
 
@@ -104,3 +106,57 @@ def summarize_by_variant(rows):
         results,
         key=lambda x: (x['combination'], x['scroll'] or '', x['refresh_hz'] or 0),
     )
+
+
+class VariantSummaryBuffer:
+    """Keep compact session comparisons independently of the raw-detail ring."""
+
+    def __init__(self, capacity=256):
+        self.rows = deque(maxlen=capacity)
+        self.total = 0
+
+    def append(self, row):
+        profile = row.get('frame_profile') or {}
+        state = row.get('render_variants') or {}
+        compact = {
+            key: row.get(key)
+            for key in (
+                'status',
+                'scroll',
+                'refresh_hz',
+                'fps',
+                'missed_frames_percent',
+                'frame_interval_p95_ms',
+                'variant_combination',
+            )
+        }
+        compact['render_variants'] = {
+            key: state.get(key) for key in ('combination', 'timing_perturbed')
+        }
+        compact['frame_profile'] = deepcopy(
+            {
+                'attribution': {
+                    'summary': profile.get('attribution', {}).get('summary', {})
+                },
+                'gpu_finish': {
+                    'statistics_ms': (profile.get('gpu_finish') or {}).get(
+                        'statistics_ms'
+                    )
+                },
+                'raw_truncated': profile.get('raw_truncated', False),
+            }
+        )
+        self.rows.append(compact)
+        self.total += 1
+
+    def metadata(self):
+        return {
+            'capacity': self.rows.maxlen,
+            'total_gestures': self.total,
+            'retained_gestures': len(self.rows),
+            'evicted_gestures': self.total - len(self.rows),
+            'scope': 'Latest256 compact gesture summaries;100 detail records/5raw profiles are separate. Any summary eviction is explicit; no unbounded per-frame storage.',
+        }
+
+    def groups(self):
+        return summarize_by_variant(self.rows)

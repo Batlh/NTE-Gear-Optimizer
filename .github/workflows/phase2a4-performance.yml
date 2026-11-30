@@ -209,7 +209,6 @@ jobs:
           path: build/windows_exact_package_recheck
 
   windows-startup-cause:
-    if: github.event.head_commit.message == 'Diagnose the reproducible Windows startup failure without changing runtime'
     runs-on: windows-2025
     timeout-minutes: 8
     env:

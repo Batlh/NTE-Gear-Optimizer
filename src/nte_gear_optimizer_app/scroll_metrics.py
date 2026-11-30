@@ -45,6 +45,9 @@ class ScrollMetrics:
         self.profile = None
         self.variants = None
         self.recent = deque(maxlen=100)
+        from .variant_summary import VariantSummaryBuffer
+
+        self.variant_summaries = VariantSummaryBuffer()
 
     def begin(self, identifier, x, y):
         self.finish()
@@ -187,6 +190,7 @@ class ScrollMetrics:
             for old in list(self.recent)[:-4]:
                 old.get('frame_profile', {}).pop('rows', None)
                 old.get('frame_profile', {}).get('attribution', {}).pop('frames', None)
+        self.variant_summaries.append(row)
         self.recent.append(row)
         try:
             # CPU detail lives in the bounded report state. Duplicating it in
@@ -199,14 +203,11 @@ class ScrollMetrics:
             pass
 
     def summary(self):
-        from .variant_summary import summarize_by_variant
-
-        from .variant_summary import summarize_by_variant
-
         measured = [r for r in self.recent if 'fps' in r]
         return {
             'gestures': list(self.recent),
-            'by_variant_view': summarize_by_variant(self.recent),
+            'by_variant_view': self.variant_summaries.groups(),
+            'variant_summary_retention': self.variant_summaries.metadata(),
             'measured_gesture_count': len(measured),
             'median_gesture_fps': statistics.median([r['fps'] for r in measured])
             if measured

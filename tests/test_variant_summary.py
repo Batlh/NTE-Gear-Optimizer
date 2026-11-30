@@ -85,3 +85,47 @@ def test_non_finite_metrics_do_not_produce_a_fake_performance_result():
     assert result['median_gesture_fps'] is None
     assert result['missed_frames_p90_percent'] is None
     assert result['frame_interval_p95_max_ms'] is None
+
+
+def test_compact_buffer_has_explicit_eviction_and_no_raw_frames_or_widget_state():
+    from nte_gear_optimizer_app.variant_summary import VariantSummaryBuffer
+
+    buffer = VariantSummaryBuffer(2)
+    for i in range(3):
+        value = row()
+        value['frame_profile'] = {
+            'rows': [['huge']],
+            'inventory': {'widget': 'state'},
+            'attribution': {'frames': [['raw']], 'summary': {'complete_intervals': 1}},
+        }
+        buffer.append(value)
+    assert buffer.metadata()['total_gestures'] == 3
+    assert buffer.metadata()['retained_gestures'] == 2
+    assert buffer.metadata()['evicted_gestures'] == 1
+    assert buffer.groups()[0]['gesture_count'] == 2
+    assert all(
+        'rows' not in r['frame_profile']
+        and 'inventory' not in r['frame_profile']
+        and 'frames' not in r['frame_profile']['attribution']
+        for r in buffer.rows
+    )
+
+
+def test_compact_buffer_owns_summaries_after_original_profile_is_trimmed_or_mutated():
+    from nte_gear_optimizer_app.variant_summary import VariantSummaryBuffer
+
+    buffer = VariantSummaryBuffer()
+    value = row()
+    value['frame_profile'] = {
+        'attribution': {
+            'summary': {
+                'complete_intervals': 2,
+                'exclusive_total_ms': {'draw': 4},
+                'unassigned_ms': {'sum': 2},
+            }
+        }
+    }
+    buffer.append(value)
+    value['frame_profile']['attribution']['summary']['exclusive_total_ms']['draw'] = 999
+    value['frame_profile'].clear()
+    assert buffer.groups()[0]['cpu_mean_exclusive_ms']['draw'] == 2

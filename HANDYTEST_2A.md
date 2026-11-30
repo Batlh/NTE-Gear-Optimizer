@@ -244,3 +244,83 @@ prüfen, einschließlich des absichtlichen Wechsels Punkt zu Minus. Danach
 **Vollständigen Bericht** exportieren. Beim normalen Weitertippen soll der Punkt stehen bleiben. Der absichtliche
 Wechsel vom Punkt zum Minus muss ebenfalls funktionieren. Performance-Varianten 2–4 sind noch
 nicht Bestandteil dieses Eingabe-Zwischenstands.
+
+
+## Phase 2A-7 Schritte 2–4 – aktueller Varianten-Teststand
+
+Dieser Abschnitt ergänzt die historischen Eingabe-Zwischenstände oben.
+Erst nach Review; Paket/Hash laut Lieferung, keine Release-Freigabe.
+
+### Eingabe zuerst
+
+Als Update installieren, nicht deinstallieren. Samsung-Taste Punkt/Minus:
+zehnmal zügig 1.5, Punkt mit Pause, Punkt absichtlich durch Minus ersetzen.
+Kein stilles 15, sichtbarer Text entspricht der beabsichtigten Eingabe.
+Ein mit 15 befülltes Feld schließen/erneut fokussieren, NICHT erst leeren:
+6 anhängen, Punkt+6 anhängen, löschen, markieren/ersetzen, Cursor in die Mitte.
+Zwischen zwei befüllten Feldern bei offener Tastatur wechseln. Keine verlorene,
+doppelte oder im falschen Feld landende Eingabe, kein Tastaturflackern.
+2560. →2560, .6 →0,6, -.5 →-0,5 bei erlaubtem aktuellem Bonus;
+2.560 bedeutet sichtbar 2,56, kein Tausendertrennzeichen. Negativer Teilwert
+bleibt Feldhinweis; offener Gesamtbonus erlaubt mit „Vorzeichen ungeprüft“.
+Den Vollbericht unmittelbar nach diesem Block exportieren.
+
+### Eine Sitzung für die Varianten
+
+Debug → „Bildtakt und Grafik (A/B-Test)“. Alle sechs Schalter sind anfangs AUS.
+Das Menü lässt sich scrollen. Kein Neustart zwischen den Kombinationen:
+
+1. Alle AUS (Baseline).
+2. Nur „Bildtakt nur über VSync“ AN.
+3. Alle AUS, nur „GPU-Warten messen“ AN.
+4. Alle AUS, nur „Deckender Hintergrund“ AN.
+5. Alle AUS, nur „Scissor statt Stencil“ AN.
+6. Alle AUS, nur „Einfache Flächen“ AN.
+7. Alle AUS, nur „Unsichtbares nicht zeichnen“ AN.
+8. VSync + deckender Hintergrund + Scissor + einfache Flächen + unsichtbares
+   nicht zeichnen AN, GPU-Messung AUS.
+9. Dieselbe Kombination mit GPU-Messung AN.
+10. Zum Schluss alle AUS und die Baseline erneut messen.
+
+Pro Kombination je etwa 5 abwechselnde Wischgesten in Schritt 2, Schritt 4 und
+in der normalen Ark-Auswahl. Vor Beginn jeweils kurz warten, bis die Liste
+ruhig ist. Mit gleichen Werten und vergleichbarer Strecke arbeiten. Keine
+Belastungs-Testliste als Ersatz für die normale Ark-Auswahl verwenden.
+Bei Schritt 4 auch einmal ein normales berechenbares Ergebnis verwenden.
+
+Nach jeder Kombination „5 Sekunden Ruhe messen“ wählen und danach mindestens
+8 Sekunden nicht tippen. Das Ergebnis kommt in den Bericht. Das Display bleibt
+wach. Die App darf keine dauernde 120 Hz-Neuzeichnung ohne Änderung erzwingen.
+VSync ist nur wirksam, wenn ein aktueller GL-Kontext und SwapInterval 1 geprüft
+wurden; sonst bleibt die Begrenzung erhalten und der Status UNVERIFIED.
+
+GPU-Messung verändert den Takt absichtlich. Ihre glFinish-Wandzeit zeigt
+Warten auf vorherige GPU-Arbeit, keine reine GPU-Laufzeit. CPU/GPU-Vergleich
+deshalb mit und ohne Schalter beurteilen, GPU-Messung nicht als Optimierung.
+Der deckende Hintergrund betrifft modale Überlagerungen; die normalen Seiten
+haben bereits einen deckenden Hintergrund. Ohne sichtbare Überlagerung ist
+für diesen einzelnen Schalter keine Wirkung behauptet.
+
+### Sicht- und Bedienkontrolle
+
+Kopf/Fuß bleiben sichtbar, kein Listeninhalt außerhalb des Ausschnitts.
+Zahlenfelder, Cursor, Markierung und gedrückter Knopf bleiben erkennbar.
+Ark-Liste bis zum Anfang/Ende scrollen, eindeutigen Eintrag auswählen:
+Name/Typ und gewählte Ark müssen passen. Beim Rückschalten keine verschobenen
+Elemente, verschwundenen Flächen oder veränderten Eingaben/Ergebnisse.
+Bei Grafikfehler alle Varianten AUS und den vollständigen Bericht exportieren;
+Kombination, Bereich und sichtbaren Fehler notieren. Keine Messung verwerfen.
+
+### Bericht und Messgrenzen
+
+Nach der ganzen Sitzung Debug → Berichtsart „Vollständig“ → exportieren.
+Der Kurzbericht bleibt Standard. Vollbericht enthält Kombination/Bereich,
+Gestenzahl, fps, verpasste Bilder (Median/p90), p95-Bildabstand und exklusive
+Zeitaufteilung samt nicht zugeordnetem Rest; GPU-Warten getrennt.
+p95 wird als Median und Maximum der einzelnen Gesten-p95 ausgewiesen, nicht
+als erfundener gepoolter p95. Die Sitzung hält getrennt256 kompakte Zusammenfassungen für A/B-Gruppen,
+100 Gestendetails und die jüngsten5 Rohprofile; bei längerer Sitzung zwischendurch exportieren. Der Bericht weist
+verdrängte kompakte Zusammenfassungen ausdrücklich aus.
+Windows/Emulator sind Funktionsnachweise, kein Samsung-Leistungsnachweis.
+Samsung-Ziele (< 2 % verpasst, p95 ≤ 10 ms) bleiben bis zum Gerätetest UNVERIFIED.
+Maßnahmen ohne Wirkung werden erst nach diesem A/B-Bericht bewertet.

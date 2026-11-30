@@ -153,8 +153,16 @@ class ScrollGraphics:
 
     def modal(self):
         runtime, scroll = self.runtime_ref(), self.scroll_ref()
-        parent = scroll.parent if scroll is not None else None
-        while parent is not None:
+        if runtime is None or scroll is None:
+            return
+        parent = scroll.parent
+        seen = {id(scroll)}
+        # Kivy Window.parent is Window itself, not None.
+        # Also bound unexpected detached/proxy cycles without changing layout.
+        while parent is not None and parent is not runtime.window:
+            if id(parent) in seen:
+                return
+            seen.add(id(parent))
             if any(c.__name__ == 'ModalView' for c in type(parent).__mro__):
                 runtime.register_modal(parent)
                 return

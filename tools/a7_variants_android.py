@@ -14,6 +14,7 @@ from nte_gear_optimizer_app.render_variants import VARIANT_LABELS, combination_k
 PKG = 'io.github.batlh.nte_gear_optimizer'
 ACTIVITY = PKG + '/org.kivy.android.PythonActivity'
 records, gestures, idle_rows = [], [], []
+baseline_border_images = {}
 failure = None
 
 
@@ -125,6 +126,20 @@ def measure(area, combo, count=5):
         assert current, (area, combo, 'No actual measured movement')
         for g in current:
             assert g['variant_combination'] == combo, g
+            inventory = g['frame_profile']['inventory']
+            expected_page = {'step2': 2, 'step4': 4, 'ark': 'selector:Ark'}[area]
+            assert inventory.get('page') == expected_page, (area, combo, inventory)
+            types = inventory['instruction_types']
+            if combo == 'BASELINE':
+                baseline_border_images.setdefault(area, types.get('BorderImage', 0))
+            if state['flags']['scissor']:
+                assert types.get('ScissorPush', 0) > 0, (area, combo, inventory)
+            if state['flags']['flat_surfaces']:
+                assert types.get('BorderImage', 0) < baseline_border_images[area], (
+                    area,
+                    combo,
+                    inventory,
+                )
             measured.append(g)
         if state['flags']['scissor']:
             active = (

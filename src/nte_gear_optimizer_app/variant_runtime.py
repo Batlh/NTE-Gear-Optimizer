@@ -126,18 +126,42 @@ class RenderVariantRuntime:
                 self.open_modals.add(modal)
                 self.modal_flags(modal, self.settings.flags)
                 self.update_root_visibility(self.settings.flags)
+                self.queue_current_inventory()
 
         def dismissed(*args):
             modal = reference()
             if modal is not None:
                 self.open_modals.discard(modal)
                 self.update_root_visibility(self.settings.flags)
+                self.queue_current_inventory()
 
         popup.bind(on_open=opened, on_dismiss=dismissed)
         if getattr(popup, '_is_open', False):
             opened()
         else:
             self.modal_flags(popup, self.settings.flags)
+
+    def queue_current_inventory(self):
+        """Invalidate only; the established idle sampler performs the tree walk."""
+        queue = getattr(self.profiler, 'queue_inventory', None)
+        if not self.available or self.stopped or not callable(queue):
+            return
+        step = getattr(getattr(self.app, 'vm', None), 'step', None)
+        root, page = self.app.root_box, step + 1 if isinstance(step, int) else None
+        for child in getattr(self.window, 'children', ()):
+            if not any(c.__name__ == 'ModalView' for c in type(child).__mro__):
+                continue
+            if child not in self.open_modals:
+                continue
+            root, page = child, 'modal'
+            selector = getattr(self.app, 'active_selector', None)
+            debug = getattr(self.app, 'active_debug', None)
+            if selector and selector[1] is child:
+                page = 'selector:' + str(selector[0])
+            elif debug and debug[0] is child:
+                page = 'debug'
+            break
+        queue(root, page)
 
     def modal_flags(self, popup, flags):
         from .design_tokens import rgba
@@ -188,6 +212,7 @@ class RenderVariantRuntime:
                 self.error('gpu_finish', error)
         elif not flags['gpu_finish']:
             self.gpu_status = 'OFF'
+        self.queue_current_inventory()
 
     def idle(self):
         if self.available and not self.stopped:

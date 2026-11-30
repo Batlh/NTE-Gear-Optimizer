@@ -130,6 +130,25 @@ class VariantsProbe(Base):
                 assert current[key] == original[key], key
             state = self.debug.variants.snapshot()
             assert not state['errors'], state
+            measured = list(self.debug.scroll_observer.metrics.recent)[before:]
+            assert measured, 'No measured native gesture'
+            inventories = [g['frame_profile']['inventory'] for g in measured]
+            assert all(i.get('page') == 1 for i in inventories), inventories
+            if not wanted and not self.records:
+                self.baseline_border_images = inventories[0]['instruction_types'].get(
+                    'BorderImage', 0
+                )
+            if 'scissor' in wanted:
+                assert all(
+                    i['instruction_types'].get('ScissorPush', 0) > 0
+                    for i in inventories
+                ), inventories
+            if 'flat_surfaces' in wanted:
+                assert all(
+                    i['instruction_types'].get('BorderImage', 0)
+                    < self.baseline_border_images
+                    for i in inventories
+                ), inventories
             self.records.append(
                 {
                     'requested': list(wanted),

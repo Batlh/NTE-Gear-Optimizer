@@ -98,6 +98,7 @@ try:
     ui.tap(s['next'], s)
     cases = [
         ('refocus_existing_native_mirror', [], '15'),
+        ('refocus_reverse_selection_only', [['setSelection', 2, 0]], '15'),
         (
             'refocus_insert_at_middle',
             [['setSelection', 1, 1], ['commitText', '.'], ['commitText', '6']],
@@ -146,7 +147,13 @@ try:
         cursor_ok = actual['cursor_index'] == python_index(
             native['text'], native['selectionEnd']
         )
-        selected = native['text'][native['selectionStart'] : native['selectionEnd']]
+        lo, hi = sorted(
+            (
+                python_index(native['text'], native['selectionStart']),
+                python_index(native['text'], native['selectionEnd']),
+            )
+        )
+        selected = native['text'][lo:hi]
         cursor_ok = cursor_ok and actual['selection_text'] == selected
         rows.append(
             {
@@ -163,6 +170,41 @@ try:
             }
         )
         ui.adb('shell', 'input', 'keyevent', '66')
+    # Selection is made by actual surface touches, not by the CI endpoint.
+    before = seed_and_refocus()
+    rect, state = ui.reach(
+        lambda state: state['inputs'][key]['rect'], lambda state: state['page_scroll']
+    )
+    ui.tap(rect, state)
+    ui.tap(rect, state)
+    selected_state = ui.fresh()
+    assert selected_state['inputs'][key]['selection_text'] == '15', selected_state[
+        'inputs'
+    ][key]
+    native_selected = program([])
+    selected_native = native_selected['input_connection']['native_state']
+    assert sorted(
+        (selected_native['selectionStart'], selected_native['selectionEnd'])
+    ) == [0, 2], selected_native
+    after = program([['commitText', '9']])
+    native = after['input_connection']['native_state']
+    visible = after['inputs'][key]['text']
+    rows.append(
+        {
+            'case': 'kivy_touch_selection_then_native_replace',
+            'expected': '9',
+            'before_visible': native_selected['inputs'][key],
+            'before_native': selected_native,
+            'actual_visible': visible,
+            'actual_native': native,
+            'visible_status': 'PASS' if visible == '9' else 'FAIL',
+            'native_mirror_status': 'PASS' if native['text'] == visible else 'FAIL',
+            'cursor_status': 'PASS'
+            if after['inputs'][key]['cursor_index'] == native['selectionEnd']
+            and not after['inputs'][key]['selection_text']
+            else 'FAIL',
+        }
+    )
     status = (
         'PASS'
         if all(

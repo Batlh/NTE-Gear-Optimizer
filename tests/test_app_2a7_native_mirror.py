@@ -31,6 +31,8 @@ class Widget:
         return self.cursor[0]
 
     def select_text(self, start, end):
+        if end < start:
+            raise Exception('end must be superior to start')
         self.selection_from, self.selection_to = start, end
         self.selection_text = self.text[start:end]
 
@@ -79,6 +81,7 @@ def test_focus_supplies_whole_existing_value_and_cursor():
         'cursor',
         'selection_from',
         'selection_to',
+        'selection_text',
     }
 
 
@@ -233,3 +236,40 @@ def test_new_selection_flushes_old_field_before_global_model_changes():
         else:
             ns[name](fake, 'key', None)
         assert events == ['flush', 'mutate', 'render']
+
+
+def test_native_reverse_selection_keeps_highlight_and_caret_separate():
+    mirror, widget, _, _ = setup()
+    mirror.apply(row(widget, 1, '15', 2, 0))
+    assert widget.text == '15'
+    assert widget.selection_text == '15'
+    assert widget.cursor == (0, 0)
+    assert (widget.selection_from, widget.selection_to) == (0, 2)
+
+
+def test_reverse_kivy_selection_is_sent_with_real_native_caret():
+    mirror, widget, requests, _ = setup()
+    widget.selection_from, widget.selection_to = 0, 2
+    widget.selection_text = '15'
+    widget.cursor = (0, 0)
+    mirror.send_context()
+    assert requests[-1] == (1, 0, '15', 2, 0)
+
+
+def test_visible_selection_without_text_or_cursor_change_notifies_native():
+    mirror, widget, requests, callbacks = setup()
+    widget.select_text(0, 2)
+    widget.bindings['selection_text'](widget, widget.selection_text)
+    assert len(callbacks) == 1
+    callbacks.pop()(0)
+    assert requests[-1] == (1, 0, '15', 0, 2)
+
+
+def test_select_all_with_caret_inside_is_representable_in_both_editors():
+    mirror, widget, requests, _ = setup('1234')
+    widget.cursor = (1, 0)
+    widget.select_text(0, 4)
+    mirror.send_context()
+    assert widget.cursor == (4, 0)
+    assert widget.selection_text == '1234'
+    assert requests[-1] == (1, 0, '1234', 0, 4)

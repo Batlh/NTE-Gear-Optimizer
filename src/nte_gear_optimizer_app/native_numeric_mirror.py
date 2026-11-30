@@ -41,7 +41,13 @@ class NumericMirror:
 
     def attach(self, widget):
         widget.bind(focus=self.focus_changed)
-        for name in ('text', 'cursor', 'selection_from', 'selection_to'):
+        for name in (
+            'text',
+            'cursor',
+            'selection_from',
+            'selection_to',
+            'selection_text',
+        ):
             widget.bind(**{name: self.context_changed})
 
     def receive(self, payload):
@@ -73,7 +79,7 @@ class NumericMirror:
             widget.cancel_selection()
             widget.cursor = widget.get_cursor_from_index(end)
             if start != end:
-                widget.select_text(start, end)
+                widget.select_text(min(start, end), max(start, end))
             if not widget.focus and not getattr(widget, '_nte_integer_only', False):
                 from .viewmodel import finish_numeric_edit
 
@@ -132,7 +138,15 @@ class NumericMirror:
             return
         token = widget._nte_native_token
         if widget.selection_text:
-            start, end = int(widget.selection_from), int(widget.selection_to)
+            low, high = sorted((int(widget.selection_from), int(widget.selection_to)))
+            caret = widget.cursor_index()
+            start, end = (high, low) if caret == low else (low, high)
+            if caret not in (low, high):
+                self.updating = True
+                try:
+                    widget.cursor = widget.get_cursor_from_index(end)
+                finally:
+                    self.updating = False
         else:
             start = end = widget.cursor_index()
         self.native.setContext(

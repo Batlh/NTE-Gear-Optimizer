@@ -106,6 +106,17 @@ class VariantsProbe(Base):
             for up in [False, True, False, True, False]:
                 self.drag_view(self.scroll, up)
                 yield 1.8
+            # Finish actual inertia before checking/capturing. Never render an
+            # export into the timing window of a still active gesture.
+            for _ in range(250):
+                if (
+                    self.debug.scroll_observer.metrics.current is None
+                    and not self.active_touches
+                ):
+                    break
+                yield 0.1
+            else:
+                raise AssertionError('No actual idle after native drag')
             current = self.debug.state()
             for key in [
                 'character_id',
@@ -128,9 +139,22 @@ class VariantsProbe(Base):
                     ],
                 }
             )
-            Window.screenshot(
-                name=str(out / ('variant_' + str(len(self.records)) + '.png'))
-            )
+            # ANGLE's post-swap GL readback is black. Use the same native
+            # CI-window capture as the existing packaged smoke, not a renderer.
+            name = 'variant_' + str(len(self.records))
+            self.capture_view(out, name)
+            from PIL import Image, ImageStat
+
+            with Image.open(out / (name + '.png')) as image:
+                client = image.convert('RGB').crop(
+                    (20, 80, image.width - 20, image.height - 60)
+                )
+                assert max(ImageStat.Stat(client).stddev) > 10, (
+                    'Blank native screenshot'
+                )
+                assert len(client.getcolors(1000000) or []) > 50, (
+                    'No rendered native controls'
+                )
         assert self.debug.variants.snapshot()['combination'] == 'BASELINE'
         assert all(
             not x['scissor']

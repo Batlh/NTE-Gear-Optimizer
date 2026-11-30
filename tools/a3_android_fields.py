@@ -373,21 +373,59 @@ try:
     ui.adb('shell', 'input', 'keyevent', '4')
     s = ui.fresh()
     ui.tap(s['debug_button'], s)
+    previous_downloads = set(ui.adb('shell', 'ls', '/sdcard/Download').splitlines())
     debug_action('In Downloads speichern')
     debug_action('Fortfahren')
+    wait_started = time.monotonic()
+    download_attempts = []
+    while time.monotonic() - wait_started < 30:
+        # A background export is asynchronous. Do not turn a fixed screenshot
+        # delay into an export failure, and never retry over an app crash.
+        ui.fresh()
+        names = ui.adb('shell', 'ls', '/sdcard/Download').splitlines()
+        matches = [
+            name.strip()
+            for name in names
+            if name not in previous_downloads
+            and name.startswith('NTE_Debugbericht_')
+            and name.endswith('.txt')
+        ]
+        download_attempts.append(
+            {
+                'elapsed_ms': round((time.monotonic() - wait_started) * 1000),
+                'new_files': matches,
+            }
+        )
+        if not matches:
+            continue
+        download = max(matches)
+        downloaded = ui.subprocess.check_output(
+            ['adb', 'exec-out', 'cat', '/sdcard/Download/' + download]
+        )
+        try:
+            downloaded_payload = json.loads(
+                downloaded.decode('utf-8').split('\n--- NTE_DEBUG_JSON ---\n')[1]
+            )
+        except json.JSONDecodeError, IndexError:
+            continue  # File exists but the worker has not finished writing it.
+        break
+    else:
+        raise AssertionError(
+            ('Downloads export did not become complete within30s', download_attempts)
+        )
+    (ui.out / 'downloads_completion_wait.json').write_text(
+        json.dumps(
+            {
+                'attempts': download_attempts,
+                'elapsed_ms': round((time.monotonic() - wait_started) * 1000),
+                'filename': download,
+            },
+            indent=2,
+        ),
+        encoding='utf-8',
+        newline='\n',
+    )
     ui.record('downloads_saved')
-    names = ui.adb('shell', 'ls', '/sdcard/Download').splitlines()
-    download = max(
-        name.strip()
-        for name in names
-        if name.startswith('NTE_Debugbericht_') and name.endswith('.txt')
-    )
-    downloaded = ui.subprocess.check_output(
-        ['adb', 'exec-out', 'cat', '/sdcard/Download/' + download]
-    )
-    downloaded_payload = json.loads(
-        downloaded.decode('utf-8').split('\n--- NTE_DEBUG_JSON ---\n')[1]
-    )
     assert downloaded_payload['format'] == 'NTE_DEBUG_V1'
     timings = [e for e in downloaded_payload['events'] if e['event'] == 'performance']
     for operation in [

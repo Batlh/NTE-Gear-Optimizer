@@ -40,6 +40,9 @@ class NumericMirror:
         self.revisions.clear()
 
     def attach(self, widget):
+        # Native editing and visible text must use the same cursor offsets.
+        # Parsing/blur normalization still happens in the existing field layer.
+        widget.replace_crlf = False
         widget.bind(focus=self.focus_changed)
         for name in (
             'text',

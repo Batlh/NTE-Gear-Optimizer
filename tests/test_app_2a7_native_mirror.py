@@ -9,6 +9,20 @@ from nte_gear_optimizer_app.native_numeric_mirror import (
 
 
 class Widget:
+    # Match the real Kivy text property's only normalization, not an always-
+    # permissive string fake. Native attachment must explicitly disable it.
+    @property
+    def text(self):
+        return getattr(self, '_raw', '')
+
+    @text.setter
+    def text(self, value):
+        self._raw = (
+            value.replace('\r\n', '\n')
+            if getattr(self, 'replace_crlf', True)
+            else value
+        )
+
     def __init__(self, text='15', focused=True):
         self.text = text
         self.focus = focused
@@ -273,3 +287,11 @@ def test_select_all_with_caret_inside_is_representable_in_both_editors():
     assert widget.cursor == (4, 0)
     assert widget.selection_text == '1234'
     assert requests[-1] == (1, 0, '1234', 0, 4)
+
+
+def test_native_text_identity_preserves_pasted_line_endings_and_caret():
+    mirror, widget, _, _ = setup()
+    mirror.apply(row(widget, 1, '\r\n15', 4))
+    assert widget.replace_crlf is False
+    assert widget.text == '\r\n15'
+    assert widget.cursor == (4, 0)

@@ -98,6 +98,11 @@ try:
     ui.tap(s['next'], s)
     cases = [
         ('refocus_existing_native_mirror', [], '15'),
+        (
+            'refocus_pasted_crlf_identity',
+            [['deleteSurroundingText', 2, 0], ['commitText', '\r\n15']],
+            '\r\n15',
+        ),
         ('refocus_reverse_selection_only', [['setSelection', 2, 0]], '15'),
         (
             'refocus_insert_at_middle',

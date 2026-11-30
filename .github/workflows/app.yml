@@ -157,6 +157,7 @@ jobs:
             python tools/a7_prepare_locale.py
             python tools/test_android_touch.py
             python tools/a7_numbers_android.py
+            NTE_EXPECT_REFOCUS_PASS=1 python tools/a3_ime_refocus.py
             python tools/a7_input_connection_android.py
             python tools/a6_catalog_android.py
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
@@ -168,3 +169,4 @@ jobs:
             build/a6_catalog_android
             build/a7_numbers_android
             build/a7_input_connection_android
+            build/a7_refocus_product

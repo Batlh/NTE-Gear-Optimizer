@@ -90,6 +90,7 @@ class ComparisonApp(App):
         self.active_debug = None
         self.debug = None
         self.keyboard_session = None
+        self.numeric_mirror = None
         self.keyboard_viewport = None
         self.active_touches = set()
         self.focus_scroll_event = None
@@ -396,6 +397,8 @@ class ComparisonApp(App):
             else 'text',
         )
         widget._nte_integer_only = group == 'level'
+        if self.numeric_mirror:
+            self.numeric_mirror.attach(widget)
         if group != 'level':
             widget.bind(focus=finish_numeric_edit)
         widget.bind(on_text_validate=lambda field: setattr(field, 'focus', False))
@@ -496,6 +499,9 @@ class ComparisonApp(App):
             from .keyboard_session import KeyboardSession
             from .numeric_keyboard import android_keyboard
 
+            from .native_numeric_mirror import android_numeric_mirror
+
+            self.numeric_mirror = android_numeric_mirror(Clock, self.debug.journal.emit)
             self.numeric_keyboard = android_keyboard(self.debug.journal.emit)
             self.keyboard_session = KeyboardSession(
                 Window, Clock, self.debug.journal.emit, self.numeric_keyboard.configure
@@ -1050,6 +1056,8 @@ class ComparisonApp(App):
             write_tab=False,
         )
         widget._nte_integer_only = False
+        if self.numeric_mirror:
+            self.numeric_mirror.attach(widget)
         widget.bind(focus=finish_numeric_edit)
         widget.bind(on_text_validate=lambda w: setattr(w, 'focus', False))
         if self.keyboard_session:
@@ -1356,6 +1364,8 @@ class ComparisonApp(App):
         if self.keyboard_viewport:
             self.keyboard_viewport.stop()
         self.dismiss_keyboard()
+        if self.numeric_mirror:
+            self.numeric_mirror.stop()
         if self.debug:
             self.debug.stop()
 

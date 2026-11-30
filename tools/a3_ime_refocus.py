@@ -98,6 +98,21 @@ try:
     ui.tap(s['next'], s)
     cases = [
         ('refocus_existing_native_mirror', [], '15'),
+        (
+            'refocus_insert_at_middle',
+            [['setSelection', 1, 1], ['commitText', '.'], ['commitText', '6']],
+            '1.65',
+        ),
+        (
+            'refocus_replace_selection',
+            [['setSelection', 0, 2], ['commitText', '9']],
+            '9',
+        ),
+        (
+            'refocus_replace_composing_region',
+            [['setComposingRegion', 1, 2], ['commitText', '7']],
+            '17',
+        ),
         ('refocus_append_digit', [['commitText', '6']], '156'),
         (
             'refocus_append_composing_decimal',
@@ -125,6 +140,14 @@ try:
         after = program(ops)
         visible = after['inputs'][key]['text']
         native = after['input_connection']['native_state']
+        from nte_gear_optimizer_app.native_numeric_mirror import python_index
+
+        actual = after['inputs'][key]
+        cursor_ok = actual['cursor_index'] == python_index(
+            native['text'], native['selectionEnd']
+        )
+        selected = native['text'][native['selectionStart'] : native['selectionEnd']]
+        cursor_ok = cursor_ok and actual['selection_text'] == selected
         rows.append(
             {
                 'case': name,
@@ -135,13 +158,20 @@ try:
                 'actual_visible': visible,
                 'actual_native': native,
                 'visible_status': 'PASS' if visible == expected else 'FAIL',
+                'cursor_status': 'PASS' if cursor_ok else 'FAIL',
                 'native_mirror_status': 'PASS' if native['text'] == visible else 'FAIL',
             }
         )
         ui.adb('shell', 'input', 'keyevent', '66')
     status = (
         'PASS'
-        if all(r['visible_status'] == r['native_mirror_status'] == 'PASS' for r in rows)
+        if all(
+            r['visible_status']
+            == r['native_mirror_status']
+            == r['cursor_status']
+            == 'PASS'
+            for r in rows
+        )
         else 'PRODUCT_FAILURE_REPRODUCED'
     )
     result = {
@@ -174,3 +204,6 @@ finally:
 # Baseline diagnosis must preserve all cases and allow separate matrix to run.
 # PRODUCT_FAILURE_REPRODUCED is explicitly NOT a passing product gate.
 assert result['status'] != 'PROBE_ERROR', result
+
+if os.environ.get('NTE_EXPECT_REFOCUS_PASS') == '1':
+    assert result['status'] == 'PASS', result

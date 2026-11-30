@@ -55,6 +55,7 @@ class FakeApp:
             item_y={'ScaleDirect': '20'},
         )
         self.keyboard_session = SimpleNamespace(focus_changed=lambda *a: None)
+        self.numeric_mirror = None
 
     def focus_scroll(self, *args):
         pass
@@ -161,3 +162,12 @@ def test_load_field_maps_are_retained_per_page_instead_of_accumulated_globally()
     assert "'load_fields': {}" in ast.unparse(
         render
     ) and "'load_commas': {}" in ast.unparse(render)
+
+
+def test_load_field_attaches_to_same_native_mirror_when_available():
+    app = builder('android')
+    attached = []
+    app.numeric_mirror = SimpleNamespace(attach=attached.append)
+    key = (0, 'before', 'ScaleDirect')
+    app.load_text_input(key)
+    assert attached == [app.load_fields[key]]

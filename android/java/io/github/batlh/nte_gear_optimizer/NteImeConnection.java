@@ -153,6 +153,8 @@ public final class NteImeConnection extends InputConnectionWrapper {
             JSONArray op = ops.getJSONArray(i); String name = op.getString(0);
             if (name.equals("commitText")) connection.commitText(op.getString(1), 1);
             else if (name.equals("setComposingText")) connection.setComposingText(op.getString(1), 1);
+            else if (name.equals("setSelection")) connection.setSelection(op.getInt(1), op.getInt(2));
+            else if (name.equals("setComposingRegion")) connection.setComposingRegion(op.getInt(1), op.getInt(2));
             else if (name.equals("finishComposingText")) connection.finishComposingText();
             else if (name.equals("deleteSurroundingText")) connection.deleteSurroundingText(op.getInt(1), op.getInt(2));
             else throw new IllegalArgumentException("Unknown CI operation");

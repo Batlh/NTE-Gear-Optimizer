@@ -285,6 +285,8 @@ def install_probe(app):
                     'text': w.text,
                     'focus': w.focus,
                     'hint': w._nte_hint.text,
+                    'cursor_index': w.cursor_index(),
+                    'selection_text': w.selection_text,
                 }
                 for (group, field), w in app.inputs.items()
             },

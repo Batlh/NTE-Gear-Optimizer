@@ -6,7 +6,7 @@ from types import SimpleNamespace
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def test_hook_pinned_source_and_repeat_build_without_semantic_edit():
+def test_hook_rejects_unpinned_source_and_wrapper_still_delegates():
     spec = importlib.util.spec_from_file_location(
         'hook', ROOT / 'tools/android_ime_hook.py'
     )

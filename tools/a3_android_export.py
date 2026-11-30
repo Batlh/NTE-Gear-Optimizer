@@ -86,6 +86,7 @@ try:
     (ui.out / ('Downloads_' + name)).write_bytes(data)
     # Separate actual native full export before bounded-log rotation. Keep the
     # default SHORT assertions above; do not silently replace that coverage.
+    action('Schließen')
     s = ui.fresh()
     ui.tap(s['debug_button'], s)
     action('Bericht: Kurzbericht (Standard)')

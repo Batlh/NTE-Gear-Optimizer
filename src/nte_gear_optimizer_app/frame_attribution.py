@@ -18,6 +18,7 @@ CATEGORIES = (
     'keyboard_probe',
     'viewport',
     'texture',
+    'gpu_sync',
     'measurement',
     'gc',
 )

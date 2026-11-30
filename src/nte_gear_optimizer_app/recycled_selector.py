@@ -25,11 +25,23 @@ class SelectorRow(RecycleDataViewBehavior, DesignButton):
         self.font_name = 'NTEText'
         self.font_size = sp(14)
         self.bind(width=lambda w, v: setattr(w, 'text_size', (v - dp(16), None)))
+        self.bind(texture=self.variant_texture_changed)
+
+    def variant_texture_changed(self, *args):
+        owner = self.owner() if self.owner else None
+        variants = getattr(owner, 'render_variants', None)
+        if variants is not None:
+            variants.note_selector('texture_changes')
 
     def refresh_view_attrs(self, rv, index, data):
+        variants = getattr(rv, 'render_variants', None)
+        if variants is not None:
+            variants.note_selector('refresh_view_attrs')
         # A touch held while a view is rebound must not select its new value,
         # even if that view later cycles back to its original option.
         if self.option_index != index or self.value != data['value']:
+            if variants is not None:
+                variants.note_selector('row_identity_changes')
             self.press_valid = False
             self.state = 'normal'
         self.option_index = index
@@ -64,6 +76,7 @@ class RecycledSelector(ResponsiveScrollView, RecycleView):
     def __init__(self, entries, current, callback, debug=None, **kwargs):
         self.trace = debug.trace if debug else None
         self.performance = debug.performance if debug else None
+        self.render_variants = getattr(debug, 'variants', None) if debug else None
         self.select_callback = callback
         self.entries = tuple(entries)
         super().__init__(do_scroll_x=False, **kwargs)
@@ -89,6 +102,16 @@ class RecycledSelector(ResponsiveScrollView, RecycleView):
             for name, value in entries
         ]
 
+    def refresh_views(self, *args):
+        if self.render_variants is not None:
+            self.render_variants.note_selector('refresh_views_calls')
+        return super().refresh_views(*args)
+
+    def refresh_from_viewport(self, *args):
+        if self.render_variants is not None:
+            self.render_variants.note_selector('viewport_refresh_requests')
+        return super().refresh_from_viewport(*args)
+
     def rendered_rows(self):
         return sorted(
             ((w.value, w.name, w) for w in self.layout_manager.children),
@@ -97,5 +120,6 @@ class RecycledSelector(ResponsiveScrollView, RecycleView):
 
     def close(self):
         self.select_callback = None
+        self.render_variants = None
         for _, _, widget in self.rendered_rows():
             widget.press_valid = False

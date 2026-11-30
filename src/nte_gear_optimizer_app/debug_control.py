@@ -85,6 +85,22 @@ class DebugControl:
         self.scroll_observer.gc_policy = self.gc_policy
         self.scroll_observer.metrics.profile = self.frame_profiler
         self.metadata = build_metadata()
+        self.variants = None
+        if self.metadata.get('test_build') is True:
+            from .variant_runtime import RenderVariantRuntime
+
+            self.variants = RenderVariantRuntime(
+                app,
+                self.metadata,
+                Clock,
+                Window,
+                self.frame_profiler,
+                self.scroll_observer,
+                self.journal.emit,
+                platform,
+            )
+            self.frame_profiler.variants = self.variants
+            self.scroll_observer.metrics.variants = self.variants
         self.ime_trace = None
         if self.metadata.get('test_build'):
             from .ime_trace import ImeTrace
@@ -146,10 +162,12 @@ class DebugControl:
         if getattr(self, 'ime_trace', None) is not None:
             self.ime_trace.drain()
         self.journal.flush_inputs()
+        if getattr(self, 'variants', None) is not None:
+            self.variants.idle()
 
     def device(self):
         values = {
-            'app_version': '0.29.0 Phase 2A-7 Schritt 1b (Eingabe-Diagnose)',
+            'app_version': '0.29.0 Phase 2A-7 (Varianten-Test)',
             'commit': self.metadata.get('commit', 'development-unbundled'),
             'version_code': None,
             'platform': platform,
@@ -367,6 +385,12 @@ class DebugControl:
         return {
             'timing_in_progress': self.performance.in_progress(),
             'scroll_summary': self.scroll_observer.summary(),
+            'render_variants': self.variants.snapshot()
+            if getattr(self, 'variants', None) is not None
+            else None,
+            'variant_idle_measurement': self.variants.idle_measurement
+            if getattr(self, 'variants', None) is not None
+            else None,
             'viewport_native_read_counters': {
                 key: getattr(self.app.keyboard_viewport, key, None)
                 for key in [
@@ -430,6 +454,8 @@ class DebugControl:
             layout.add_widget(button)
         popup.add_widget(layout)
         self.app.active_debug = (popup, buttons)
+        if getattr(self, 'variants', None) is not None:
+            self.variants.register_modal(popup)
         popup.open(animation=False)
         self.trace.attach_tree(popup)
         return popup
@@ -592,6 +618,8 @@ class DebugControl:
         self.stopped = True
         self.export_pool.shutdown(wait=True, cancel_futures=True)
         self.scroll_observer.stop()
+        if self.variants is not None:
+            self.variants.stop()
         self.frame_profiler.stop()
         self.touch_intent.stop()
         Window.unbind(on_flip=self.performance.frame)

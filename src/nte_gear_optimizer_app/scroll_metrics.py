@@ -43,10 +43,13 @@ class ScrollMetrics:
         self.current = None
         self.touch_slop = touch_slop
         self.profile = None
+        self.variants = None
         self.recent = deque(maxlen=100)
 
     def begin(self, identifier, x, y):
         self.finish()
+        if self.variants is not None:
+            self.variants.note_touch()
         self.current = {
             'touch_id': str(identifier),
             'refresh_hz_at_start': self.refresh_hz,
@@ -152,6 +155,12 @@ class ScrollMetrics:
             return
         row = frame_statistics(list(g['frames']), g['refresh_hz_at_start'])
         row['refresh_samples'] = g['refresh_samples']
+        row['render_variants'] = (
+            profile.get('render_variants') if profile is not None else None
+        )
+        row['variant_combination'] = (row['render_variants'] or {}).get(
+            'combination', 'BASELINE'
+        )
         row['refresh_hz_at_end'] = self.refresh_hz
         if g['refresh_changed']:
             row['status'] = 'UNVERIFIED_REFRESH_CHANGED'

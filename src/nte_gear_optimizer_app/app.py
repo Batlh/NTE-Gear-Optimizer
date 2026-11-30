@@ -1358,11 +1358,15 @@ class ComparisonApp(App):
         if self.debug:
             self.debug.journal.flush_inputs(force=True)
             self.debug.journal.emit('app_pause')
+            if getattr(self.debug, 'variants', None) is not None:
+                self.debug.variants.suspend()
         return True
 
     def on_resume(self):
         if self.debug:
             self.debug.journal.emit('app_resume')
+            if getattr(self.debug, 'variants', None) is not None:
+                self.debug.variants.resume()
 
     def on_stop(self):
         if self.keyboard_viewport:

@@ -89,6 +89,7 @@ class FrameProfiler:
         'flip_call_wall_ms',
         'layout_calls',
         'canvas_build_calls',
+        'gpu_finish_wall_ms',
     ]
 
     def __init__(self, window, active, clock=time.perf_counter):
@@ -112,6 +113,11 @@ class FrameProfiler:
         self.cached_inventory = {}
         self.next_root = None
         self.hook_status = 'NOT_INSTALLED'
+        self.variants = None
+        self.flips_total = 0
+        self.gpu_rows = deque(maxlen=1200)
+        self.gpu_current = None
+        self.draw_end = None
         if window is not None:
             window.bind(on_draw=self.before_draw, on_flip=self.before_flip)
             self.original_flip = window.flip
@@ -134,6 +140,7 @@ class FrameProfiler:
         self.view_label = None
         self.first_view = None
         self.rows.clear()
+        self.gpu_rows.clear()
         self.pending.clear()
         self.total = 0
         self.started = self.clock()
@@ -141,6 +148,8 @@ class FrameProfiler:
         self.draw_start = None
 
     def gesture_started(self):
+        if self.variants is not None:
+            self.variants.begin_gesture()
         if self.gc_policy is not None:
             self.gc_policy.begin()
 
@@ -165,16 +174,27 @@ class FrameProfiler:
 
     def before_draw(self, *args):
         self.draw_start = self.clock() if self.recording() else None
+        self.draw_end = None
 
     def before_flip(self, *args):
         if self.draw_start is not None:
-            self.draw_ms = (self.clock() - self.draw_start) * 1000
+            self.draw_end = self.clock()
+            self.draw_ms = (self.draw_end - self.draw_start) * 1000
         if self.hook_status != 'ACTUAL_WINDOW_FLIP_CALL' and self.recording():
             self.record(None)
 
     def flip(self, *args, **kwargs):
+        self.flips_total += 1
         if not self.recording():
             return self.original_flip(*args, **kwargs)
+        self.gpu_current = None
+        if self.variants is not None:
+            span = self.variants.gpu_sync()
+            if span is not None:
+                start, end = span
+                self.gpu_current = (end - start) * 1000
+                self.gpu_rows.append(self.gpu_current)
+                self.attribution.span('gpu_sync', start, end)
         t = self.clock()
         try:
             return self.original_flip(*args, **kwargs)
@@ -196,10 +216,16 @@ class FrameProfiler:
             flip_ms,
             get('layout')[1],
             get('canvas_build')[1],
+            self.gpu_current,
         ]
         lower = self.last if self.last is not None else self.started
         if self.draw_start is not None:
-            self.attribution.span('draw', self.draw_start, now - (flip_ms or 0) / 1000)
+            draw_end = (
+                self.draw_end
+                if self.draw_end is not None
+                else now - ((flip_ms or 0) + (self.gpu_current or 0)) / 1000
+            )
+            self.attribution.span('draw', self.draw_start, draw_end)
         if flip_ms is not None:
             self.attribution.span('flip', now - flip_ms / 1000, now)
         attribution_row = self.attribution.frame(lower, now)
@@ -214,6 +240,13 @@ class FrameProfiler:
         self.attribution.span('measurement', observer_started, self.clock())
 
     def finish(self):
+        try:
+            return self._finish()
+        finally:
+            if self.variants is not None:
+                self.variants.end_gesture()
+
+    def _finish(self):
         if self.gc_policy is not None:
             self.gc_policy.end()
         rows = list(self.rows)
@@ -276,11 +309,21 @@ class FrameProfiler:
                 'accounting': 'Exclusive interval union with priority; unassigned includes scheduler/idle/driver gaps and observer overhead. Clock totals are inclusive; do not add them again. Overflow makes attribution incomplete.',
             },
             'rows': rows,
+            'render_variants': self.variants.gesture_snapshot()
+            if self.variants is not None
+            else None,
+            'gpu_finish': {
+                'statistics_ms': summary(self.gpu_rows),
+                'samples': len(self.gpu_rows),
+                'over_100_ms': sum(value > 100 for value in self.gpu_rows),
+                'scope': 'glFinish CPU wall wait before actual native flip; perturbs timing; not pure GPU execution time.',
+            },
             'scope': 'Buffered CPU wall spans; BoxLayout calls; draw dispatch includes canvas submission; flip includes driver/OS wait, not GPU execution timing. Inclusive/nested spans must not be summed as exclusive costs.',
         }
         if rows and getattr(self, 'view_label', None) is not None:
             self.pages_seen.add(self.view_label)
         self.rows.clear()
+        self.gpu_rows.clear()
         self.attribution_rows.clear()
         self.pending.clear()
         self.total = 0
@@ -289,6 +332,8 @@ class FrameProfiler:
 
     def stop(self):
         global CURRENT
+        if self.variants is not None:
+            self.variants.end_gesture()
         if self.gc_policy is not None:
             self.gc_policy.stop()
         if self.runtime_hooks is not None:

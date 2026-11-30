@@ -94,6 +94,28 @@ try:
         ('Zyklusreaktion', 'BLOSSOM'),
     ]:
         ui.choose(title, value)
+    # ArkLevel is a separate integer field, not one of the 42 decimal fields.
+    for raw, expected_hint in (
+        ('80', ''),
+        ('-15', 'Wert kann nicht negativ sein'),
+        ('', ''),
+    ):
+        key = 'level:ArkLevel'
+        focus(key)
+        s = program([['commitText', raw]]) if raw else ui.fresh()
+        data = s['inputs'][key]
+        assert data['text'] == raw and data['hint'] == expected_hint, (key, raw, data)
+        rows.append(
+            {
+                'case': 'ark_level_integer_domain',
+                'field': key,
+                'raw': raw,
+                'expected_hint': expected_hint,
+                'actual': data,
+                'status': 'PASS',
+            }
+        )
+        ui.adb('shell', 'input', 'keyevent', '66')
     s = ui.fresh()
     ui.tap(s['next'], s)
     s = focus('current:UniversalPP')

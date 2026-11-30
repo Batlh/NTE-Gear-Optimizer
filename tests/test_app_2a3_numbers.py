@@ -31,7 +31,8 @@ def test_bad_level_local_help_even_without_ark(raw, selected):
     if selected:
         vm.choose_ark('ARK_ECHOES_ON_HOLD')
     vm.ark_level = raw
-    assert ark_level_hint(raw) == ARK_LEVEL_HINT
+    expected_hint = 'Wert kann nicht negativ sein' if raw == '-1' else ARK_LEVEL_HINT
+    assert ark_level_hint(raw) == expected_hint
     assert 'Ark-Level ungültig' in vm.ark_summary()
     assert vm.calculate()['engine']['Verdict'] == 'BETTER'
     vm.current['ScaleDirect'] = ''

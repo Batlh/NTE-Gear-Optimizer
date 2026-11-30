@@ -121,3 +121,13 @@ def test_negative_item_percentage_is_missing_for_white_input_dependency(side):
     assert vm.calculate()['engine']['Verdict'] is None
     vm.set_value(side, 'ScalingPercentPP', '1')
     assert vm.needs_white_base()
+
+
+@pytest.mark.parametrize(
+    'raw, hint', [('80', ''), ('-15', 'Wert kann nicht negativ sein'), ('', '')]
+)
+def test_integer_level_sign_policy_is_centrally_applied(raw, hint):
+    from nte_gear_optimizer_app.viewmodel import ark_level_hint
+
+    assert negative_policy('level', 'ArkLevel') == 'NO'
+    assert ark_level_hint(raw) == hint

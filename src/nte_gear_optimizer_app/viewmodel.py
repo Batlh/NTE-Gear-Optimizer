@@ -104,6 +104,11 @@ def ark_level_hint(value):
     value = value.strip()
     if not value:
         return ''
+    try:
+        normalize_field('level', 'ArkLevel', value)
+    except ValueUnavailable as error:
+        if getattr(error, 'hint', '') == 'Wert kann nicht negativ sein':
+            return error.hint
     # ASCII integer syntax only; pasted emoji/Unicode numerals are not levels.
     if not re.fullmatch(r'[0-9]{1,3}', value) or not 1 <= int(value) <= 80:
         return ARK_LEVEL_HINT

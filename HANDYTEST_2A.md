@@ -212,9 +212,10 @@ lassen. Keine gespeicherten Nutzerdaten vorhanden; Eingaben gelten je Sitzung.
 
 ## Phase 2A-7 Schritt 1b – Eingabe-Diagnose (H02 noch offen)
 
-Erst nach Review auf dem Samsung prüfen. Die neue Ereignisspur beobachtet
-die Eingaben unverändert; sie ist noch kein nachgewiesener Fix für den
-verlorenen Punkt. In einem Feld für einen aktuellen Bonus nacheinander:
+Erst nach Review auf dem Samsung prüfen. Der korrigierte native Eingabepfad hält den vollständigen Feldtext und
+die Auswahl im Android-Editor; Kivy bleibt die sichtbare Oberfläche. Die
+Ereignisspur protokolliert weiterhin die tatsächlichen IME-Aufrufe. Der
+Samsung-Mehrfachtipp ist erst nach dem Gerätetest als behoben nachgewiesen. In einem Feld für einen aktuellen Bonus nacheinander:
 1. `1.5` zügig über die Samsung-Taste `.-` tippen.
 2. Nach dem Punkt kurz warten, dann die nächste Ziffer tippen.
 3. Den vorläufigen Punkt über dieselbe Taste durch Minus ersetzen.
@@ -225,3 +226,21 @@ Danach im Debug-Menü **Vollständigen Bericht** wählen und die Berichtsdatei
 exportieren. Nur dieser enthält die gesamte rohe InputConnection-/SDL-Spur.
 Aktuelle Gesamtboni mit ungeklärter Vorzeichenregel zeigen bei Minus
 „Vorzeichen ungeprüft“. Noch keine Messung der Varianten aus Schritt 2–4.
+
+
+### Zusätzliche H02-Gegenprobe: bereits gefülltes Feld
+
+Erst nach Review mit dem dafür gehashten neuen Build testen:
+- Einen aktuellen Bonus auf 15 setzen, Fertig, dasselbe Feld erneut öffnen.
+- Am Ende 6 anhängen, wieder mit vorhandenem Wert einen Punkt und eine
+  weitere Ziffer anhängen; Anzeige und beabsichtigte Eingabe vergleichen.
+- Eine vorhandene Ziffer löschen und einen markierten Bereich ersetzen.
+- Den Cursor mitten in die Zahl setzen und dort Punkt/Ziffer einfügen.
+- Zwischen zwei unterschiedlich gefüllten Feldern wechseln; Änderungen
+  dürfen weder im falschen Feld noch doppelt erscheinen.
+
+Für den Samsung-Befund zusätzlich das zügige und das verzögerte Tippen mit der Samsung-Taste für Punkt/Minus
+prüfen, einschließlich des absichtlichen Wechsels Punkt zu Minus. Danach
+**Vollständigen Bericht** exportieren. Beim normalen Weitertippen soll der Punkt stehen bleiben. Der absichtliche
+Wechsel vom Punkt zum Minus muss ebenfalls funktionieren. Performance-Varianten 2–4 sind noch
+nicht Bestandteil dieses Eingabe-Zwischenstands.

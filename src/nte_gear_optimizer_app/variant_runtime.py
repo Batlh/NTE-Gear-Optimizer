@@ -49,6 +49,7 @@ class RenderVariantRuntime:
         self.selector_counts = Counter()
         self.gesture_counts = Counter()
         self.touch_epoch = 0
+        self.gpu_finish_calls = 0
         self.gpu_function = None
         self.gpu_status = 'OFF'
         self.gpu_failure = False
@@ -217,6 +218,7 @@ class RenderVariantRuntime:
             return None
         start = self.timer()
         try:
+            self.gpu_finish_calls += 1
             self.gpu_function()
             self.gpu_status = 'MEASURED_GL_FINISH_WALL'
         except Exception as error:
@@ -250,6 +252,7 @@ class RenderVariantRuntime:
                 self.idle_measurement = {'status': 'UNVERIFIED_TOUCH_ACTIVE'}
                 return
             start, flips = self.timer(), self.profiler.flips_total
+            gpu_calls = self.gpu_finish_calls
             epoch = self.touch_epoch
             size = tuple(self.window.size)
             state = self.snapshot()
@@ -272,6 +275,7 @@ class RenderVariantRuntime:
                     'status': status,
                     'elapsed_seconds': elapsed,
                     'flips': drawn,
+                    'gpu_finish_calls': self.gpu_finish_calls - gpu_calls,
                     'flips_per_second': drawn / elapsed if elapsed > 0 else None,
                     'variant_state': state,
                     'effective_maxfps': self.clock._max_fps,
@@ -307,6 +311,7 @@ class RenderVariantRuntime:
             'clock': self.policy.snapshot() if self.policy is not None else None,
             'baseline_native_swap': self.baseline_native_swap,
             'gpu_status': self.gpu_status,
+            'gpu_finish_calls': self.gpu_finish_calls,
             'timing_perturbed': self.settings.flags['gpu_finish'],
             'flat_surfaces': sum(x.enabled for x in self.surfaces),
             'registered_surfaces': len(self.surfaces),

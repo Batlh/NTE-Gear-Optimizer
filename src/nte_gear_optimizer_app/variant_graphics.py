@@ -275,4 +275,21 @@ class ScrollGraphics:
             if self.culler is not None
             else 0,
             'recycled': self.recycled,
+            'clip_rect': list(self.push.pos) + list(self.push.size)
+            if self.scissor_enabled
+            else None,
+            'canvas_before': [
+                type(x).__name__ for x in self.scroll_ref().canvas.before.children
+            ],
+            'canvas_after': [
+                type(x).__name__ for x in self.scroll_ref().canvas.after.children
+            ],
+            'original_stencil_restored': all(
+                not swap.enabled
+                and all(x in swap.canvas.children for x in swap.originals)
+                for swap in (self.before_swap, self.after_swap)
+                if swap is not None
+            )
+            if not self.scissor_enabled
+            else False,
         }

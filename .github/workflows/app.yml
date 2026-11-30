@@ -130,6 +130,10 @@ jobs:
     if: github.event_name == 'push' && github.repository == 'Batlh/NTE-Gear-Optimizer'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [touch-numbers, input-connection, catalog, variants]
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
@@ -155,18 +159,16 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -prop persist.sys.locale=de-DE
           script: |
             python tools/a7_prepare_locale.py
-            python tools/test_android_touch.py
-            python tools/a7_numbers_android.py
-            NTE_EXPECT_REFOCUS_PASS=1 python tools/a3_ime_refocus.py
-            python tools/a7_input_connection_android.py
-            python tools/a6_catalog_android.py
+            python tools/a7_emulator_suite.py ${{ matrix.suite }}
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: always()
         with:
-          name: android-touch-evidence
+          name: android-touch-evidence-${{ matrix.suite }}
           path: |
             build/emulator_touch
             build/a6_catalog_android
             build/a7_numbers_android
             build/a7_input_connection_android
             build/a7_refocus_product
+            build/a7_emulator_install
+            build/a7_variants_android

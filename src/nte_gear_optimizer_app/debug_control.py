@@ -424,7 +424,7 @@ class DebugControl:
             missing=self.app.vm.missing_groups(),
         )
 
-    def popup(self, title, actions):
+    def popup(self, title, actions, *, scroll_actions=False):
         self.app.dismiss_keyboard()
         popup = ModalView(
             size_hint=(0.95, 0.88),
@@ -435,11 +435,26 @@ class DebugControl:
         layout = BoxLayout(orientation='vertical', padding=dp(12), spacing=dp(8))
         layout.add_widget(self.app.label(title))
         buttons = {}
+        self.app.active_debug_scroll = None
+        action_layout = layout
+        if scroll_actions:
+            from .responsive_scroll import ResponsiveScrollView
+
+            scroll = ResponsiveScrollView(do_scroll_x=False)
+            action_layout = BoxLayout(
+                orientation='vertical', spacing=dp(8), size_hint_y=None
+            )
+            action_layout.bind(minimum_height=action_layout.setter('height'))
+            scroll.add_widget(action_layout)
+            layout.add_widget(scroll)
+            self.app.active_debug_scroll = scroll
+            self.scroll_observer.attach(scroll, 'debug_variants')
         for label, action in actions:
 
             def selected(action=action):
                 popup.dismiss(animation=False)
                 self.app.active_debug = None
+                self.app.active_debug_scroll = None
                 try:
                     action()
                 except Exception as error:
@@ -451,7 +466,10 @@ class DebugControl:
 
             button = self.app.button(label, selected)
             buttons[label] = button
-            layout.add_widget(button)
+            if scroll_actions:
+                button.size_hint_y = None
+                button.height = dp(52)
+            action_layout.add_widget(button)
         popup.add_widget(layout)
         self.app.active_debug = (popup, buttons)
         if getattr(self, 'variants', None) is not None:
@@ -483,8 +501,49 @@ class DebugControl:
             )
         if self.app.load_mode.available:
             actions.append(('Belastungstest (nur Test-Build)', self.load_menu))
+        if self.variants is not None:
+            actions.append(('Bildtakt und Grafik (A/B-Test)', self.variant_menu))
         actions.append(('Schließen', lambda: None))
-        self.popup('Debug – nur auf diesem Gerät', actions)
+        self.popup('Debug – nur auf diesem Gerät', actions, scroll_actions=True)
+
+    def variant_menu(self):
+        if self.variants is None:
+            return
+        from .render_variants import VARIANT_LABELS
+
+        settings = self.variants.settings
+        flags = settings.pending if settings.pending is not None else settings.flags
+
+        def toggle(name):
+            current = (
+                settings.pending if settings.pending is not None else settings.flags
+            )
+            settings.request(name, not current[name])
+            self.variant_menu()
+
+        def reset():
+            settings.reset()
+            self.variant_menu()
+
+        actions = [
+            (
+                label + (' · AN' if flags[name] else ' · AUS'),
+                lambda name=name: toggle(name),
+            )
+            for name, label in VARIANT_LABELS.items()
+        ]
+        actions += [
+            ('Alle Varianten aus', reset),
+            (
+                '5 Sekunden Ruhe messen (danach nicht tippen)',
+                self.variants.start_idle_measurement,
+            ),
+            ('Zurück', self.menu),
+        ]
+        title = 'A/B-Test – nur Test-Build; GPU-Messung beeinflusst den Takt'
+        if settings.pending is not None:
+            title += ' · Wechsel nach der Geste'
+        self.popup(title, actions, scroll_actions=True)
 
     def load_menu(self):
         if not self.app.load_mode.available:

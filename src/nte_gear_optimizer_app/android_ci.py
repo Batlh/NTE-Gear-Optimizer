@@ -393,6 +393,18 @@ def install_probe(app):
                 if hasattr(app, 'keyboard_viewport')
                 else None,
             }
+            variants = getattr(app.debug, 'variants', None)
+            state['render_variants'] = (
+                variants.snapshot() if variants is not None else None
+            )
+            state['variant_idle_measurement'] = (
+                variants.idle_measurement if variants is not None else None
+            )
+            state['variant_groups'] = summary.get('by_variant_view', [])
+            debug_scroll = getattr(app, 'active_debug_scroll', None)
+            state['debug_scroll'] = (
+                rect(debug_scroll) if debug_scroll is not None else None
+            )
             state['debug_button'] = rect(app.debug_button)
             state['zeros'] = [rect(widget) for widget in app.zero_buttons]
             state['jumps'] = {

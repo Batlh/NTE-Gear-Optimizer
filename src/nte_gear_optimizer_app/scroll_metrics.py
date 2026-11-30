@@ -199,9 +199,14 @@ class ScrollMetrics:
             pass
 
     def summary(self):
+        from .variant_summary import summarize_by_variant
+
+        from .variant_summary import summarize_by_variant
+
         measured = [r for r in self.recent if 'fps' in r]
         return {
             'gestures': list(self.recent),
+            'by_variant_view': summarize_by_variant(self.recent),
             'measured_gesture_count': len(measured),
             'median_gesture_fps': statistics.median([r['fps'] for r in measured])
             if measured

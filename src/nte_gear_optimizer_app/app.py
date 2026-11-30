@@ -88,6 +88,7 @@ class ComparisonApp(App):
         self.decimal_buttons = {}
         self.active_selector = None
         self.active_debug = None
+        self.active_debug_scroll = None
         self.debug = None
         self.keyboard_session = None
         self.numeric_mirror = None

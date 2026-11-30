@@ -1,6 +1,7 @@
 """Read-only CI startup stages and thread stacks; no rendering/input changes."""
 
 import faulthandler
+from functools import wraps
 import json
 import os
 from pathlib import Path
@@ -78,6 +79,7 @@ note('after_app_import', maxfps=Clock._max_fps)
 def observe(cls, name):
     original = getattr(cls, name)
 
+    @wraps(original)
     def wrapper(self, *args, **kwargs):
         note(cls.__name__ + '.' + name + '.before')
         try:

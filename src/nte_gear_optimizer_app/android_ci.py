@@ -10,13 +10,16 @@ from .probe_protocol import encode_probe
 from pathlib import Path
 
 
-def enable_native_fault_trace(emulator_only, opted_in, enable=None):
+def enable_native_fault_trace(emulator_only, opted_in, enable=None, *, file=None):
     """Native abort callsites only in explicit isolated emulator diagnostics."""
     if emulator_only is not True or opted_in is not True:
         return False
     if enable is None:
         from faulthandler import enable
-    enable(all_threads=True)
+    if file is None:
+        enable(all_threads=True)
+    else:
+        enable(file=file, all_threads=True)
     return True
 
 
@@ -35,7 +38,34 @@ def install_probe(app):
     activity = autoclass('org.kivy.android.PythonActivity').mActivity
     if not activity.getIntent().getBooleanExtra('nte_ci_test', False):
         return
-    enable_native_fault_trace(metadata.get('emulator_test_only'), True)
+    # Kivy's ProcessingStream has no fileno. Keep a real private descriptor
+    # alive for the process; a native abort must remain readable after PID exit.
+    fault_file = None
+    try:
+        directory = Path(app.debug.journal.directory)
+        directory.mkdir(parents=True, exist_ok=True)
+        fault_file = (directory / 'native_fault_trace.txt').open(
+            'a', encoding='utf-8', newline='\n'
+        )
+        fault_file.write(
+            '\nNativeFaultTrace source='
+            + str(metadata['commit'])
+            + ' pid='
+            + str(__import__('os').getpid())
+            + '\n'
+        )
+        fault_file.flush()
+        enable_native_fault_trace(
+            metadata.get('emulator_test_only'), True, file=fault_file
+        )
+        app._nte_native_fault_file = fault_file
+        app.debug.journal.emit(
+            'native_fault_trace_ready', destination='private_ci_file'
+        )
+    except Exception as error:
+        if fault_file is not None:
+            fault_file.close()
+        app.debug.journal.exception(error, caught=True)
     from kivy.clock import Clock
     from kivy.core.window import Window
     from .motion_buffer import MotionBuffer

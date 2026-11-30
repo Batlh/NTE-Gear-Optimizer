@@ -69,5 +69,21 @@ scripts = {
     'variants': ['a7_variants_android.py'],
 }
 env = dict(os.environ, NTE_EXPECT_REFOCUS_PASS='1')
-for script in scripts[suite]:
-    subprocess.run([sys.executable, 'tools/' + script], env=env, check=True)
+try:
+    for script in scripts[suite]:
+        subprocess.run([sys.executable, 'tools/' + script], env=env, check=True)
+finally:
+    # Unlike a PID-filtered logcat reader, this also works after SIGABRT.
+    trace = subprocess.run(
+        [
+            'adb',
+            'exec-out',
+            'run-as',
+            'io.github.batlh.nte_gear_optimizer',
+            'cat',
+            'files/nte_debug/logs/native_fault_trace.txt',
+        ],
+        capture_output=True,
+    )
+    if trace.returncode == 0:
+        (out / 'native_fault_trace.txt').write_bytes(trace.stdout)

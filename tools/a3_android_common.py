@@ -208,6 +208,7 @@ def collect_private_debug():
                 'events_0.jsonl',
                 'events_1.jsonl',
                 'events_2.jsonl',
+                'native_fault_trace.txt',
             } or (
                 name.startswith('NTE_Debugbericht_')
                 and name.endswith('.txt')

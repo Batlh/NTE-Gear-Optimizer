@@ -112,6 +112,10 @@ class NumericMirror:
             self.send_context()
         else:
             self.flush(widget)
+            token = getattr(widget, '_nte_native_token', None)
+            self.fields.pop(token, None)
+            self.revisions.pop(token, None)
+            widget._nte_native_token = None
             if self.active is widget:
                 self.active = None
 

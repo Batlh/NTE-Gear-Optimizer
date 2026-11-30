@@ -634,10 +634,12 @@ class ComparisonApp(App):
         self.render()
 
     def change(self, method, value):
+        self.dismiss_keyboard()
         method(value)
         self.render()
 
     def profile_change(self, key, value):
+        self.dismiss_keyboard()
         self.vm.set_override(key, value)
         self.render()
 
@@ -1282,6 +1284,8 @@ class ComparisonApp(App):
 
     @timed('zero', frame=True)
     def zero(self, name, parts):
+        if self.numeric_mirror and self.numeric_mirror.active is not None:
+            self.numeric_mirror.flush(self.numeric_mirror.active)
         self.vm.zero_group(name, parts)
         targets = ('x', 'y') if parts else ('current',)
         fields = {

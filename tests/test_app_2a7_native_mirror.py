@@ -183,3 +183,53 @@ def test_stop_disconnects_native_callback_and_retained_field_tokens():
     assert mirror.fields == mirror.revisions == {}
     assert mirror.active is None
     assert widget.text == '15'
+
+
+def test_blur_retires_token_after_flushing_and_rejects_late_native_writes():
+    mirror, widget, _, _ = setup()
+    late = row(widget, 9, '999')
+    mirror.native.snapshotFor = lambda token: json.dumps(row(widget, 3, '1.5'))
+    widget.focus = False
+    mirror.focus_changed(widget, False)
+    assert widget.text == '1,5'
+    mirror.apply(late)
+    assert widget.text == '1,5'
+    assert widget._nte_native_token is None
+
+
+def test_new_selection_flushes_old_field_before_global_model_changes():
+    from pathlib import Path
+    import ast
+
+    source = (
+        Path(__file__).resolve().parents[1] / 'src/nte_gear_optimizer_app/app.py'
+    ).read_text(encoding='utf-8')
+    tree = ast.parse(source)
+    app = next(
+        n
+        for n in tree.body
+        if isinstance(n, ast.ClassDef) and n.name == 'ComparisonApp'
+    )
+    for name in ('change', 'profile_change'):
+        method = next(
+            n for n in app.body if isinstance(n, ast.FunctionDef) and n.name == name
+        )
+        events = []
+        fake = SimpleNamespace(
+            dismiss_keyboard=lambda: events.append('flush'),
+            vm=SimpleNamespace(set_override=lambda *args: events.append('mutate')),
+            render=lambda: events.append('render'),
+        )
+        code = ast.Module(body=[method], type_ignores=[])
+        ns = {}
+        exec(
+            compile(
+                ast.fix_missing_locations(code), '<actual selection method>', 'exec'
+            ),
+            ns,
+        )
+        if name == 'change':
+            ns[name](fake, lambda value: events.append('mutate'), None)
+        else:
+            ns[name](fake, 'key', None)
+        assert events == ['flush', 'mutate', 'render']

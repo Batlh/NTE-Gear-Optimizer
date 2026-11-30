@@ -9,7 +9,7 @@ permissions:
   actions: read
 jobs:
   windows:
-    if: github.event.head_commit.message != 'Observe Android SDL surface compositing without changing app' && github.event.head_commit.message != 'Compare cached design APK against immutable Part A on one emulator' && github.event.head_commit.message != 'Run Windows variant driver without repeating unaffected native matrices' && github.event.head_commit.message != 'Check the exact Windows test package without rebuilding it' && github.event.head_commit.message != 'Diagnose the reproducible Windows startup failure without changing runtime'
+    if: github.event.head_commit.message != 'Observe Android SDL surface compositing without changing app' && github.event.head_commit.message != 'Compare cached design APK against immutable Part A on one emulator' && github.event.head_commit.message != 'Run Windows variant driver without repeating unaffected native matrices' && github.event.head_commit.message != 'Check the exact Windows test package without rebuilding it' && github.event.head_commit.message != 'Diagnose the reproducible Windows startup failure without changing runtime' && github.event.head_commit.message != 'Run Android variant driver without repeating unaffected native matrices'
     strategy:
       fail-fast: false
       matrix:
@@ -40,7 +40,7 @@ jobs:
             ${{ matrix.stage == 'baseline' && 'build/a4_frozen_baseline/build/a4_performance_windows' || 'build/a4_performance_windows' }}
             build/a4_prior_build_diagnostic
   android:
-    if: github.event.head_commit.message != 'Observe Android SDL surface compositing without changing app' && github.event.head_commit.message != 'Compare cached design APK against immutable Part A on one emulator' && github.event.head_commit.message != 'Run Windows variant driver without repeating unaffected native matrices' && github.event.head_commit.message != 'Check the exact Windows test package without rebuilding it' && github.event.head_commit.message != 'Diagnose the reproducible Windows startup failure without changing runtime'
+    if: github.event.head_commit.message != 'Observe Android SDL surface compositing without changing app' && github.event.head_commit.message != 'Compare cached design APK against immutable Part A on one emulator' && github.event.head_commit.message != 'Run Windows variant driver without repeating unaffected native matrices' && github.event.head_commit.message != 'Check the exact Windows test package without rebuilding it' && github.event.head_commit.message != 'Diagnose the reproducible Windows startup failure without changing runtime' && github.event.head_commit.message != 'Run Android variant driver without repeating unaffected native matrices'
     runs-on: ubuntu-24.04
     timeout-minutes: 65
     steps:
@@ -119,7 +119,7 @@ jobs:
             build/a4_controlled/**/after_gestures.png
 
   android-selectors:
-    if: github.event.head_commit.message != 'Compare cached design APK against immutable Part A on one emulator' && github.event.head_commit.message != 'Run Windows variant driver without repeating unaffected native matrices' && github.event.head_commit.message != 'Check the exact Windows test package without rebuilding it' && github.event.head_commit.message != 'Diagnose the reproducible Windows startup failure without changing runtime'
+    if: github.event.head_commit.message != 'Compare cached design APK against immutable Part A on one emulator' && github.event.head_commit.message != 'Run Windows variant driver without repeating unaffected native matrices' && github.event.head_commit.message != 'Check the exact Windows test package without rebuilding it' && github.event.head_commit.message != 'Diagnose the reproducible Windows startup failure without changing runtime' && github.event.head_commit.message != 'Run Android variant driver without repeating unaffected native matrices'
     env:
       NTE_VISUAL_DIAGNOSTIC_ONLY: ${{ github.event.head_commit.message == 'Observe Android SDL surface compositing without changing app' && '1' || '0' }}
     # This x86 UI test must not depend on the unrelated ARM signing build.
@@ -161,7 +161,7 @@ jobs:
             build/a3_probe_apk.json
 
   windows-variants:
-    if: github.event.head_commit.message != 'Check the exact Windows test package without rebuilding it' && github.event.head_commit.message != 'Diagnose the reproducible Windows startup failure without changing runtime'
+    if: github.event.head_commit.message != 'Check the exact Windows test package without rebuilding it' && github.event.head_commit.message != 'Diagnose the reproducible Windows startup failure without changing runtime' && github.event.head_commit.message != 'Run Android variant driver without repeating unaffected native matrices'
     runs-on: windows-2025
     timeout-minutes: 15
     env:
@@ -209,6 +209,7 @@ jobs:
           path: build/windows_exact_package_recheck
 
   windows-startup-cause:
+    if: github.event.head_commit.message != 'Run Android variant driver without repeating unaffected native matrices'
     runs-on: windows-2025
     timeout-minutes: 8
     env:
@@ -226,3 +227,39 @@ jobs:
         with:
           name: a7-windows-startup-cause-${{ github.run_attempt }}
           path: build/a7_startup_cause_windows
+
+  android-variants-recheck:
+    if: github.event.head_commit.message == 'Run Android variant driver without repeating unaffected native matrices'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.14.10'
+      - name: Bind the unchanged APK and every staged runtime/native input hash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python tools/a3_fetch_probe_apk.py android-emulator-only-apk
+      - name: Isolated CI KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 33
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          force-avd-creation: true
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: python tools/a4_variants_android_recheck.py
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: a7-variants-android-recheck-${{ github.run_attempt }}
+          path: |
+            build/a7_variants_android
+            build/a3_probe_apk.json

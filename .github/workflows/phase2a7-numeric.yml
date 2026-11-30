@@ -1,6 +1,9 @@
 name: phase2a7-numeric-counterprobe
 on:
   workflow_dispatch:
+  push:
+    branches: [v029-phase2a]
+    paths: [tools/a3_ime_refocus.py, tools/a7_input_connection_android.py]
 permissions:
   contents: read
   actions: read
@@ -35,6 +38,7 @@ jobs:
             python tools/a7_prepare_locale.py
             python tools/test_android_touch.py
             python tools/a7_numbers_android.py
+            python tools/a3_ime_refocus.py
             python tools/a7_input_connection_android.py
             python tools/a6_catalog_android.py
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
@@ -45,6 +49,7 @@ jobs:
             build/emulator_touch
             build/a7_numbers_android
             build/a7_input_connection_android
+            build/a7_refocus_product
             build/a6_catalog_android
             build/a3_probe_apk.json
             build/a7_locale_setup.json

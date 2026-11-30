@@ -48,7 +48,18 @@ def focus(key):
     ui.tap(rect, s)
     s = ui.fresh()
     assert s['inputs'][key]['focus'], (key, s['inputs'][key])
-    return program([['finishComposingText'], ['deleteSurroundingText', 10000, 10000]])
+    # A newly focused SDL Editable can be empty while Kivy retains text.
+    # Clear through real editor keystrokes as well, never widget assignment.
+    ui.adb('shell', 'input', 'keyevent', '123')
+    program([['finishComposingText'], ['deleteSurroundingText', 10000, 10000]])
+    s = ui.fresh()
+    ui.adb('shell', 'input', 'keyevent', '123')
+    for _ in s['inputs'][key]['text']:
+        ui.adb('shell', 'input', 'keyevent', '67')
+    s = program([])
+    assert s['inputs'][key]['text'] == '', (key, s['inputs'][key])
+    assert s['input_connection']['native_state']['text'] == '', s['input_connection']
+    return s
 
 
 try:
@@ -184,7 +195,7 @@ try:
             for key in keys:
                 group, field = key.split(':')
                 if (
-                    group == 'white'
+                    group in ('white', 'level')
                     or (group, field) not in SIGN_DOMAINS
                     or key in tested
                 ):

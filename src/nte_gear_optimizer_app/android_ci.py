@@ -23,6 +23,18 @@ def enable_native_fault_trace(emulator_only, opted_in, enable=None, *, file=None
     return True
 
 
+def native_class_name(view):
+    """Keep the JNI receiver alive through a shared PyJNIus method call.
+
+    PyJNIus 1.7.0 descriptors share a mutable LocalRef. A chained temporary
+    can lose its final owner while another thread retargets that descriptor.
+    The explicit local keeps this exact Class reference alive until getName
+    returns; it does not change focus, input state or the observed value.
+    """
+    native_class = view.getClass()
+    return str(native_class.getName())
+
+
 def should_defer_snapshot(enabled, gesture):
     return bool(
         enabled and gesture is not None and gesture.get('slop_crossed') is not None
@@ -243,7 +255,7 @@ def install_probe(app):
         surface.getLocationOnScreen(location)
         return {
             'screen_rect': [*location, surface.getWidth(), surface.getHeight()],
-            'class': str(surface.getClass().getName()),
+            'class': native_class_name(surface),
         }
 
     motions = MotionBuffer(16)

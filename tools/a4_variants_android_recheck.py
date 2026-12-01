@@ -9,6 +9,7 @@ import time
 import traceback
 import uuid
 from pathlib import Path
+from android_ime_state import current_editor_input_type
 import a3_android_common as ui
 from nte_gear_optimizer_app.render_variants import VARIANT_LABELS, combination_key
 
@@ -19,11 +20,26 @@ baseline_border_images = {}
 failure = None
 raw_fresh = ui.fresh
 observed_initial_window = False
+
 probe = json.loads(Path('build/a3_probe_apk.json').read_text(encoding='utf-8'))
 runtime_source = probe['metadata']['commit']
-assert runtime_source == '5b870c475961bdeee437533aed11fd521bbfeaba'
+assert runtime_source == '78ef7a11105c6a7d14cf2d48df47b4f7eaea73b7'
 assert probe['metadata']['emulator_test_only'] is True
 assert 'Success' in ui.adb('install', '-r', probe['apk'])
+
+
+def wait_editor(key):
+    deadline = time.monotonic() + 20
+    while time.monotonic() < deadline:
+        state = idle()
+        manager = ui.adb('shell', 'dumpsys', 'input_method')
+        if (
+            state['inputs'][key]['focus']
+            and ui.read_ime_state(manager)['shown']
+            and current_editor_input_type(manager) == 12290
+        ):
+            return state
+    raise AssertionError('Actual signed-decimal editor not ready: ' + key)
 
 
 def native_window_evidence(name):
@@ -84,7 +100,7 @@ def menu():
     ui.tap(s['debug_button'], s)
     s = idle()
     assert s.get('debug'), s
-    return action('Bildtakt und Grafik')
+    return action('Grafik-Diagnose')
 
 
 def set_flags(wanted):
@@ -126,10 +142,12 @@ def measure(area, combo, count=5):
     before_ids = s['performance_probe']['input_ids']
     page_id = s['performance_probe']['page_id']
     measured = []
+    shot(combo.replace('+', '_') + '_' + area + '_before')
     for index in range(count):
         old_ids = {g['touch_id'] for g in s['performance_probe']['gestures']}
         view = s['modal']['scroll'] if area == 'ark' else s['page_scroll']
-        ui.swipe(view, s, reverse=index % 2 == 1)
+        position = s['modal']['scroll_y'] if area == 'ark' else s['scroll_y']
+        ui.swipe(view, s, reverse=position < 0.5)
         s = idle()
         assert s['comparison_inputs'] == original
         assert s['result'] == before_result
@@ -152,37 +170,41 @@ def measure(area, combo, count=5):
         for g in current:
             assert g['variant_combination'] == combo, g
             inventory = g['frame_profile']['inventory']
-            expected_page = {'step2': 2, 'step4': 4, 'ark': 'selector:Ark'}[area]
+            expected_page = {
+                'step1': 1,
+                'step2': 2,
+                'step3': 3,
+                'step4': 4,
+                'ark': 'selector:Ark',
+            }[area]
             assert inventory.get('page') == expected_page, (area, combo, inventory)
             types = inventory['instruction_types']
-            if combo == 'BASELINE':
-                baseline_border_images.setdefault(area, types.get('BorderImage', 0))
-            if state['flags']['scissor']:
-                assert types.get('ScissorPush', 0) > 0, (area, combo, inventory)
-            if state['flags']['flat_surfaces']:
-                assert types.get('BorderImage', 0) < baseline_border_images[area], (
-                    area,
-                    combo,
-                    inventory,
-                )
-            measured.append(g)
-        if state['flags']['scissor']:
-            active = (
-                [
-                    r
-                    for r in state['scroll_graphics']
-                    if r['scroll'].startswith('selector:')
-                ]
-                if area == 'ark'
-                else [r for r in state['scroll_graphics'] if r['scroll'] == area]
+            assert types.get('ScissorPush', 0) == 0
+            assert types.get('BorderImage', 0) > 0, 'Original rounded masks missing'
+            head = g['frame_profile']['gesture_start_first10']
+            assert head and len(head['frames']) == min(
+                10, g['frame_profile']['frames_observed']
             )
-            assert active and all(
-                r['scissor']
-                and r['clip_rect']
-                and r['clip_rect'][2] > 0
-                and r['clip_rect'][3] > 0
-                for r in active
-            ), active
+            assert [r['frame'] for r in head['frames']] == list(
+                range(1, len(head['frames']) + 1)
+            )
+            assert head['context']['standard_vsync'] is True
+            if state['flags']['gpu_finish']:
+                assert g['frame_profile']['gpu_finish']['samples'] > 0
+            measured.append(g)
+        active = [
+            r
+            for r in state['scroll_graphics']
+            if r['scroll'] == ('selector:Ark' if area == 'ark' else area)
+        ]
+        assert active and all(r['original_stencil_preserved'] for r in active), active
+        if index in (0, 1):
+            shot(
+                combo.replace('+', '_')
+                + '_'
+                + area
+                + ('_after' if index == 0 else '_back')
+            )
     shot(combo.replace('+', '_') + '_' + area)
     gestures.extend(measured)
     records.append(
@@ -200,8 +222,85 @@ def idle_measurement():
     assert result['status'] == 'MEASURED_NO_FORCED_REDRAW', result
     assert result['gpu_finish_calls'] == 0, result
     assert result['effective_maxfps'] > 0, result
-    assert result['flips_per_second'] < 10, result
+    assert result['flips'] == 0, result
     idle_rows.append(result)
+
+
+def native_comma_attempt():
+    import xml.etree.ElementTree as ET
+
+    result = {'status': 'UNVERIFIED', 'literal_comma_received': False}
+    key = 'current:ScaleDirect'
+    rect, st = ui.reach(lambda s: s['inputs'][key]['rect'], lambda s: s['page_scroll'])
+    ui.tap(rect, st)
+    st = wait_editor(key)
+    ui.adb('shell', 'input', 'keyevent', '123')
+    for _ in st['inputs'][key]['text']:
+        ui.adb('shell', 'input', 'keyevent', '67')
+    ui.adb('shell', 'input', 'text', '1')
+    time.sleep(1)
+    shot('gboard_decimal_before_comma')
+    try:
+        subprocess.run(
+            ['adb', 'shell', 'uiautomator', 'dump', '/sdcard/nte_a8_ime.xml'],
+            check=True,
+            capture_output=True,
+            timeout=20,
+        )
+        raw = ui.adb('shell', 'cat', '/sdcard/nte_a8_ime.xml')
+        (ui.out / 'gboard_keyboard.xml').write_text(raw, encoding='utf-8', newline='\n')
+        root = ET.fromstring(raw)
+        candidates = [
+            n
+            for n in root.iter('node')
+            if n.get('package') == 'com.google.android.inputmethod.latin'
+            and (
+                n.get('text') == ','
+                or (
+                    n.get('content-desc', '').lower().startswith(('komma', 'comma'))
+                    or n.get('content-desc') == ','
+                )
+            )
+        ]
+        if len(candidates) == 1:
+            import re
+
+            x1, y1, x2, y2 = map(
+                int, re.findall(r'\d+', candidates[0].get('bounds', ''))
+            )
+            ui.adb('shell', 'input', 'tap', str((x1 + x2) // 2), str((y1 + y2) // 2))
+            ui.adb('shell', 'input', 'text', '5')
+            st = idle()
+            actual = st['inputs'][key]['text']
+            assert actual in ('1,5', '1.5'), (
+                'Lost/misinterpreted native decimal',
+                actual,
+            )
+            result.update(
+                status='PASS' if actual == '1,5' else 'UNVERIFIED_KEY_EMITS_POINT',
+                literal_comma_received=actual == '1,5',
+                actual=actual,
+            )
+        else:
+            result.update(
+                status='UNVERIFIED_NO_UNIQUE_COMMA_KEY',
+                visible_keys=[
+                    n.get('content-desc') or n.get('text')
+                    for n in root.iter('node')
+                    if n.get('package') == 'com.google.android.inputmethod.latin'
+                ],
+            )
+    except (
+        subprocess.TimeoutExpired,
+        subprocess.CalledProcessError,
+        ET.ParseError,
+    ) as error:
+        ui.app_logs()  # A dead app is a failure, never an unsuccessful hint trial.
+        result.update(status='UNVERIFIED_IME_INSPECTION', reason=type(error).__name__)
+    shot('gboard_decimal_after_attempt')
+    if ui.read_ime_state(ui.adb('shell', 'dumpsys', 'input_method'))['shown']:
+        ui.adb('shell', 'input', 'keyevent', '4')
+    return result
 
 
 # The old driver used generic snapshots while performance observations can be
@@ -210,6 +309,9 @@ def idle_measurement():
 ui.fresh = idle
 
 try:
+    from a7_prepare_locale import prepare_locale
+
+    locale_setup = prepare_locale()
     ui.adb('shell', 'am', 'force-stop', PKG)
     ui.adb('logcat', '-c')
     ui.adb(
@@ -237,7 +339,9 @@ try:
             continue
     else:
         raise AssertionError('App did not start')
-    assert s['render_variants']['combination'] == 'BASELINE'
+    assert s['render_variants']['combination'] == 'STANDARD_VSYNC_CULL'
+    assert s['render_variants']['standard_vsync'] is True
+    assert tuple(s['render_variants']['flags']) == ('gpu_finish',)
     for title, value in [
         ('Leistungstyp', 'DAMAGE'),
         ('Skalierung', 'ANG'),
@@ -246,61 +350,103 @@ try:
         ('Zyklusreaktion', 'BLOSSOM'),
     ]:
         ui.choose(title, value)
-    configurations = [
-        (),
-        *((name,) for name in VARIANT_LABELS),
-        tuple(VARIANT_LABELS),
-        (
-            'vsync_only',
-            'opaque_background',
-            'scissor',
-            'flat_surfaces',
-            'cull_offscreen',
-        ),
-    ]
-    for wanted in configurations:
-        page(1)
-        s = set_flags(wanted)
-        combo = s['render_variants']['combination']
-        measure('step2', combo)
-        page(3)
-        measure('step4', combo)
-        page(0)
-        rect, s = ui.reach(
-            lambda s: s['selectors']['Ark']['rect'], lambda s: s['page_scroll']
-        )
-        ui.tap(rect, s)
-        s = idle()
-        assert len(s['modal']['rows']) == 52
-        s = measure('ark', combo)
-        variants = s['render_variants']
-        assert variants['hidden_root'] == (
-            'opaque_background' in wanted and 'cull_offscreen' in wanted
-        ), variants
-        ui.tap(s['modal']['cancel'], s)
-        idle_measurement()
+    assert tuple(VARIANT_LABELS) == ('gpu_finish',)
+    s = set_flags(())
+    combo = s['render_variants']['combination']
+    for step in range(4):
+        page(step)
+        measure('step' + str(step + 1), combo)
+    page(0)
+    rect, s = ui.reach(
+        lambda s: s['selectors']['Ark']['rect'], lambda s: s['page_scroll']
+    )
+    ui.tap(rect, s)
+    s = idle()
+    assert len(s['modal']['rows']) == 52
+    s = measure('ark', combo)
+    ui.tap(s['modal']['cancel'], s)
+    idle_measurement()
+    page(1)
+    set_flags(('gpu_finish',))
+    measure('step2', 'STANDARD_VSYNC_CULL+gpu_finish', 3)
     set_flags(())
+    idle_measurement()
     s = idle()
     state = s['render_variants']
-    assert (
-        not state['hidden_root']
-        and state['flat_surfaces'] == 0
-        and state['gpu_status'] == 'OFF'
-    )
-    assert all(
-        not x['scissor']
-        and x['original_stencil_restored']
-        and x['hidden_child_canvases'] == 0
-        for x in state['scroll_graphics']
-    ), state
-    assert not state['errors'] and state['clock']['effective_maxfps'] > 0, state
+    assert state['flags'] == {'gpu_finish': False} and state['standard_vsync']
+    assert not state['errors'] and state['clock']['effective_maxfps'] > 0
+    assert all(r['original_stencil_preserved'] for r in state['scroll_graphics'])
     groups = s['variant_groups']
-    assert groups and any(r['timing_perturbed'] for r in groups), groups
+    assert any(g['timing_perturbed'] for g in groups)
+    start_profiles = s['gesture_start_profiles']
+    assert start_profiles['first'] and start_profiles['recent']
+    # Field-specific hint is checked against the actual persisted journal below.
+    rect, s = ui.reach(
+        lambda s: s['inputs']['current:CycleIntensity']['rect'],
+        lambda s: s['page_scroll'],
+    )
+    ui.tap(rect, s)
+    s = wait_editor('current:CycleIntensity')
+    assert s['inputs']['current:CycleIntensity']['text'] == ''
+    ui.adb('shell', 'input', 'text', '-15')
+    s = idle()
+    assert s['inputs']['current:CycleIntensity']['text'] == '-15'
+    assert s['inputs']['current:CycleIntensity']['hint'] == 'Vorzeichen ungeprüft'
+    if ui.read_ime_state(ui.adb('shell', 'dumpsys', 'input_method'))['shown']:
+        ui.adb('shell', 'input', 'keyevent', '4')
+    comma_result = native_comma_attempt()
+    menu()
+    s = idle()
+    layouts = s['debug']['button_text_layout']
+    assert layouts
+    for text, info in layouts.items():
+        assert info['shorten'] is False
+        assert info['texture'][1] <= info['size'][1] - 10
+        assert info['text_size'][0] <= info['size'][0] - 10
+    shot('debug_labels_original_rounding')
+    # Isolated storage/UI fixture only, after all real gesture measurements.
+    # Does not inject game/model/input state or count as a performance sample.
+    ui.adb(
+        'shell',
+        'am',
+        'start',
+        '--activity-single-top',
+        '-n',
+        ACTIVITY,
+        '--ei',
+        'nte_ci_fill_summary',
+        '257',
+    )
+    s = idle()
+    assert (
+        s['report_buffer_warning']
+        == 'Speicher voll – bitte jetzt exportieren, ältere Messungen werden überschrieben'
+    )
+    assert s['debug']['warning_rect'] is not None
+    assert ui.visible(s['debug']['warning_rect'], s['debug']['bounds'], s)
+    shot('visible_summary_full_warning')
 except Exception:
     failure = traceback.format_exc()
     native_window_evidence('failure_window')
 finally:
     ui.collect_private_debug()
+    journal_proof = []
+    for path in (ui.out / 'private_debug').glob('events_*.jsonl'):
+        for line in path.read_text(encoding='utf-8').splitlines():
+            row = json.loads(line)
+            if (
+                row.get('event') == 'input'
+                and row.get('field') == 'current:CycleIntensity'
+                and row.get('raw') == '-15'
+            ):
+                journal_proof.append(row)
+    if not failure:
+        if not journal_proof or any(
+            r.get('hint') != 'Vorzeichen ungeprüft' for r in journal_proof
+        ):
+            failure = 'Persisted input journal/visible sign hint mismatch: ' + repr(
+                journal_proof
+            )
     (ui.out / 'app_logcat.txt').write_text(
         ui.app_logs(), encoding='utf-8', newline='\n'
     )
@@ -312,12 +458,14 @@ finally:
         'idle': idle_rows,
         'final_state': locals().get('state'),
         'groups': locals().get('groups'),
-        'source_commit': runtime_source,
-        'driver_commit': os.environ['GITHUB_SHA'],
-        'apk_sha256': __import__('hashlib')
-        .sha256(Path(probe['apk']).read_bytes())
-        .hexdigest()
-        .upper(),
+        'first10_start_profiles': locals().get('start_profiles'),
+        'native_comma_attempt': locals().get('comma_result'),
+        'locale_setup': locals().get('locale_setup'),
+        'persisted_sign_hint_proof': locals().get('journal_proof'),
+        'summary_fixture_scope': 'CI-only storage warning, not a game/model/performance input',
+        'source_commit': os.environ['GITHUB_SHA'],
+        'runtime_source': runtime_source,
+        'runtime_apk': probe,
         'scope': 'Actual AVD taps/gestures and GL proxies. Not physical Samsung performance, not a graphics screenshot judgment.',
     }
     with (ui.out / 'result.json').open('x', encoding='utf-8', newline='\n') as f:

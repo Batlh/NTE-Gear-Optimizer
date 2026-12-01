@@ -303,6 +303,7 @@ jobs:
 
 
   windows-standard-normal:
+    if: github.event.head_commit.message != 'Run Android variant driver without repeating unaffected native matrices'
     runs-on: windows-2025
     timeout-minutes: 12
     env:

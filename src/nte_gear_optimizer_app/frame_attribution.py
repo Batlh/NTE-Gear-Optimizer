@@ -22,7 +22,10 @@ CATEGORIES = (
     'measurement',
     'gc',
 )
-CAPACITY = 2048
+# Uncapped VSync can poll thousands of times between redraws. This is a
+# fixed transient buffer, not retained per-frame history; overflow stays fatal
+# to complete-attribution verification. Four arrays total 384 KiB.
+CAPACITY = 16384
 CALLBACKS = 128
 
 
@@ -55,6 +58,7 @@ class Attribution:
     def reset(self):
         self.used = self.overflow = self.input_calls = self.texture_changes = 0
         self.clock_calls = 0
+        self.span_counts = [0] * len(CATEGORIES)
         self.gc_counts = [0, 0, 0]
         for i in range(CALLBACKS):
             self.callback_ms[i] = self.callback_calls[i] = 0
@@ -82,6 +86,7 @@ class Attribution:
     def span(self, kind, start, end, callback_id=0):
         if not self.recording():
             return
+        self.span_counts[self.kind_ids[kind]] += 1
         if kind == 'clock':
             self.clock_calls += 1
             self.callback_calls[callback_id] += 1
@@ -219,6 +224,9 @@ class Attribution:
                 [i, self.callback_calls[i], self.callback_ms[i]] for i in top
             ],
             'overflow': self.overflow,
+            'span_capacity': CAPACITY,
+            'spans_stored': self.used,
+            'span_counts': self.span_counts[:],
         }
         self.reset()
         self.next_spans = future

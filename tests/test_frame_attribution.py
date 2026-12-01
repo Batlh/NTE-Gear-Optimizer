@@ -338,3 +338,31 @@ def test_ci_snapshot_quiet_only_during_real_scroll_or_inertia(
     from nte_gear_optimizer_app.android_ci import should_defer_snapshot
 
     assert should_defer_snapshot(enabled, gesture) is expected
+
+
+def test_uncapped_idle_poll_burst_is_complete_and_still_bounded():
+    # Native Windows/Android exposed >2048 spans before an actual redraw.
+    # This represents 6000 non-overlapping idle/poll cycles, not fake flips.
+    p = Attribution(lambda: True, lambda: 0)
+    for i in range(6000):
+        t = i * 0.000002
+        p.span('clock_idle', t, t + 0.000001)
+        p.span('input_poll', t + 0.000001, t + 0.000002)
+    r = p.frame(0, 0.012)
+    assert r['overflow'] == 0
+    assert r['spans_stored'] == 12000 < r['span_capacity'] == CAPACITY
+    assert r['span_counts'][CATEGORIES.index('clock_idle')] == 6000
+    assert r['span_counts'][CATEGORIES.index('input_poll')] == 6000
+    exclusive = dict(zip(CATEGORIES, r['exclusive_ms']))
+    assert exclusive['clock_idle'] == pytest.approx(6)
+    assert exclusive['input_poll'] == pytest.approx(6)
+    assert sum(r['exclusive_ms']) + r['unassigned_ms'] == pytest.approx(12)
+    assert len(p.starts) == len(p.ends) == len(p.kinds) == len(p.details) == CAPACITY
+    assert (
+        sum(a.itemsize * len(a) for a in (p.starts, p.ends, p.kinds, p.details))
+        == 393216
+    )
+    # Raising the bound must never hide genuine truncation.
+    for _ in range(CAPACITY + 1):
+        p.span('input_poll', 0.02, 0.021)
+    assert p.frame(0.02, 0.022)['overflow'] == 1

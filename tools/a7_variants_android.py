@@ -124,7 +124,8 @@ def measure(area, combo, count=5):
     for index in range(count):
         old_ids = {g['touch_id'] for g in s['performance_probe']['gestures']}
         view = s['modal']['scroll'] if area == 'ark' else s['page_scroll']
-        ui.swipe(view, s, reverse=index % 2 == 1)
+        position = s['modal']['scroll_y'] if area == 'ark' else s['scroll_y']
+        ui.swipe(view, s, reverse=position < 0.5)
         s = idle()
         assert s['comparison_inputs'] == original
         assert s['result'] == before_result

@@ -22,10 +22,8 @@ CATEGORIES = (
     'measurement',
     'gc',
 )
-# Uncapped VSync can poll thousands of times between redraws. This is a
-# fixed transient buffer, not retained per-frame history; overflow stays fatal
-# to complete-attribution verification. Four arrays total 384 KiB.
-CAPACITY = 16384
+CAPACITY = 2048
+FOLD_THRESHOLD = 512
 CALLBACKS = 128
 
 
@@ -53,6 +51,7 @@ class Attribution:
         self.next_spans = []
         self.gc_hook = self.gc_event
         self.gc_installed = False
+        self.clear_rollup()
         self.reset()
 
     def reset(self):
@@ -151,7 +150,78 @@ class Attribution:
             self.overflow += self.gc_carry_overflow
             self.gc_carry_overflow = 0
 
+    def clear_rollup(self):
+        self.rollup = None
+        self.rollup_end = None
+        self.folded_segments = 0
+
+    @staticmethod
+    def merge_parts(left, right):
+        for key in (
+            'exclusive_ms',
+            'inclusive_ms',
+            'gc_counts',
+            'span_counts',
+            'callback_total_ms',
+            'callback_total_calls',
+        ):
+            left[key] = [a + b for a, b in zip(left[key], right[key])]
+        for key in (
+            'unassigned_ms',
+            'clock_calls',
+            'input_calls',
+            'texture_changes',
+            'overflow',
+            'gc_off_ui_events',
+            'spans_stored',
+        ):
+            left[key] += right[key]
+        left['storage_peak'] = max(left['storage_peak'], right['storage_peak'])
+        events = left['gc_events'] + right['gc_events']
+        left['overflow'] += max(0, len(events) - CAPACITY)
+        left['gc_events'] = events[:CAPACITY]
+
+    def fold_pending(self, lower, upper):
+        # Called only after EventLoop.dispatch_input has fully returned:
+        # no Clock/input enclosing span can arrive later across this boundary.
+        # Prefixes are reduced to totals, never retained as synthetic frames.
+        if not self.recording() or self.used < FOLD_THRESHOLD:
+            return False
+        part = self._take_frame(
+            self.rollup_end if self.rollup is not None else lower, upper
+        )
+        if self.rollup is None:
+            self.rollup = part
+        else:
+            self.merge_parts(self.rollup, part)
+        self.rollup_end = upper
+        self.folded_segments += 1
+        return True
+
     def frame(self, lower, upper):
+        part = self._take_frame(
+            self.rollup_end if self.rollup is not None else lower, upper
+        )
+        if self.rollup is not None:
+            self.merge_parts(self.rollup, part)
+            part = self.rollup
+        part['folded_segments'] = self.folded_segments
+        top = sorted(
+            (i for i in range(len(self.names)) if part['callback_total_calls'][i]),
+            key=lambda i: part['callback_total_ms'][i],
+            reverse=True,
+        )[:5]
+        part['clock_top5'] = [
+            [i, part['callback_total_calls'][i], part['callback_total_ms'][i]]
+            for i in top
+        ]
+        # Keep the exported frame small; complete callback totals are needed
+        # only while combining prefixes of this one physical flip interval.
+        del part['callback_total_calls'], part['callback_total_ms']
+        self.clear_rollup()
+        return part
+
+    def _take_frame(self, lower, upper):
         self.drain_gc()
         self.accounting = True
         try:
@@ -225,6 +295,9 @@ class Attribution:
             ],
             'overflow': self.overflow,
             'span_capacity': CAPACITY,
+            'storage_peak': self.used,
+            'callback_total_ms': list(self.callback_ms),
+            'callback_total_calls': list(self.callback_calls),
             'spans_stored': self.used,
             'span_counts': self.span_counts[:],
         }

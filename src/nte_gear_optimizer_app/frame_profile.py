@@ -141,6 +141,7 @@ class FrameProfiler:
         self.pending[name] = (old[0] + ms, old[1] + 1)
 
     def begin(self):
+        self.attribution.clear_rollup()
         self.attribution.reset()
         self.attribution_rows.clear()
         self.view_label = None

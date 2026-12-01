@@ -153,7 +153,9 @@ def test_runtime_hooks_wrap_new_triggers_preserve_unschedule_and_restore():
 
     original_refresh = Label.refresh
     original_input = loop.post_dispatch_input
-    h = RuntimeHooks(SimpleNamespace(attribution=p), clock, loop, Label)
+    h = RuntimeHooks(
+        SimpleNamespace(attribution=p, last=None, started=0), clock, loop, Label
+    )
     assert isinstance(events[0].callback, TimedCallback)
     assert events[0].get_callback() == cb  # Clock.unschedule compares this way
     assert events[0].get_callback()(0) is False
@@ -310,7 +312,9 @@ def test_idle_wait_and_input_poll_are_observed_without_changing_results():
         def refresh(self):
             pass
 
-    hooks = RuntimeHooks(SimpleNamespace(attribution=p), clock, loop, Label)
+    hooks = RuntimeHooks(
+        SimpleNamespace(attribution=p, last=None, started=0), clock, loop, Label
+    )
     assert clock.idle() == 'same_idle_result'
     assert loop.dispatch_input() == 'same_poll_result'
     f = p.frame(0, 0.01)
@@ -341,28 +345,88 @@ def test_ci_snapshot_quiet_only_during_real_scroll_or_inertia(
 
 
 def test_uncapped_idle_poll_burst_is_complete_and_still_bounded():
-    # Native Windows/Android exposed >2048 spans before an actual redraw.
-    # This represents 6000 non-overlapping idle/poll cycles, not fake flips.
     p = Attribution(lambda: True, lambda: 0)
-    for i in range(6000):
+    callback = p.name_id('occasional.clock')
+    for i in range(50000):
         t = i * 0.000002
         p.span('clock_idle', t, t + 0.000001)
+        if i % 100 == 0:
+            p.span('clock', t + 0.000001, t + 0.0000015, callback)
+            p.span('input', t + 0.0000016, t + 0.0000018)
         p.span('input_poll', t + 0.000001, t + 0.000002)
-    r = p.frame(0, 0.012)
-    assert r['overflow'] == 0
-    assert r['spans_stored'] == 12000 < r['span_capacity'] == CAPACITY
-    assert r['span_counts'][CATEGORIES.index('clock_idle')] == 6000
-    assert r['span_counts'][CATEGORIES.index('input_poll')] == 6000
+        p.fold_pending(0, t + 0.000002)
+    r = p.frame(0, 0.1)
+    assert r['overflow'] == 0 and r['span_capacity'] == CAPACITY == 2048
+    assert r['storage_peak'] <= 514 and r['folded_segments'] > 100
+    assert r['span_counts'][CATEGORIES.index('clock_idle')] == 50000
+    assert r['span_counts'][CATEGORIES.index('input_poll')] == 50000
     exclusive = dict(zip(CATEGORIES, r['exclusive_ms']))
-    assert exclusive['clock_idle'] == pytest.approx(6)
-    assert exclusive['input_poll'] == pytest.approx(6)
-    assert sum(r['exclusive_ms']) + r['unassigned_ms'] == pytest.approx(12)
-    assert len(p.starts) == len(p.ends) == len(p.kinds) == len(p.details) == CAPACITY
+    assert exclusive['clock_idle'] == pytest.approx(50)
+    assert exclusive['input_poll'] == pytest.approx(49.9)
+    assert exclusive['input'] == pytest.approx(0.1)
+    assert r['clock_top5'] == [[callback, 500, pytest.approx(0.25)]]
+    assert r['clock_calls'] == 500 and r['input_calls'] == 500
+    assert sum(r['exclusive_ms']) + r['unassigned_ms'] == pytest.approx(100)
     assert (
         sum(a.itemsize * len(a) for a in (p.starts, p.ends, p.kinds, p.details))
-        == 393216
+        == 49152
     )
-    # Raising the bound must never hide genuine truncation.
+    assert p.rollup is None
     for _ in range(CAPACITY + 1):
-        p.span('input_poll', 0.02, 0.021)
-    assert p.frame(0.02, 0.022)['overflow'] == 1
+        p.span('input_poll', 0.2, 0.201)
+    assert p.frame(0.2, 0.202)['overflow'] == 1
+
+
+def test_fold_and_one_shot_accounting_agree_on_nested_spans():
+    streamed, direct = [Attribution(lambda: True, lambda: 0) for _ in range(2)]
+    for i in range(300):
+        t = i / 10000
+        for p in (streamed, direct):
+            p.span('clock_idle', t, t + 0.00002)
+            p.span('input', t + 0.00003, t + 0.00004)
+            p.span('input_poll', t + 0.00002, t + 0.00008)
+        streamed.fold_pending(0, t + 0.00008)
+    # Force an actual fold without changing the boundary's interval data.
+    streamed.fold_pending(0, 0.03)  # Below threshold: transparent.
+    a, b = streamed.frame(0, 0.03), direct.frame(0, 0.03)
+    for key in ('exclusive_ms', 'inclusive_ms', 'unassigned_ms', 'input_calls'):
+        assert a[key] == pytest.approx(b[key])
+
+
+def test_runtime_poll_hook_folds_between_actual_frames_not_synthetic_flips():
+    now = [0.0]
+    p = Attribution(lambda: True, lambda: now[0])
+
+    def idle():
+        now[0] += 0.000001
+
+    def poll():
+        now[0] += 0.000001
+        return 'original'
+
+    clock = SimpleNamespace(
+        on_schedule=lambda ev: None,
+        get_events=lambda: [],
+        get_before_frame_events=lambda: [],
+        idle=idle,
+    )
+    loop = SimpleNamespace(post_dispatch_input=lambda *a: None, dispatch_input=poll)
+
+    class Label:
+        def refresh(self):
+            pass
+
+    hooks = RuntimeHooks(
+        SimpleNamespace(attribution=p, last=None, started=0), clock, loop, Label
+    )
+    try:
+        for _ in range(12000):
+            clock.idle()
+            assert loop.dispatch_input() == 'original'
+        frame = p.frame(0, now[0])
+        assert frame['overflow'] == 0 and frame['folded_segments'] > 40
+        assert frame['span_counts'][CATEGORIES.index('input_poll')] == 12000
+        assert frame['span_counts'][CATEGORIES.index('clock_idle')] == 12000
+        assert sum(frame['exclusive_ms']) + frame['unassigned_ms'] == pytest.approx(24)
+    finally:
+        hooks.stop()

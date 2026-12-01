@@ -121,6 +121,13 @@ class RuntimeHooks:
                 return self.original_poll()
             finally:
                 p.span('input_poll', start, p.clock())
+                if p.recording():
+                    lower = self.profiler.last
+                    if lower is None:
+                        lower = self.profiler.started
+                    folded_at = p.clock()
+                    if p.fold_pending(lower, folded_at):
+                        p.span('measurement', folded_at, p.clock())
 
         self.idle, self.poll = idle, poll
         if self.original_idle is not None:

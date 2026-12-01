@@ -8,16 +8,34 @@ import subprocess
 import time
 import traceback
 import uuid
+from android_ime_state import current_editor_input_type
 import a3_android_common as ui
 from nte_gear_optimizer_app.render_variants import VARIANT_LABELS, combination_key
 
 PKG = 'io.github.batlh.nte_gear_optimizer'
 ACTIVITY = PKG + '/org.kivy.android.PythonActivity'
 records, gestures, idle_rows = [], [], []
+direction_proofs = []
 baseline_border_images = {}
 failure = None
 raw_fresh = ui.fresh
 observed_initial_window = False
+
+runtime_source = os.environ['GITHUB_SHA']
+
+
+def wait_editor(key):
+    deadline = time.monotonic() + 20
+    while time.monotonic() < deadline:
+        state = idle()
+        manager = ui.adb('shell', 'dumpsys', 'input_method')
+        if (
+            state['inputs'][key]['focus']
+            and ui.read_ime_state(manager)['shown']
+            and current_editor_input_type(manager) == 12290
+        ):
+            return state
+    raise AssertionError('Actual signed-decimal editor not ready: ' + key)
 
 
 def native_window_evidence(name):
@@ -121,12 +139,34 @@ def measure(area, combo, count=5):
     page_id = s['performance_probe']['page_id']
     measured = []
     shot(combo.replace('+', '_') + '_' + area + '_before')
+    initial_position = s['modal']['scroll_y'] if area == 'ark' else s['scroll_y']
+    initial_reverse = initial_position < 0.5
     for index in range(count):
         old_ids = {g['touch_id'] for g in s['performance_probe']['gestures']}
         view = s['modal']['scroll'] if area == 'ark' else s['page_scroll']
         position = s['modal']['scroll_y'] if area == 'ark' else s['scroll_y']
-        ui.swipe(view, s, reverse=position < 0.5)
+        reverse = initial_reverse if index % 2 == 0 else not initial_reverse
+        ui.swipe(view, s, reverse=reverse)
         s = idle()
+        after_position = s['modal']['scroll_y'] if area == 'ark' else s['scroll_y']
+        delta = after_position - position
+        assert delta > 0.000001 if reverse else delta < -0.000001, (
+            area,
+            index,
+            position,
+            after_position,
+            reverse,
+        )
+        direction_proofs.append(
+            {
+                'area': area,
+                'combination': combo,
+                'index': index,
+                'reverse': reverse,
+                'before': position,
+                'after': after_position,
+            }
+        )
         assert s['comparison_inputs'] == original
         assert s['result'] == before_result
         assert s['performance_probe']['page_id'] == page_id
@@ -211,7 +251,7 @@ def native_comma_attempt():
     key = 'current:ScaleDirect'
     rect, st = ui.reach(lambda s: s['inputs'][key]['rect'], lambda s: s['page_scroll'])
     ui.tap(rect, st)
-    st = idle()
+    st = wait_editor(key)
     ui.adb('shell', 'input', 'keyevent', '123')
     for _ in st['inputs'][key]['text']:
         ui.adb('shell', 'input', 'keyevent', '67')
@@ -268,7 +308,11 @@ def native_comma_attempt():
                     if n.get('package') == 'com.google.android.inputmethod.latin'
                 ],
             )
-    except (subprocess.TimeoutExpired, ET.ParseError) as error:
+    except (
+        subprocess.TimeoutExpired,
+        subprocess.CalledProcessError,
+        ET.ParseError,
+    ) as error:
         ui.app_logs()  # A dead app is a failure, never an unsuccessful hint trial.
         result.update(status='UNVERIFIED_IME_INSPECTION', reason=type(error).__name__)
     shot('gboard_decimal_after_attempt')
@@ -360,6 +404,8 @@ try:
         lambda s: s['page_scroll'],
     )
     ui.tap(rect, s)
+    s = wait_editor('current:CycleIntensity')
+    assert s['inputs']['current:CycleIntensity']['text'] == ''
     ui.adb('shell', 'input', 'text', '-15')
     s = idle()
     assert s['inputs']['current:CycleIntensity']['text'] == '-15'
@@ -426,6 +472,7 @@ finally:
         'status': 'FAIL' if failure else 'PASS',
         'failure': failure,
         'records': records,
+        'direction_proofs': direction_proofs,
         'gestures': gestures,
         'idle': idle_rows,
         'final_state': locals().get('state'),
@@ -436,6 +483,7 @@ finally:
         'persisted_sign_hint_proof': locals().get('journal_proof'),
         'summary_fixture_scope': 'CI-only storage warning, not a game/model/performance input',
         'source_commit': os.environ['GITHUB_SHA'],
+        'runtime_source': runtime_source,
         'scope': 'Actual AVD taps/gestures and GL proxies. Not physical Samsung performance, not a graphics screenshot judgment.',
     }
     with (ui.out / 'result.json').open('x', encoding='utf-8', newline='\n') as f:

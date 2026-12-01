@@ -31,7 +31,7 @@ from .debug_export import (
 )
 from .diagnostic_trace import InputTrace
 from .performance import PerformanceTrace
-from .viewmodel import ark_level_hint, normalize, numeric_hint
+from .input_diagnostics import field_record
 
 
 class DebugControl:
@@ -114,6 +114,7 @@ class DebugControl:
         self.export_future = None
         self.stopped = False
         self.overlay = False
+        self.warning_panel = None
         self.overlay_canvas = InstructionGroup()
         Window.canvas.after.add(self.overlay_canvas)
         self.last_touch = None
@@ -160,12 +161,13 @@ class DebugControl:
         if getattr(self, 'ime_trace', None) is not None:
             self.ime_trace.drain()
         self.journal.flush_inputs()
+        self.update_buffer_warning()
         if getattr(self, 'variants', None) is not None:
             self.variants.idle()
 
     def device(self):
         values = {
-            'app_version': '0.29.0 Phase 2A-7 (Varianten-Test)',
+            'app_version': '0.29.0 Phase 2A-8 (Teststand)',
             'commit': self.metadata.get('commit', 'development-unbundled'),
             'version_code': None,
             'platform': platform,
@@ -332,25 +334,8 @@ class DebugControl:
             )
         )
 
-    def field_record(self, key, value):
-        group, field = key
-        hint = ark_level_hint(value) if group == 'level' else numeric_hint(value)
-        try:
-            normalized = (
-                (str(int(value.strip())) if value.strip() and not hint else None)
-                if group == 'level'
-                else normalize(value)
-            )
-        except ValueError, TypeError:
-            normalized = None
-        return {
-            'group': group,
-            'field': field,
-            'raw': value,
-            'normalized': normalized,
-            'hint': hint,
-            'accepted': not hint or normalized is not None,
-        }
+    def field_record(self, key, value, *, editing=False):
+        return field_record(key, value, editing=editing)
 
     def attach(self):
         self.trace.attach_tree(self.app.root_box)
@@ -360,10 +345,11 @@ class DebugControl:
             self.bound.add(widget)
 
             def changed(w, value, key=key):
-                row = self.field_record(key, value)
+                row = self.field_record(key, value, editing=w.focus)
                 self.journal.input(':'.join(key), value, row['normalized'], row['hint'])
 
             widget.bind(text=changed)
+            widget.bind(focus=lambda w, focused, changed=changed: changed(w, w.text))
         scroll = self.app.scroll
         self.frame_profiler.queue_inventory(self.app.root_box, self.app.vm.step + 1)
         self.scroll_observer.attach(scroll, 'step' + str(self.app.vm.step + 1))
@@ -383,6 +369,7 @@ class DebugControl:
         return {
             'timing_in_progress': self.performance.in_progress(),
             'scroll_summary': self.scroll_observer.summary(),
+            'report_buffer_warning': self.scroll_observer.metrics.variant_summaries.warning(),
             'gesture_start_profiles': self.frame_profiler.start_profile_snapshot(),
             'render_variants': self.variants.snapshot()
             if getattr(self, 'variants', None) is not None
@@ -408,7 +395,12 @@ class DebugControl:
             'profile_id': vm.profile_id,
             'branch_id': vm.branch_id,
             'overrides': dict(vm.overrides),
-            'inputs': [self.field_record(k, v) for k, v in raws],
+            'inputs': [
+                self.field_record(
+                    k, v, editing=bool(getattr(self.app.inputs.get(k), 'focus', False))
+                )
+                for k, v in raws
+            ],
             'result': vm.last_result,
             'focused_fields': [
                 ':'.join(k) for k, w in self.app.inputs.items() if w.focus
@@ -423,7 +415,26 @@ class DebugControl:
             missing=self.app.vm.missing_groups(),
         )
 
+    def update_buffer_warning(self):
+        panel = self.warning_panel
+        if panel is None:
+            return
+        popup, layout, label = panel
+        popup, layout = popup(), layout()
+        active = getattr(self.app, 'active_debug', None)
+        if popup is None or layout is None or not active or active[0] is not popup:
+            self.warning_panel = None
+            return
+        warning = self.scroll_observer.metrics.variant_summaries.warning()
+        if warning and label is None:
+            label = self.app.label(warning, size=13)
+            layout.add_widget(label, index=max(0, len(layout.children) - 1))
+            self.warning_panel = (weakref.ref(popup), weakref.ref(layout), label)
+        elif label is not None and label.text != warning:
+            label.text = warning
+
     def popup(self, title, actions, *, scroll_actions=False):
+        scroll_actions = scroll_actions or len(actions) > 3
         self.app.dismiss_keyboard()
         popup = ModalView(
             size_hint=(0.95, 0.88),
@@ -465,12 +476,27 @@ class DebugControl:
 
             button = self.app.button(label, selected)
             buttons[label] = button
-            if scroll_actions:
-                button.size_hint_y = None
-                button.height = dp(52)
+            # All debug actions wrap; height follows the actual text texture.
+            button.shorten = False
+            button.halign = 'center'
+            button.valign = 'middle'
+            button.size_hint_y = None
+            button.bind(
+                width=lambda w, width: setattr(
+                    w, 'text_size', (max(dp(1), width - dp(24)), None)
+                )
+            )
+            button.bind(
+                texture_size=lambda w, size: setattr(
+                    w, 'height', max(dp(52), size[1] + dp(20))
+                )
+            )
+            button.text_size = (max(dp(1), button.width - dp(24)), None)
             action_layout.add_widget(button)
         popup.add_widget(layout)
         self.app.active_debug = (popup, buttons)
+        self.warning_panel = (weakref.ref(popup), weakref.ref(layout), None)
+        self.update_buffer_warning()
         if getattr(self, 'variants', None) is not None:
             self.variants.register_modal(popup)
         popup.open(animation=False)

@@ -112,7 +112,21 @@ public class NteNativeEditor extends EditText {
     @Override public InputConnection onCreateInputConnection(EditorInfo attrs) {
         // Raw flags select the keyboard, NOT a DigitsKeyListener that silently
         // strips invalid pasted characters before our field validation sees them.
-        setRawInputType(org.libsdl.app.SDLActivity.keyboardInputType);
+        int flags = org.libsdl.app.SDLActivity.keyboardInputType;
+        setRawInputType(flags);
+        // Hint the real EditText before EditorInfo is built. Keep raw text:
+        // a restrictive DigitsKeyListener would silently turn 80ü8 into 808.
+        // Only decimal fields request German decimal punctuation; level stays
+        // integer. A hint is not proof that a particular IME exposes comma.
+        if (android.os.Build.VERSION.SDK_INT >= 24) {
+            boolean decimal = (flags & android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL) != 0;
+            android.text.method.KeyListener rawListener = getKeyListener();
+            setImeHintLocales(decimal ? android.os.LocaleList.forLanguageTags("de-DE") : null);
+            // TextView may replace a locale-aware listener on Android O+.
+            // Preserve the original raw-text contract and advertised flags.
+            if (getKeyListener() != rawListener) setKeyListener(rawListener);
+            setRawInputType(flags);
+        }
         InputConnection result = super.onCreateInputConnection(attrs);
         attrs.imeOptions |= EditorInfo.IME_ACTION_DONE;
         attrs.initialSelStart = getSelectionStart();

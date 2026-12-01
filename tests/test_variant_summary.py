@@ -129,3 +129,21 @@ def test_compact_buffer_owns_summaries_after_original_profile_is_trimmed_or_muta
     value['frame_profile']['attribution']['summary']['exclusive_total_ms']['draw'] = 999
     value['frame_profile'].clear()
     assert buffer.groups()[0]['cpu_mean_exclusive_ms']['draw'] == 2
+
+
+def test_full_capacity_warning_is_visible_before_first_eviction_and_stays_after():
+    from nte_gear_optimizer_app.variant_summary import VariantSummaryBuffer
+
+    b = VariantSummaryBuffer()
+    for _ in range(255):
+        b.append(row())
+    assert not b.warning() and b.metadata()['evicted_gestures'] == 0
+    b.append(row())
+    text = (
+        'Speicher voll – bitte jetzt exportieren, ältere Messungen werden überschrieben'
+    )
+    assert b.warning() == text and b.metadata()['visible_warning'] == text
+    assert b.metadata()['evicted_gestures'] == 0
+    b.append(row())
+    assert b.warning() == text and b.metadata()['evicted_gestures'] == 1
+    assert len(b.rows) == 256

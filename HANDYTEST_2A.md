@@ -324,3 +324,30 @@ verdrängte kompakte Zusammenfassungen ausdrücklich aus.
 Windows/Emulator sind Funktionsnachweise, kein Samsung-Leistungsnachweis.
 Samsung-Ziele (< 2 % verpasst, p95 ≤ 10 ms) bleiben bis zum Gerätetest UNVERIFIED.
 Maßnahmen ohne Wirkung werden erst nach diesem A/B-Bericht bewertet.
+
+
+## Phase 2A-8 – kurzer Gerätetest nach Review
+
+Status: Builder-Teststand; erst nach unabhängigem Review installieren. Der
+vorige 2A-7-Gerätetest ist durchgeführt; das ersetzt diese Nachprüfung nicht.
+APK/Hash/versionCode laut aktueller Lieferung. Als Update installieren, nicht
+deinstallieren. VSync und sichere Ausblendung außerhalb des Ausschnitts sind
+automatisch aktiv; dafür gibt es keine Schalter. Bei unbestätigtem VSync bleibt
+die ursprüngliche Begrenzung erhalten. Rundungen und Listenmasken bleiben original.
+
+1. Nach dem Start jeweils etwa fünfmal in den Schritten1–4 und der normalen
+   Ark-Liste scrollen. Nach einer kurzen Ruhepause erneut beginnen. Kopf/Fuß,
+   Listenränder und Zurückscrollen prüfen; kein fehlender Inhalt. Besonders
+   die erste Geste beachten. Startprofile halten die ersten zehn echten Flips.
+2. Deutsches Komma in einem Dezimalfeld auf der Samsung-Tastatur suchen und
+   1,5 eingeben. Punkt bleibt ebenfalls gültig: zügig1.5, 2.560→sichtbar2,56.
+   Ark-Level bleibt ganzzahlig; ungültige Eingabe wird nicht still bereinigt.
+3. Aktuelle Zyklusstärke -15: Oberfläche und Eingabeprotokoll müssen denselben
+   Hinweis „Vorzeichen ungeprüft“ enthalten. Negativer Teilwert bleibt ungültig.
+4. Debug→Grafik-Diagnose: nur GPU-Messung, normalerweise AUS. FünfSekunden
+   Ruhe messen, danach mindestens achtSekunden nicht tippen. Bericht prüfen.
+5. Vollständigen Bericht exportieren. Bei „Speicher voll“ sofort exportieren;
+   die256kompakten Zusammenfassungen bleiben begrenzt, Verdrängung wird gezählt.
+
+GPU-Messung verändert den Takt absichtlich. Emulator-/Windows-Messungen sind
+keine erneute Bestätigung der Samsung-Ziele. Neue Werte durch Review vergleichen.

@@ -14,7 +14,7 @@ assert not metadata.exists()
 with metadata.open('x', encoding='utf-8', newline='\n') as f:
     json.dump(
         {
-            'test_build': True,
+            'test_build': os.environ.get('NTE_A8_NORMAL_BUILD') != '1',
             'commit': os.environ['GITHUB_SHA'],
             'emulator_test_only': False,
         },
@@ -40,7 +40,11 @@ drag_source = (
 scope = {}
 exec(compile('class ViewDrag:\n' + drag_source, str(source), 'exec'), namespace, scope)
 
-out = Path('build/a7_variants_windows')
+out = Path(
+    'build/a8_standard_windows_normal'
+    if os.environ.get('NTE_A8_NORMAL_BUILD') == '1'
+    else 'build/a7_variants_windows'
+)
 out.mkdir(parents=True, exist_ok=False)
 
 
@@ -83,29 +87,44 @@ class VariantsProbe(Base):
     def menu(self):
         self.tap(self.debug_button)
         yield 0.9
-        yield from self.press('Bildtakt und Grafik')
+        yield from self.press('Grafik-Diagnose')
 
     def scenario(self):
         original = self.debug.state()
-        assert self.debug.variants.snapshot()['combination'] == 'BASELINE'
-        combinations = [
-            (),
-            *((name,) for name in VARIANT_LABELS),
-            tuple(VARIANT_LABELS),
-            (),
-        ]
+        assert self.debug.variants.snapshot()['combination'] == 'STANDARD_VSYNC_CULL'
+        combinations = (
+            [(), ('gpu_finish',), ()] if self.debug.variants.available else [()]
+        )
         for wanted in combinations:
-            yield from self.menu()
-            for name in VARIANT_LABELS:
+            if self.debug.variants.available:
+                yield from self.menu()
+            for name in VARIANT_LABELS if self.debug.variants.available else ():
                 if self.debug.variants.settings.flags[name] != (name in wanted):
                     yield from self.press(VARIANT_LABELS[name])
                     assert self.debug.variants.settings.flags[name] == (name in wanted)
-            yield from self.press('Zurück')
-            yield from self.press('Schließen')
+            if self.debug.variants.available:
+                yield from self.press('Zurück')
+                yield from self.press('Schließen')
+            else:
+                self.tap(self.debug_button)
+                yield 0.8
+                assert not any(
+                    'Grafik-Diagnose' in name or 'GPU' in name
+                    for name in self.active_debug[1]
+                )
+                yield from self.press('Schließen')
             before = len(self.debug.scroll_observer.metrics.recent)
-            for up in [False, True, False, True, False]:
+            self.capture_view(out, 'standard_' + str(len(self.records)) + '_before')
+            for index, up in enumerate([False, True, False, True, False]):
                 self.drag_view(self.scroll, up)
                 yield 1.8
+                if index in (0, 1):
+                    self.capture_view(
+                        out,
+                        'standard_'
+                        + str(len(self.records))
+                        + ('_after' if index == 0 else '_back'),
+                    )
             # Finish actual inertia before checking/capturing. Never render an
             # export into the timing window of a still active gesture.
             for _ in range(250):
@@ -134,21 +153,26 @@ class VariantsProbe(Base):
             assert measured, 'No measured native gesture'
             inventories = [g['frame_profile']['inventory'] for g in measured]
             assert all(i.get('page') == 1 for i in inventories), inventories
-            if not wanted and not self.records:
-                self.baseline_border_images = inventories[0]['instruction_types'].get(
-                    'BorderImage', 0
+            assert state['standard_vsync'] and state['standard_cull_offscreen']
+            assert tuple(state['flags']) == ('gpu_finish',)
+            assert all(
+                i['instruction_types'].get('BorderImage', 0) > 0 for i in inventories
+            )
+            assert all(
+                i['instruction_types'].get('ScissorPush', 0) == 0 for i in inventories
+            )
+            assert all(
+                r['original_stencil_preserved'] for r in state['scroll_graphics']
+            )
+            for gesture in measured:
+                profile = gesture['frame_profile']
+                head = profile['gesture_start_first10']
+                assert head and len(head['frames']) == min(
+                    10, profile['frames_observed']
                 )
-            if 'scissor' in wanted:
-                assert all(
-                    i['instruction_types'].get('ScissorPush', 0) > 0
-                    for i in inventories
-                ), inventories
-            if 'flat_surfaces' in wanted:
-                assert all(
-                    i['instruction_types'].get('BorderImage', 0)
-                    < self.baseline_border_images
-                    for i in inventories
-                ), inventories
+                assert head['context']['standard_vsync']
+                if 'gpu_finish' in wanted:
+                    assert profile['gpu_finish']['samples'] > 0
             self.records.append(
                 {
                     'requested': list(wanted),
@@ -174,24 +198,38 @@ class VariantsProbe(Base):
                 assert len(client.getcolors(1000000) or []) > 50, (
                     'No rendered native controls'
                 )
-        assert self.debug.variants.snapshot()['combination'] == 'BASELINE'
+        assert self.debug.variants.snapshot()['combination'] == 'STANDARD_VSYNC_CULL'
         assert all(
-            not x['scissor']
-            and x['original_stencil_restored']
-            and x['hidden_child_canvases'] == 0
+            x['original_stencil_preserved']
             for x in self.debug.variants.snapshot()['scroll_graphics']
         )
-        yield from self.menu()
-        yield from self.press('5 Sekunden Ruhe messen')
-        yield 7.5
-        result = self.debug.variants.idle_measurement
-        assert (
-            result['status'] == 'MEASURED_NO_FORCED_REDRAW'
-            and result['gpu_finish_calls'] == 0
-        ), result
-        assert result['effective_maxfps'] > 0 and result['flips_per_second'] < 10, (
-            result
-        )
+        if self.debug.variants.available:
+            yield from self.menu()
+            for button in self.active_debug[1].values():
+                assert (
+                    not button.shorten and button.texture_size[1] <= button.height - 10
+                )
+            yield from self.press('5 Sekunden Ruhe messen')
+            yield 7.5
+            result = self.debug.variants.idle_measurement
+            assert (
+                result['status'] == 'MEASURED_NO_FORCED_REDRAW'
+                and result['gpu_finish_calls'] == 0
+            )
+            assert result['effective_maxfps'] > 0 and result['flips'] == 0
+        else:
+            self.tap(self.debug_button)
+            yield 0.7
+            yield from self.press('Schließen')
+            yield 1.5
+            before = self.debug.frame_profiler.flips_total
+            yield 5
+            result = {
+                'status': 'MEASURED_NORMAL_BUILD_IDLE',
+                'flips': self.debug.frame_profiler.flips_total - before,
+                'effective_maxfps': Clock._max_fps,
+            }
+            assert result['flips'] == 0 and result['effective_maxfps'] > 0
         self.idle_result = result
 
     def finish(self):
@@ -203,6 +241,8 @@ class VariantsProbe(Base):
                     'source_commit': os.environ['GITHUB_SHA'],
                     'records': self.records,
                     'idle': getattr(self, 'idle_result', None),
+                    'normal_build': not self.debug.variants.available,
+                    'first10_start_profiles': self.debug.frame_profiler.start_profile_snapshot(),
                     'scope': 'Actual isolated Windows OS mouse with real Kivy canvas; no Samsung performance claim.',
                 },
                 f,

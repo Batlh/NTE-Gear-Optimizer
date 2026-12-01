@@ -100,6 +100,24 @@ def install_probe(app):
     Window.bind(on_flip=flip_count)
 
     def performance_intent(intent):
+        if intent.hasExtra('nte_ci_fill_summary'):
+            count = int(intent.getIntExtra('nte_ci_fill_summary', 0))
+            if not 0 <= count <= 257:
+                raise ValueError('Bounded CI summary fixture only')
+
+            def fill_summary(dt):
+                buffer = app.debug.scroll_observer.metrics.variant_summaries
+                for _ in range(count):
+                    buffer.append(
+                        {
+                            'status': 'UNVERIFIED_DIAGNOSTIC_FIXTURE',
+                            'scroll': 'ci_only_storage_check',
+                            'variant_combination': 'CI_ONLY_STORAGE_CHECK',
+                        }
+                    )
+                app.debug.update_buffer_warning()
+
+            Clock.schedule_once(fill_summary, 0)
         if intent.hasExtra('nte_ci_idle_snapshot_nonce'):
             value = str(intent.getStringExtra('nte_ci_idle_snapshot_nonce'))
             Clock.schedule_once(
@@ -454,6 +472,12 @@ def install_probe(app):
                 variants.idle_measurement if variants is not None else None
             )
             state['variant_groups'] = summary.get('by_variant_view', [])
+            state['gesture_start_profiles'] = (
+                app.debug.frame_profiler.start_profile_snapshot()
+            )
+            state['report_buffer_warning'] = (
+                app.debug.scroll_observer.metrics.variant_summaries.warning()
+            )
             debug_scroll = getattr(app, 'active_debug_scroll', None)
             state['debug_scroll'] = (
                 rect(debug_scroll) if debug_scroll is not None else None
@@ -472,6 +496,19 @@ def install_probe(app):
                 state['debug'] = {
                     'bounds': rect(popup),
                     'buttons': {label: rect(w) for label, w in buttons.items()},
+                    'button_text_layout': {
+                        label: {
+                            'size': list(w.size),
+                            'texture': list(w.texture_size),
+                            'text_size': list(w.text_size),
+                            'shorten': w.shorten,
+                        }
+                        for label, w in buttons.items()
+                    },
+                    'warning_rect': rect(app.debug.warning_panel[2])
+                    if app.debug.warning_panel
+                    and app.debug.warning_panel[2] is not None
+                    else None,
                 }
             try:
                 state['native_surface'] = native_surface()

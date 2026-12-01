@@ -254,7 +254,6 @@ class FrameProfiler:
         self.pending.clear()
         self.draw_start = None
         self.draw_ms = 0
-        self.attribution.span('measurement', observer_started, self.clock())
         if self.gesture_mark is not None and len(self.gesture_head) < 10:
             elapsed = (now - self.gesture_mark) * 1000
             previous = (
@@ -271,6 +270,7 @@ class FrameProfiler:
                     'flip_call_wall_ms': flip_ms,
                 }
             )
+        self.attribution.span('measurement', observer_started, self.clock())
 
     def finish(self):
         try:
@@ -291,6 +291,8 @@ class FrameProfiler:
         if self.gesture_mark is not None:
             head = {
                 'gesture': self.gesture_count,
+                'view': self.view_label,
+                'first_on_view': self.first_view,
                 'context': self.gesture_context,
                 'frames': list(self.gesture_head),
             }

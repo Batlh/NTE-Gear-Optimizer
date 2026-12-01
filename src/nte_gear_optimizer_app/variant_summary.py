@@ -149,9 +149,15 @@ class VariantSummaryBuffer:
         self.rows.append(compact)
         self.total += 1
 
+    def warning(self):
+        if len(self.rows) >= self.rows.maxlen:
+            return 'Speicher voll – bitte jetzt exportieren, ältere Messungen werden überschrieben'
+        return ''
+
     def metadata(self):
         return {
             'capacity': self.rows.maxlen,
+            'visible_warning': self.warning(),
             'total_gestures': self.total,
             'retained_gestures': len(self.rows),
             'evicted_gestures': self.total - len(self.rows),

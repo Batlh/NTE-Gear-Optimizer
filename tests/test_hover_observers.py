@@ -145,13 +145,14 @@ def test_scroll_metrics_reuse_coordinate_storage_and_keep_threshold():
 
 def test_input_flush_defers_only_scroll_and_resumes_without_losing_pending_value():
     flush = method('debug_control.py', 'DebugControl', 'flush_idle_inputs')
-    calls = []
+    calls, warnings = [], []
     metrics = SimpleNamespace(current=None)
     debug = SimpleNamespace(
         scroll_observer=SimpleNamespace(metrics=metrics),
         defer_input_flush_on_scroll=True,
         input_flush_skips=0,
         journal=SimpleNamespace(flush_inputs=lambda: calls.append('flushed')),
+        update_buffer_warning=lambda: warnings.append('updated'),
     )
     assert flush(debug) is None and calls == ['flushed']
     metrics.current = {'slop_crossed': None}
@@ -160,8 +161,11 @@ def test_input_flush_defers_only_scroll_and_resumes_without_losing_pending_value
     for _ in range(30):
         assert flush(debug) is None
     assert debug.input_flush_skips == 30 and len(calls) == 2
+    assert len(warnings) == 2
     metrics.current = None
     assert flush(debug) is None and len(calls) == 3
     metrics.current = {'slop_crossed': 1.0}
     debug.defer_input_flush_on_scroll = False
     assert flush(debug) is None and len(calls) == 4
+
+    assert len(warnings) == 4

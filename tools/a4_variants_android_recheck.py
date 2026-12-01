@@ -16,6 +16,7 @@ from nte_gear_optimizer_app.render_variants import VARIANT_LABELS, combination_k
 PKG = 'io.github.batlh.nte_gear_optimizer'
 ACTIVITY = PKG + '/org.kivy.android.PythonActivity'
 records, gestures, idle_rows = [], [], []
+direction_proofs = []
 baseline_border_images = {}
 failure = None
 raw_fresh = ui.fresh
@@ -143,12 +144,34 @@ def measure(area, combo, count=5):
     page_id = s['performance_probe']['page_id']
     measured = []
     shot(combo.replace('+', '_') + '_' + area + '_before')
+    initial_position = s['modal']['scroll_y'] if area == 'ark' else s['scroll_y']
+    initial_reverse = initial_position < 0.5
     for index in range(count):
         old_ids = {g['touch_id'] for g in s['performance_probe']['gestures']}
         view = s['modal']['scroll'] if area == 'ark' else s['page_scroll']
         position = s['modal']['scroll_y'] if area == 'ark' else s['scroll_y']
-        ui.swipe(view, s, reverse=position < 0.5)
+        reverse = initial_reverse if index % 2 == 0 else not initial_reverse
+        ui.swipe(view, s, reverse=reverse)
         s = idle()
+        after_position = s['modal']['scroll_y'] if area == 'ark' else s['scroll_y']
+        delta = after_position - position
+        assert delta > 0.000001 if reverse else delta < -0.000001, (
+            area,
+            index,
+            position,
+            after_position,
+            reverse,
+        )
+        direction_proofs.append(
+            {
+                'area': area,
+                'combination': combo,
+                'index': index,
+                'reverse': reverse,
+                'before': position,
+                'after': after_position,
+            }
+        )
         assert s['comparison_inputs'] == original
         assert s['result'] == before_result
         assert s['performance_probe']['page_id'] == page_id
@@ -454,6 +477,7 @@ finally:
         'status': 'FAIL' if failure else 'PASS',
         'failure': failure,
         'records': records,
+        'direction_proofs': direction_proofs,
         'gestures': gestures,
         'idle': idle_rows,
         'final_state': locals().get('state'),

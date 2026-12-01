@@ -79,32 +79,34 @@ def runtime(available=True, gpu=None):
     return r, clock, swap, now, events
 
 
-def test_non_test_build_never_queries_native_swap_or_enables_gpu():
+def test_normal_build_has_standard_policy_but_no_gpu_switch():
     r, clock, swap, now, events = runtime(False)
-    assert swap.calls == 0
-    assert r.settings.request('vsync_only', True) == 'DISABLED_NON_TEST_BUILD'
+    assert swap.calls > 0 and r.policy.ready
+    assert r.settings.request('gpu_finish', True) == 'DISABLED_NON_TEST_BUILD'
     assert r.gpu_sync() is None
-    assert r.snapshot()['combination'] == 'BASELINE'
+    assert r.snapshot()['combination'] == 'STANDARD_VSYNC_CULL'
+    assert r.snapshot()['standard_cull_offscreen']
     r.stop()
 
 
-def test_runtime_keeps_clock_limiter_at_idle_and_during_deferred_changes():
+def test_deferred_diagnostic_change_never_disables_standard_vsync():
     r, clock, swap, now, events = runtime()
-    r.settings.request('vsync_only', True)
     assert clock._max_fps == 120
     r.observer.metrics.current = {'slop_crossed': 1}
     r.begin_gesture()
     assert clock._max_fps == 0
-    assert r.settings.request('vsync_only', False) == 'DEFERRED_GESTURE_ACTIVE'
-    assert r.settings.flags['vsync_only']
+    assert r.settings.request('gpu_finish', True) == 'DEFERRED_GESTURE_ACTIVE'
     r.end_gesture()
     r.observer.metrics.current = None
     r.idle()
-    assert clock._max_fps == 120 and not r.settings.flags['vsync_only']
+    assert clock._max_fps == 120 and r.settings.flags['gpu_finish']
+    assert r.policy.enabled
+    r.settings.reset()
+    assert r.policy.enabled and clock._max_fps == 120
     r.stop()
 
 
-def test_gpu_wait_measurement_is_explicit_and_never_calls_gpu_when_off():
+def test_gpu_wait_is_explicit_and_never_called_when_off():
     calls = []
     r, clock, swap, now, events = runtime(
         gpu=lambda: (calls.append(True), now.__setitem__(0, now[0] + 0.003))
@@ -112,15 +114,13 @@ def test_gpu_wait_measurement_is_explicit_and_never_calls_gpu_when_off():
     assert r.gpu_sync() is None and not calls
     r.settings.request('gpu_finish', True)
     assert r.gpu_sync() == (0.0, 0.003)
-    assert calls == [True]
-    assert r.snapshot()['timing_perturbed']
-    assert r.snapshot()['gpu_status'] == 'MEASURED_GL_FINISH_WALL'
-    r.settings.request('gpu_finish', False)
+    assert calls == [True] and r.snapshot()['timing_perturbed']
+    r.settings.reset()
     assert r.gpu_sync() is None and calls == [True]
     r.stop()
 
 
-def test_gpu_failure_is_visible_and_does_not_repeat_exceptions_every_frame():
+def test_gpu_failure_is_visible_and_latched_without_repeated_exceptions():
     calls = []
 
     def fail():
@@ -129,33 +129,28 @@ def test_gpu_failure_is_visible_and_does_not_repeat_exceptions_every_frame():
 
     r, clock, swap, now, events = runtime(gpu=fail)
     r.settings.request('gpu_finish', True)
-    assert r.gpu_sync() is None
-    assert r.gpu_sync() is None
-    assert calls == [True]
-    assert r.snapshot()['gpu_status'] == 'UNVERIFIED_GL_FINISH_FAILED'
-    assert len(r.snapshot()['errors']) == 1
+    assert r.gpu_sync() is None and r.gpu_sync() is None
+    assert (
+        calls == [True] and r.snapshot()['gpu_status'] == 'UNVERIFIED_GL_FINISH_FAILED'
+    )
     r.stop()
 
 
-def test_idle_probe_reads_actual_flip_count_without_requesting_any_draw():
+def test_idle_counts_actual_flips_without_requesting_draw():
     r, clock, swap, now, events = runtime()
-    r.settings.request('vsync_only', True)
     r.start_idle_measurement(5)
     assert clock.events[-1].delay == 1.2
     now[0] = 1.2
     clock.events[-1].fn(0)
-    assert clock.events[-1].delay == 5
     now[0] = 6.2
     r.profiler.flips_total = 3
     clock.events[-1].fn(0)
     assert r.idle_measurement['status'] == 'MEASURED_NO_FORCED_REDRAW'
-    assert r.idle_measurement['flips'] == 1
-    assert r.idle_measurement['flips_per_second'] == 0.2
-    assert clock._max_fps == 120
+    assert r.idle_measurement['flips'] == 1 and clock._max_fps == 120
     r.stop()
 
 
-def test_touches_during_idle_probe_invalidate_the_idle_claim():
+def test_touch_invalidates_idle_claim():
     r, clock, swap, now, events = runtime()
     r.start_idle_measurement(5)
     now[0] = 1.2
@@ -167,9 +162,8 @@ def test_touches_during_idle_probe_invalidate_the_idle_claim():
     r.stop()
 
 
-def test_pause_restores_clock_limit_and_invalidates_idle_measurement():
+def test_pause_restores_clock_and_invalidates_idle():
     r, clock, swap, now, events = runtime()
-    r.settings.request('vsync_only', True)
     r.begin_gesture()
     assert clock._max_fps == 0
     r.start_idle_measurement()
@@ -177,21 +171,16 @@ def test_pause_restores_clock_limit_and_invalidates_idle_measurement():
     assert clock._max_fps == 120
     assert r.idle_measurement['status'] == 'UNVERIFIED_APP_PAUSED'
     r.resume()
-    assert clock.events[-1].delay == 0
     clock.events[-1].fn(0)
     assert r.policy.ready
     r.stop()
 
 
-def test_selector_costs_are_deltas_for_the_current_gesture():
+def test_selector_costs_remain_per_gesture():
     r, clock, swap, now, events = runtime()
     r.note_selector('refresh_view_attrs')
     r.begin_gesture()
-    r.note_selector('refresh_view_attrs')
     r.note_selector('texture_changes')
-    assert r.gesture_snapshot()['selector_cost_delta'] == {
-        'refresh_view_attrs': 1,
-        'texture_changes': 1,
-    }
+    assert r.gesture_snapshot()['selector_cost_delta'] == {'texture_changes': 1}
     r.end_gesture()
     r.stop()

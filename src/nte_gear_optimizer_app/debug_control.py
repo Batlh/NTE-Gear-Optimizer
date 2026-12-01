@@ -501,7 +501,7 @@ class DebugControl:
         if self.app.load_mode.available:
             actions.append(('Belastungstest (nur Test-Build)', self.load_menu))
         if self.variants is not None and self.variants.available:
-            actions.append(('Bildtakt und Grafik (A/B-Test)', self.variant_menu))
+            actions.append(('Grafik-Diagnose (Test-Build)', self.variant_menu))
         actions.append(('Schließen', lambda: None))
         self.popup('Debug – nur auf diesem Gerät', actions, scroll_actions=True)
 
@@ -532,14 +532,14 @@ class DebugControl:
             for name, label in VARIANT_LABELS.items()
         ]
         actions += [
-            ('Alle Varianten aus', reset),
+            ('GPU-Messung ausschalten', reset),
             (
                 '5 Sekunden Ruhe messen (danach nicht tippen)',
                 self.variants.start_idle_measurement,
             ),
             ('Zurück', self.menu),
         ]
-        title = 'A/B-Test – nur Test-Build; GPU-Messung beeinflusst den Takt'
+        title = 'VSync automatisch · GPU-Messung nur zur Diagnose'
         if settings.pending is not None:
             title += ' · Wechsel nach der Geste'
         self.popup(title, actions, scroll_actions=True)

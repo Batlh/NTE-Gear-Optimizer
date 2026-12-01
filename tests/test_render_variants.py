@@ -24,60 +24,58 @@ def settings(*, available=True):
     return state, changes, events, busy
 
 
-def test_default_and_non_test_build_never_apply_experiments():
-    s, changes, events, busy = settings(available=False)
-    assert s.snapshot()['combination'] == 'BASELINE'
-    assert not any(s.snapshot()['flags'].values())
-    assert s.request('vsync_only', True) == 'DISABLED_NON_TEST_BUILD'
-    assert not changes and not events
-    assert not s.snapshot()['available']
-
-
-@pytest.mark.parametrize('bad', [1, 0, 'true', None])
-def test_flags_require_real_booleans(bad):
+def test_only_gpu_is_a_diagnostic_switch_and_defaults_off():
     s, changes, events, busy = settings()
-    with pytest.raises(ValueError):
-        s.request('vsync_only', bad)
-    assert not changes and not any(s.flags.values())
-
-
-def test_unknown_or_incomplete_variants_cannot_silently_change_settings():
-    s, changes, events, busy = settings()
-    with pytest.raises(ValueError):
-        s.request('unknown', True)
-    with pytest.raises(ValueError):
-        s.request_flags({'vsync_only': True})
+    assert tuple(VARIANT_LABELS) == ('gpu_finish',)
+    assert s.snapshot()['combination'] == 'STANDARD_VSYNC_CULL'
+    assert s.flags == {'gpu_finish': False}
+    for removed in (
+        'vsync_only',
+        'flat_surfaces',
+        'scissor',
+        'opaque_background',
+        'cull_offscreen',
+    ):
+        with pytest.raises(ValueError):
+            s.request(removed, True)
     assert not changes
 
 
-def test_gesture_keeps_original_combination_and_coalesces_pending_requests():
+@pytest.mark.parametrize('bad', [1, 0, 'true', None])
+def test_gpu_flag_requires_actual_boolean(bad):
+    s, changes, events, busy = settings()
+    with pytest.raises(ValueError):
+        s.request('gpu_finish', bad)
+    assert not changes
+
+
+def test_normal_build_never_enables_gpu_diagnosis():
+    s, changes, events, busy = settings(available=False)
+    assert s.request('gpu_finish', True) == 'DISABLED_NON_TEST_BUILD'
+    assert not changes and s.flags == {'gpu_finish': False}
+
+
+def test_gpu_changes_defer_and_do_not_change_standard_policy():
     s, changes, events, busy = settings()
     busy[0] = True
-    assert s.request('scissor', True) == 'DEFERRED_GESTURE_ACTIVE'
-    assert s.request('flat_surfaces', True) == 'DEFERRED_GESTURE_ACTIVE'
-    assert s.snapshot()['combination'] == 'BASELINE' and not changes
+    assert s.request('gpu_finish', True) == 'DEFERRED_GESTURE_ACTIVE'
     assert s.idle() == 'NO_PENDING_CHANGE'
     busy[0] = False
     assert s.idle() == 'APPLIED'
-    assert s.snapshot()['combination'] == 'scissor+flat_surfaces'
-    assert len(changes) == 1
-    changes[0]['scissor'] = False
-    assert s.flags['scissor'] is True
-    assert s.reset() == 'APPLIED' and s.snapshot()['combination'] == 'BASELINE'
+    assert s.snapshot()['combination'] == 'STANDARD_VSYNC_CULL+gpu_finish'
+    assert s.reset() == 'APPLIED'
+    assert s.snapshot()['combination'] == 'STANDARD_VSYNC_CULL'
 
 
-def test_snapshot_is_a_copy_and_combination_order_is_stable():
+def test_snapshot_is_a_copy_and_missing_flags_fail():
     s, changes, events, busy = settings()
     s.request('gpu_finish', True)
-    s.request('vsync_only', True)
-    a = s.snapshot()
-    a['flags']['vsync_only'] = False
-    assert s.flags['vsync_only']
-    assert (
-        combination_key(dict(reversed(list(s.flags.items()))))
-        == 'vsync_only+gpu_finish'
-    )
-    assert tuple(s.flags) == tuple(VARIANT_LABELS)
+    copied = s.snapshot()
+    copied['flags']['gpu_finish'] = False
+    assert s.flags['gpu_finish']
+    assert combination_key(s.flags) == 'STANDARD_VSYNC_CULL+gpu_finish'
+    with pytest.raises(ValueError):
+        s.request_flags({})
 
 
 class Swap:

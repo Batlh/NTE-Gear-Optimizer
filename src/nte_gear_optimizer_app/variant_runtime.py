@@ -5,10 +5,9 @@ import threading
 import time
 import weakref
 
-from .canvas_variants import CanvasPresence
-from .render_variants import VARIANT_LABELS, VariantSettings, VSyncClockPolicy
+from .render_variants import VariantSettings, VSyncClockPolicy
 from .sdl_swap import SDLSwap
-from .variant_graphics import FlatSurface, ScrollGraphics, activate_runtime
+from .variant_graphics import ScrollGraphics, activate_runtime
 
 
 def load_gpu_finish():
@@ -39,11 +38,7 @@ class RenderVariantRuntime:
         self.timer, self.thread = timer, threading.get_ident()
         self.gpu_loader = gpu_loader
         self.stopped = False
-        self.surfaces, self.scrolls, self.open_modals = (
-            weakref.WeakSet(),
-            weakref.WeakSet(),
-            weakref.WeakSet(),
-        )
+        self.scrolls, self.open_modals = weakref.WeakSet(), weakref.WeakSet()
         self.modals = weakref.WeakKeyDictionary()
         self.errors = deque(maxlen=32)
         self.selector_counts = Counter()
@@ -57,7 +52,6 @@ class RenderVariantRuntime:
         self.idle_event = None
         self.policy = None
         self.baseline_native_swap = {'status': 'DISABLED_NON_TEST_BUILD'}
-        self.root_presence = None
         self.original_attach = None
         self.settings = VariantSettings(self.available, self.apply, emit, self.busy)
         swap = swap if swap is not None else SDLSwap(platform)
@@ -66,9 +60,6 @@ class RenderVariantRuntime:
         self.resume_preparation_pending = False
         self.prepare_vsync('startup')
         self.baseline_native_swap = dict(self.policy.native)
-        if not self.available:
-            return
-        self.root_presence = CanvasPresence(window.canvas, app.root_box.canvas)
         self.original_attach = observer.attach
 
         def attach(scroll, label):
@@ -120,17 +111,8 @@ class RenderVariantRuntime:
             self.errors.append(row)
             self.emit('render_variant_unverified', **row)
 
-    def register_surface(self, widget, kind):
-        existing = getattr(widget, '_nte_render_surface', None)
-        if existing is not None and existing.runtime_ref() is self:
-            return
-        adapter = FlatSurface(self, widget, kind)
-        widget._nte_render_surface = adapter
-        self.surfaces.add(adapter)
-        adapter.apply_flags(self.settings.flags)
-
     def register_scroll(self, scroll, label):
-        if not self.available or self.stopped:
+        if self.stopped:
             return
         existing = getattr(scroll, '_nte_render_scroll', None)
         if existing is not None and existing.runtime_ref() is self:
@@ -140,39 +122,34 @@ class RenderVariantRuntime:
         adapter = ScrollGraphics(self, scroll, label)
         scroll._nte_render_scroll = adapter
         self.scrolls.add(adapter)
-        adapter.apply_flags(self.settings.flags)
+        adapter.apply_standard()
 
     def register_modal(self, popup):
-        if not self.available or self.stopped or popup in self.modals:
+        if self.stopped or popup in self.modals:
             return
-        self.modals[popup] = tuple(popup.overlay_color)
+        self.modals[popup] = True
         reference = weakref.ref(popup)
 
         def opened(*args):
             modal = reference()
             if modal is not None:
                 self.open_modals.add(modal)
-                self.modal_flags(modal, self.settings.flags)
-                self.update_root_visibility(self.settings.flags)
                 self.queue_current_inventory()
 
         def dismissed(*args):
             modal = reference()
             if modal is not None:
                 self.open_modals.discard(modal)
-                self.update_root_visibility(self.settings.flags)
                 self.queue_current_inventory()
 
         popup.bind(on_open=opened, on_dismiss=dismissed)
         if getattr(popup, '_is_open', False):
             opened()
-        else:
-            self.modal_flags(popup, self.settings.flags)
 
     def queue_current_inventory(self):
         """Invalidate only; the established idle sampler performs the tree walk."""
         queue = getattr(self.profiler, 'queue_inventory', None)
-        if not self.available or self.stopped or not callable(queue):
+        if self.stopped or not callable(queue):
             return
         step = getattr(getattr(self.app, 'vm', None), 'step', None)
         root, page = self.app.root_box, step + 1 if isinstance(step, int) else None
@@ -191,40 +168,10 @@ class RenderVariantRuntime:
             break
         queue(root, page)
 
-    def modal_flags(self, popup, flags):
-        from .design_tokens import rgba
-
-        popup.overlay_color = (
-            rgba('background') if flags['opaque_background'] else self.modals[popup]
-        )
-
-    def update_root_visibility(self, flags):
-        if self.root_presence is None:
-            return
-        if flags['opaque_background'] and flags['cull_offscreen'] and self.open_modals:
-            self.root_presence.hide()
-        else:
-            self.root_presence.restore()
-
-    def apply_graphics(self, flags):
-        for adapter in list(self.surfaces):
-            adapter.apply_flags(flags)
-        for adapter in list(self.scrolls):
-            adapter.apply_flags(flags)
-        for popup in list(self.modals):
-            self.modal_flags(popup, flags)
-        self.update_root_visibility(flags)
-
     def apply(self, flags):
         if self.stopped or not self.available:
             return
         old = self.settings.flags
-        try:
-            self.apply_graphics(flags)
-        except Exception as error:
-            self.error('apply', error)
-            self.apply_graphics(old)
-            raise
         if flags['gpu_finish'] and not old['gpu_finish']:
             self.gpu_failure = False
             try:
@@ -293,7 +240,7 @@ class RenderVariantRuntime:
         return result
 
     def start_idle_measurement(self, seconds=5):
-        if not self.available or self.stopped:
+        if self.stopped:
             return
         if self.idle_event is not None:
             self.idle_event.cancel()
@@ -370,15 +317,10 @@ class RenderVariantRuntime:
             'gpu_status': self.gpu_status,
             'gpu_finish_calls': self.gpu_finish_calls,
             'timing_perturbed': self.settings.flags['gpu_finish'],
-            'flat_surfaces': sum(x.enabled for x in self.surfaces),
-            'registered_surfaces': len(self.surfaces),
+            'standard_cull_offscreen': True,
             'scroll_graphics': sorted(
                 (x.snapshot() for x in self.scrolls), key=lambda x: x['scroll']
             ),
-            'opaque_modals': len(self.open_modals)
-            if self.settings.flags['opaque_background']
-            else 0,
-            'hidden_root': bool(self.root_presence and self.root_presence.hidden),
             'selector_cost_counts': dict(self.selector_counts),
             'errors': list(self.errors),
         }
@@ -390,16 +332,9 @@ class RenderVariantRuntime:
             self.idle_event.cancel()
         if self.policy is not None:
             self.policy.stop()
-        for adapter in list(self.surfaces):
-            adapter.restore()
         for adapter in list(self.scrolls):
             adapter.stop()
-        for popup, color in list(self.modals.items()):
-            popup.overlay_color = color
-        if self.root_presence is not None:
-            self.root_presence.restore()
         if self.original_attach is not None:
             self.observer.attach = self.original_attach
-        if self.available:
-            activate_runtime(None)
+        activate_runtime(None)
         self.stopped = True

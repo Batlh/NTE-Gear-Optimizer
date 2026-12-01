@@ -11,7 +11,6 @@ from .reconcile_layout import ReconcileLayout
 from .design_tokens import rgba
 from .touch_intent import TouchIntent
 from .touch_slop import touch_slop_policy
-from .variant_graphics import register_surface
 
 
 def patch_source(style):
@@ -42,7 +41,6 @@ class DesignButton(Button):
         self.edge = self.fill
         self.bind(state=self.style, role=self.style, disabled=self.style)
         self.style()
-        register_surface(self, 'button')
 
     def on_touch_down(self, touch):
         accepted = super().on_touch_down(touch)
@@ -102,7 +100,6 @@ class DesignTextInput(TextInput):
         self.fill = native_patch(self.canvas.before)
         self.edge = self.fill
         self.fill.display_border = [dp(11)] * 4
-        register_surface(self, 'input')
 
 
 class ResultCard(ReconcileLayout):

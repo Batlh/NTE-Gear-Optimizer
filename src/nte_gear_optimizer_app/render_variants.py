@@ -2,18 +2,12 @@
 
 import math
 
-VARIANT_LABELS = {
-    'vsync_only': 'Bildtakt nur über VSync',
-    'gpu_finish': 'GPU-Warten messen (beeinflusst den Takt)',
-    'opaque_background': 'Deckender Hintergrund',
-    'scissor': 'Scissor statt Stencil',
-    'flat_surfaces': 'Einfache Flächen',
-    'cull_offscreen': 'Unsichtbares nicht zeichnen',
-}
+VARIANT_LABELS = {'gpu_finish': 'GPU-Warten messen (Diagnose)'}
 
 
 def combination_key(flags):
-    return '+'.join(name for name in VARIANT_LABELS if flags.get(name)) or 'BASELINE'
+    suffix = '+'.join(name for name in VARIANT_LABELS if flags.get(name))
+    return 'STANDARD_VSYNC_CULL' + ('+' + suffix if suffix else '')
 
 
 class VariantSettings:
@@ -66,7 +60,7 @@ class VariantSettings:
             'flags': dict(self.flags),
             'combination': combination_key(self.flags),
             'pending': dict(self.pending) if self.pending is not None else None,
-            'device_effectiveness': 'UNVERIFIED_PENDING_DEVICE_AB',
+            'diagnostic_effectiveness': 'GPU_WAIT_PERTURBS_TIMING',
         }
 
 

@@ -115,6 +115,12 @@ class FrameProfiler:
         self.hook_status = 'NOT_INSTALLED'
         self.variants = None
         self.flips_total = 0
+        self.gesture_count = 0
+        self.gesture_mark = None
+        self.gesture_head = []
+        self.gesture_context = {}
+        self.first_gesture_start = None
+        self.recent_gesture_starts = deque(maxlen=8)
         self.gpu_rows = deque(maxlen=1200)
         self.gpu_current = None
         self.draw_end = None
@@ -148,8 +154,19 @@ class FrameProfiler:
         self.draw_start = None
 
     def gesture_started(self):
+        self.gesture_mark = self.clock()
+        self.gesture_count += 1
+        self.gesture_head = []
         if self.variants is not None:
             self.variants.begin_gesture()
+            snapshot = getattr(self.variants, 'start_snapshot', None)
+            self.gesture_context = (
+                snapshot()
+                if callable(snapshot)
+                else {'status': 'UNVERIFIED_START_CONTEXT'}
+            )
+        else:
+            self.gesture_context = {}
         if self.gc_policy is not None:
             self.gc_policy.begin()
 
@@ -238,6 +255,22 @@ class FrameProfiler:
         self.draw_start = None
         self.draw_ms = 0
         self.attribution.span('measurement', observer_started, self.clock())
+        if self.gesture_mark is not None and len(self.gesture_head) < 10:
+            elapsed = (now - self.gesture_mark) * 1000
+            previous = (
+                self.gesture_head[-1]['elapsed_from_slop_ms']
+                if self.gesture_head
+                else 0
+            )
+            self.gesture_head.append(
+                {
+                    'frame': len(self.gesture_head) + 1,
+                    'elapsed_from_slop_ms': elapsed,
+                    'interval_from_slop_or_previous_ms': elapsed - previous,
+                    'draw_dispatch_ms': row[6],
+                    'flip_call_wall_ms': flip_ms,
+                }
+            )
 
     def finish(self):
         try:
@@ -246,7 +279,27 @@ class FrameProfiler:
             if self.variants is not None:
                 self.variants.end_gesture()
 
+    def start_profile_snapshot(self):
+        return {
+            'first': self.first_gesture_start,
+            'recent': list(self.recent_gesture_starts),
+            'scope': 'First10 actual Window flips after slop crossing; bounded first-ever plus8recent gestures, independent of raw-tail eviction. Not physical presentation timestamps.',
+        }
+
     def _finish(self):
+        head = None
+        if self.gesture_mark is not None:
+            head = {
+                'gesture': self.gesture_count,
+                'context': self.gesture_context,
+                'frames': list(self.gesture_head),
+            }
+            if self.gesture_head:
+                if self.first_gesture_start is None:
+                    self.first_gesture_start = head
+                self.recent_gesture_starts.append(head)
+            self.gesture_mark = None
+            self.gesture_head = []
         if self.gc_policy is not None:
             self.gc_policy.end()
         rows = list(self.rows)
@@ -271,6 +324,7 @@ class FrameProfiler:
         }
         result = {
             'enabled': self.enabled,
+            'gesture_start_first10': head,
             'hook_status': self.hook_status,
             'frames_observed': self.total,
             'rows_retained': len(rows),

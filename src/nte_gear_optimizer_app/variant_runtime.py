@@ -60,11 +60,14 @@ class RenderVariantRuntime:
         self.root_presence = None
         self.original_attach = None
         self.settings = VariantSettings(self.available, self.apply, emit, self.busy)
+        swap = swap if swap is not None else SDLSwap(platform)
+        self.policy = VSyncClockPolicy(clock, swap, emit)
+        self.vsync_preparation = None
+        self.resume_preparation_pending = False
+        self.prepare_vsync('startup')
+        self.baseline_native_swap = dict(self.policy.native)
         if not self.available:
             return
-        swap = swap if swap is not None else SDLSwap(platform)
-        self.baseline_native_swap = swap.read()
-        self.policy = VSyncClockPolicy(clock, swap, emit)
         self.root_presence = CanvasPresence(window.canvas, app.root_box.canvas)
         self.original_attach = observer.attach
 
@@ -76,6 +79,31 @@ class RenderVariantRuntime:
         self.observed_attach = attach
         observer.attach = attach
         activate_runtime(self)
+
+    def prepare_vsync(self, reason):
+        if self.policy.active:
+            self.resume_preparation_pending = True
+            return
+        self.resume_preparation_pending = False
+        started = self.timer()
+        try:
+            self.policy.configure(True)
+        except Exception as error:
+            self.policy.suspend()
+            self.error('standard_vsync', error)
+        self.vsync_preparation = {
+            'reason': reason,
+            'duration_ms': (self.timer() - started) * 1000,
+            'status': self.policy.status,
+        }
+
+    def start_snapshot(self):
+        return {
+            'standard_vsync': True,
+            'clock': self.policy.snapshot(),
+            'preparation': dict(self.vsync_preparation or {}),
+            'scope': 'Cached state only; no native queries at slop crossing.',
+        }
 
     def busy(self):
         return bool(
@@ -192,14 +220,10 @@ class RenderVariantRuntime:
             return
         old = self.settings.flags
         try:
-            if flags['vsync_only'] != old['vsync_only']:
-                self.policy.configure(flags['vsync_only'])
             self.apply_graphics(flags)
         except Exception as error:
             self.error('apply', error)
             self.apply_graphics(old)
-            if self.policy.enabled != old['vsync_only']:
-                self.policy.configure(old['vsync_only'])
             raise
         if flags['gpu_finish'] and not old['gpu_finish']:
             self.gpu_failure = False
@@ -215,16 +239,22 @@ class RenderVariantRuntime:
         self.queue_current_inventory()
 
     def idle(self):
+        if self.resume_preparation_pending and not self.stopped and not self.busy():
+            self.prepare_vsync('deferred_resume')
         if self.available and not self.stopped:
             self.settings.idle()
 
     def begin_gesture(self):
-        if self.available and not self.stopped:
+        if not self.stopped:
             self.gesture_counts = self.selector_counts.copy()
             self.policy.begin()
 
     def note_touch(self):
         self.touch_epoch += 1
+        # A newly available/resumed context is prepared on finger contact,
+        # never after slop crossing or during an active gesture.
+        if not self.stopped and not self.policy.ready and not self.policy.active:
+            self.prepare_vsync('finger_contact_unverified_context')
 
     def end_gesture(self):
         if self.policy is not None:
@@ -325,7 +355,7 @@ class RenderVariantRuntime:
 
     def resume(self):
         if self.policy is not None and self.policy.enabled:
-            self.clock.schedule_once(lambda dt: self.policy.refresh(), 0)
+            self.clock.schedule_once(lambda dt: self.prepare_vsync('resume'), 0)
         if self.settings.flags['gpu_finish'] and self.gpu_function is not None:
             self.gpu_failure = False
             self.gpu_status = 'REQUESTED_GL_FINISH_AFTER_RESUME'
@@ -333,6 +363,8 @@ class RenderVariantRuntime:
     def snapshot(self):
         return {
             **self.settings.snapshot(),
+            'standard_vsync': True,
+            'vsync_preparation': dict(self.vsync_preparation or {}),
             'clock': self.policy.snapshot() if self.policy is not None else None,
             'baseline_native_swap': self.baseline_native_swap,
             'gpu_status': self.gpu_status,

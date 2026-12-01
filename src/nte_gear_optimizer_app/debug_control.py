@@ -85,22 +85,20 @@ class DebugControl:
         self.scroll_observer.gc_policy = self.gc_policy
         self.scroll_observer.metrics.profile = self.frame_profiler
         self.metadata = build_metadata()
-        self.variants = None
-        if self.metadata.get('test_build') is True:
-            from .variant_runtime import RenderVariantRuntime
+        from .variant_runtime import RenderVariantRuntime
 
-            self.variants = RenderVariantRuntime(
-                app,
-                self.metadata,
-                Clock,
-                Window,
-                self.frame_profiler,
-                self.scroll_observer,
-                self.journal.emit,
-                platform,
-            )
-            self.frame_profiler.variants = self.variants
-            self.scroll_observer.metrics.variants = self.variants
+        self.variants = RenderVariantRuntime(
+            app,
+            self.metadata,
+            Clock,
+            Window,
+            self.frame_profiler,
+            self.scroll_observer,
+            self.journal.emit,
+            platform,
+        )
+        self.frame_profiler.variants = self.variants
+        self.scroll_observer.metrics.variants = self.variants
         self.ime_trace = None
         if self.metadata.get('test_build'):
             from .ime_trace import ImeTrace
@@ -385,6 +383,7 @@ class DebugControl:
         return {
             'timing_in_progress': self.performance.in_progress(),
             'scroll_summary': self.scroll_observer.summary(),
+            'gesture_start_profiles': self.frame_profiler.start_profile_snapshot(),
             'render_variants': self.variants.snapshot()
             if getattr(self, 'variants', None) is not None
             else None,
@@ -501,13 +500,13 @@ class DebugControl:
             )
         if self.app.load_mode.available:
             actions.append(('Belastungstest (nur Test-Build)', self.load_menu))
-        if self.variants is not None:
+        if self.variants is not None and self.variants.available:
             actions.append(('Bildtakt und Grafik (A/B-Test)', self.variant_menu))
         actions.append(('Schließen', lambda: None))
         self.popup('Debug – nur auf diesem Gerät', actions, scroll_actions=True)
 
     def variant_menu(self):
-        if self.variants is None:
+        if self.variants is None or not self.variants.available:
             return
         from .render_variants import VARIANT_LABELS
 

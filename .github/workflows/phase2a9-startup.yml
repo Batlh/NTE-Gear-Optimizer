@@ -2,7 +2,7 @@ name: phase2a9-startup-diagnostic
 on:
   push:
     branches: [v029-phase2a]
-    paths: [tools/a9_startup_diagnostic.py, .github/workflows/phase2a9-startup.yml]
+    paths: [tools/a9_startup_diagnostic.py, tools/a9_catalog_recheck.py, .github/workflows/phase2a9-startup.yml]
 permissions:
   contents: read
   actions: read
@@ -33,11 +33,17 @@ jobs:
           force-avd-creation: true
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: python tools/a9_startup_diagnostic.py
+          script: |
+            python tools/a7_prepare_locale.py
+            python tools/a9_catalog_recheck.py
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: always()
         with:
           name: a9-startup-diagnostic-${{ github.run_attempt }}
           path: |
             build/a9_startup_diagnostic
+            build/a9_catalog_recheck
+            build/a6_catalog_android
+            build/a9_filter_android
+            build/a7_locale_setup.json
             build/a3_probe_apk.json

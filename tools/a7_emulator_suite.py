@@ -65,7 +65,7 @@ scripts = {
         'a3_ime_refocus.py',
     ],
     'input-connection': ['a7_input_connection_android.py'],
-    'catalog': ['a6_catalog_android.py'],
+    'catalog': ['a6_catalog_android.py', 'a9_filter_android.py'],
     'variants': ['a7_variants_android.py'],
 }
 env = dict(os.environ, NTE_EXPECT_REFOCUS_PASS='1')

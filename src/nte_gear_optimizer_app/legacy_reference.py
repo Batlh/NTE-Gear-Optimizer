@@ -7,6 +7,7 @@ from importlib.resources import files
 import re
 
 from .catalog import load_catalog
+from .ark_types import canonical_type, character_type
 
 STATUS = 'V028_UNVERIFIED_FOR_15'
 SOURCE_ARCHIVE = 'F85BFC95C13259DA2962259B454E5396FFDB165128A632967D32FC94BB60EBA3'
@@ -267,28 +268,21 @@ def load_extended_catalog(root=None):
         return base
 
 
-def filter_arks(arks, character_id, mappings):
-    """Prepared for future sourced in-game mappings; no row means no filter."""
-    matches = [
-        r
-        for r in mappings
-        if isinstance(r, dict) and r.get('CharacterID') == character_id
-    ]
-    known = {
-        r['ArkType']
-        for r in matches
-        if r.get('SourceKind') == 'USER_INGAME'
-        and isinstance(r.get('SourceEvidence'), str)
-        and r['SourceEvidence'].strip()
-        and isinstance(r.get('ArkType'), str)
-        and r['ArkType'] in ARK_TYPES
-    }
-    if len(known) != 1:
+def filter_arks(arks, character_id, mappings, *, show_all=False, character_name=None):
+    """Unknown/ambiguous mapping or explicit override always shows every Ark."""
+    expected = character_type(character_id, mappings, character_name)
+    if show_all or expected is None:
         return list(arks), 'NO_VERIFIED_CHARACTER_TYPE_SHOW_ALL'
-    ark_type = next(iter(known))
-    return [r for r in arks if r.get('ArkType') == ark_type], 'SOURCED_TYPE_FILTER'
+    return [
+        r for r in arks if canonical_type(r.get('ArkType')) == expected
+    ], 'SOURCED_TYPE_FILTER'
 
 
 def ark_display_name(row):
     suffix = ' · Altstand ungeprüft' if row.get('DataStatus') == STATUS else ''
-    return row['ArkName'] + '\nTyp: ' + row.get('ArkType', 'unbekannt') + suffix
+    return (
+        row['ArkName']
+        + '\nTyp: '
+        + canonical_type(row.get('ArkType', 'unbekannt'))
+        + suffix
+    )

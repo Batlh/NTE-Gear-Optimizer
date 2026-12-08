@@ -69,9 +69,10 @@ class ComparisonApp(App):
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
         self.vm = ComparisonViewModel(catalog=load_extended_catalog())
-        # No approved Character -> ArkType mapping exists yet. No inference
-        # from recommendations; absent mapping always keeps every Ark visible.
-        self.character_ark_type_mappings = []
+        from .ark_types import load_character_ark_types
+
+        self.character_ark_type_mappings = load_character_ark_types()
+        self.show_all_arks = False
         from .load_mode import LoadMode
 
         self.load_mode = LoadMode({})
@@ -675,6 +676,7 @@ class ComparisonApp(App):
         if self.vm.step == 0:
             return (
                 self.vm.character_id,
+                getattr(self, 'show_all_arks', False),
                 self.vm.ark_id,
                 self.vm.profile_id,
                 self.vm.branch_id,
@@ -1160,6 +1162,10 @@ class ComparisonApp(App):
             + [('Schließen', lambda: None)],
         )
 
+    def toggle_ark_filter(self):
+        self.show_all_arks = not self.show_all_arks
+        self.render()
+
     def selection(self):
         self.spinner(
             T.UI['character'],
@@ -1175,7 +1181,53 @@ class ComparisonApp(App):
             self.vm.catalog['Arks'],
             self.vm.character_id,
             self.character_ark_type_mappings,
+            show_all=self.show_all_arks,
+            character_name=next(
+                (
+                    r['CharacterName']
+                    for r in self.vm.catalog['Characters']
+                    if r['CharacterID'] == self.vm.character_id
+                ),
+                None,
+            ),
         )
+        from .ark_types import character_type, selection_warning
+
+        expected = character_type(
+            self.vm.character_id,
+            self.character_ark_type_mappings,
+            next(
+                (
+                    r['CharacterName']
+                    for r in self.vm.catalog['Characters']
+                    if r['CharacterID'] == self.vm.character_id
+                ),
+                None,
+            ),
+        )
+        self.ark_filter_button = None
+        if expected:
+            self.body.add_widget(
+                self.label(
+                    'Alle Arks' if self.show_all_arks else 'gefiltert: Typ ' + expected,
+                    14,
+                )
+            )
+            self.ark_filter_button = self.button(
+                'Nur passenden Typ anzeigen'
+                if self.show_all_arks
+                else 'Alle Arks anzeigen',
+                self.toggle_ark_filter,
+                cache_key='ark:filter_override',
+            )
+            self.body.add_widget(self.ark_filter_button)
+        mismatch = selection_warning(self.vm.catalog['Arks'], self.vm.ark_id, expected)
+        if mismatch:
+            self.body.add_widget(self.label(mismatch, 14, color='warning_text'))
+            if not any(r['ArkID'] == self.vm.ark_id for r in arks):
+                arks = list(arks) + [
+                    r for r in self.vm.catalog['Arks'] if r['ArkID'] == self.vm.ark_id
+                ]
         warning = self.vm.catalog.get('LegacyReferenceWarning')
         if warning:
             self.body.add_widget(self.label(warning, 14, color='warning_text'))

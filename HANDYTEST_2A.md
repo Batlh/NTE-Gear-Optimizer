@@ -351,3 +351,13 @@ die ursprüngliche Begrenzung erhalten. Rundungen und Listenmasken bleiben origi
 
 GPU-Messung verändert den Takt absichtlich. Emulator-/Windows-Messungen sind
 keine erneute Bestätigung der Samsung-Ziele. Neue Werte durch Review vergleichen.
+
+
+## Phase 2A-9 – Ark-Typfilter und Ende des Ausrollens
+
+Standort D:, Quelle und Typdaten separat dokumentiert. Samsung 2A-8: Komma bleibt trotz hintLocales ausgegraut; abgeschlossen, keine weiteren Versuche. Der harmlose Locale-Hinweis bleibt für andere IMEs; Punkt weiterhin Dezimalzeichen, Parser unverändert.
+
+1. Update über 2A-8 ohne Deinstallation. Adler wählen: 11 Condensate-Arks (Altname Synthesis). „Alle Arks anzeigen“ zeigt alle 51. Ohne Zuordnung bleibt alles sichtbar. Gewählte Ark bei Charakterwechsel erhalten und bei Abweichung markieren, kein Berechnungsverbot.
+2. Je drei weite schnelle Würfe in Schritt 1–4 und Ark-Liste, vorwärts/rückwärts. Kompletter Bericht: motion_phases finger_down / inertia / last_200ms; sichtbare Bewegung >=1 px getrennt von unveränderten/subpixel Intervallen; Roh-GL-Bildabstände bleiben sichtbar. Kein 120-Hz-Erfolg allein aus Emulatorwerten.
+3. Debug → 5 Sekunden Ruhe messen, nicht berühren: weiterhin 0 Flips. Vollständigen Bericht exportieren. GPU-Warten nur als separate Diagnose, verändert das Timing. Einzelne lange Draw-Spans wiederholen; ohne Geräte-/GPU-Beleg keine Ursachenbehauptung.
+4. ADB-Ziele werden aus gemessener Widget-Geometrie der CI bei 1080×2316 abgeleitet und separat geliefert, inklusive Fenster-/Systemleisten-Offset. Falls Gerätedichte/Insets abweichen: neu messen, nicht blind gleiche Pixel tippen. Review bedient das echte Samsung.

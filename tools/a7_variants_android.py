@@ -186,6 +186,10 @@ def measure(area, combo, count=5):
         ]
         assert current, (area, combo, 'No actual measured movement')
         for g in current:
+            assert set(g['motion_phases']) == {'finger_down', 'inertia', 'last_200ms'}
+            assert g['end_reason'] == 'PHYSICS_STOPPED_POSITION_FLIPPED'
+            assert not g['physics_samples_truncated']
+            assert g['motion_phases']['inertia']['physics_samples'] > 0
             assert g['variant_combination'] == combo, g
             inventory = g['frame_profile']['inventory']
             expected_page = {

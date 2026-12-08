@@ -11,6 +11,7 @@ from kivy.core.window import Window
 from kivy.effects.scroll import ScrollEffect
 from kivy.graphics import Color, InstructionGroup, Line
 from kivy.metrics import dp
+from kivy.properties import BooleanProperty
 from kivy.uix.button import Button
 from kivy.uix.scrollview import ScrollView
 from kivy.uix.textinput import TextInput
@@ -20,6 +21,13 @@ from .touch_slop import touch_slop_policy
 
 
 class NativeScrollEffect(ScrollEffect):
+    motion_active = BooleanProperty(False)
+
+    def observe_motion(self):
+        callback = getattr(self, '_nte_motion_sample', None)
+        if callback is not None:
+            callback(float(self.value), bool(self.motion_active))
+
     def __init__(self, **kwargs):
         self.native = None
         self.native_failure = None
@@ -43,6 +51,7 @@ class NativeScrollEffect(ScrollEffect):
 
     def start(self, val, t=None):
         self.skip_tap_stop = False
+        self.motion_active = True
         if self.native is not None:
             self.native.forceFinished(True)
         self.fling_started = False
@@ -55,6 +64,8 @@ class NativeScrollEffect(ScrollEffect):
         self.is_manual = False
         self.velocity = 0
         self.trigger_velocity_update.cancel()
+        self.motion_active = False
+        self.observe_motion()
 
     def discard_tap(self):
         # Kivy stops effects even in unknown/tap mode. Its stop(val) would
@@ -70,11 +81,19 @@ class NativeScrollEffect(ScrollEffect):
 
     def update_velocity(self, dt):
         if self.native is None:
-            return super().update_velocity(dt)
+            result = super().update_velocity(dt)
+            self.motion_active = bool(self.is_manual or self.velocity != 0)
+            self.observe_motion()
+            return result
         if self.is_manual:
+            self.motion_active = True
+            self.observe_motion()
             return
         if not self.fling_started:
             if abs(self.velocity) <= self.min_velocity:
+                self.velocity = 0
+                self.motion_active = False
+                self.observe_motion()
                 return
             lo, hi = sorted((round(self.min), round(self.max)))
             self.native.fling(
@@ -83,10 +102,13 @@ class NativeScrollEffect(ScrollEffect):
             self.fling_started = True
         if self.native.computeScrollOffset():
             self.value = float(self.native.getCurrY())
+            self.motion_active = True
             self.trigger_velocity_update()
         else:
             self.velocity = 0
             self.fling_started = False
+            self.motion_active = False
+        self.observe_motion()
 
 
 class ResponsiveScrollView(ScrollView):

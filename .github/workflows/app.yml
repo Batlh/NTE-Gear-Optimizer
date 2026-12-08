@@ -169,6 +169,7 @@ jobs:
           path: |
             build/emulator_touch
             build/a6_catalog_android
+            build/a9_filter_android
             build/a7_numbers_android
             build/a7_input_connection_android
             build/a7_refocus_product

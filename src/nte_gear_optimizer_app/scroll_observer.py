@@ -86,6 +86,7 @@ class ScrollObserver:
         self.metrics = ScrollMetrics(
             emit, self.display['active_hz'], touch_slop=touch_slop
         )
+        self.metrics.physics_active = self.physics_active
         self.bound = weakref.WeakSet()
         self.labels = weakref.WeakKeyDictionary()
         window.bind(on_motion=self.motion, on_flip=self.metrics.frame)
@@ -160,6 +161,16 @@ class ScrollObserver:
                 self.native_touch_uid = self.touch_identifier = None
         return False
 
+    def physics_active(self, label):
+        states = []
+        for scroll, name in list(self.labels.items()):
+            if name != label:
+                continue
+            effect = getattr(scroll, 'effect_y', None)
+            if effect is not None and hasattr(effect, 'motion_active'):
+                states.append(bool(effect.motion_active or effect.is_manual))
+        return any(states) if states else None
+
     def attach(self, scroll, label):
         self.labels[scroll] = label
         if scroll in self.bound:
@@ -171,6 +182,23 @@ class ScrollObserver:
             self.metrics.changed(self.labels[w], float(y) * overflow)
 
         scroll.bind(scroll_y=changed)
+        effect = getattr(scroll, 'effect_y', None)
+        if effect is not None and hasattr(effect, 'motion_active'):
+            reference = weakref.ref(scroll)
+
+            def sample(position, active):
+                current = reference()
+                if current is None:
+                    return
+                overflow = max(0, current.viewport_size[1] - current.height)
+                self.metrics.physics_sample(
+                    self.labels[current], float(current.scroll_y) * overflow, active
+                )
+                if not active:
+                    # Check after final position dispatch, no continuous idle redraw.
+                    self.clock.schedule_once(self.tick, 0)
+
+            effect._nte_motion_sample = sample
 
     def summary(self):
         physics = []

@@ -337,6 +337,15 @@ def install_probe(app):
             'step': app.vm.step,
             'scroll_y': app.scroll.scroll_y,
             'page_scroll': rect(app.scroll),
+            'ark_filter': {
+                'show_all': getattr(app, 'show_all_arks', False),
+                'status': getattr(app, 'ark_filter_status', None),
+                'toggle_rect': rect(app.ark_filter_button)
+                if getattr(app, 'ark_filter_button', None) is not None
+                and app.vm.step == 0
+                else None,
+            },
+            'debug_button': rect(app.debug_button),
             'character_id': app.vm.character_id,
             'ark_id': app.vm.ark_id,
             'profile_id': app.vm.profile_id,

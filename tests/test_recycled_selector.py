@@ -182,10 +182,12 @@ def test_current_app_constructor_and_selection_use_approved_unfiltered_catalog()
         rows, status = filter_arks(
             instance.vm.catalog['Arks'], character, instance.character_ark_type_mappings
         )
-        assert len(rows) == 51 and status == 'NO_VERIFIED_CHARACTER_TYPE_SHOW_ALL'
+        assert rows and (status == 'SOURCED_TYPE_FILTER' or len(rows) == 51)
         for row in rows:
             shown = ark_display_name(row)
-            assert row['ArkType'] in shown and row['ArkName'] in shown
+            from nte_gear_optimizer_app.ark_types import canonical_type
+
+            assert canonical_type(row['ArkType']) in shown and row['ArkName'] in shown
     selection = next(
         n for n in app.body if isinstance(n, ast.FunctionDef) and n.name == 'selection'
     )

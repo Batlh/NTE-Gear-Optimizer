@@ -42,6 +42,7 @@ class ScrollMetrics:
         self.emit, self.refresh_hz, self.clock = emit, refresh_hz, clock
         self.current = None
         self.touch_slop = touch_slop
+        self.physics_active = None
         self.profile = None
         self.variants = None
         self.recent = deque(maxlen=100)
@@ -68,6 +69,9 @@ class ScrollMetrics:
             'last_change': None,
             'pending': False,
             'frames': deque(maxlen=7200),
+            'physics_samples': deque(maxlen=7200),
+            'physics_samples_total': 0,
+            'physics_stopped_at': None,
             'distance': 0.0,
             'label': None,
             'last_position': None,
@@ -133,6 +137,22 @@ class ScrollMetrics:
         g['last_position'] = position
         g['last_change'] = self.clock()
         g['pending'] = True
+        if not g['released']:
+            self.physics_sample(label, position, True)
+
+    def physics_sample(self, label, position, active):
+        g = self.current
+        if (
+            g is None
+            or g['slop_crossed'] is None
+            or (g['label'] is not None and label != g['label'])
+        ):
+            return
+        g['label'] = label
+        now = self.clock()
+        g['physics_samples'].append((now, position))
+        g['physics_samples_total'] += 1
+        g['physics_stopped_at'] = None if active else now
 
     def frame(self, *args):
         g = self.current
@@ -143,10 +163,20 @@ class ScrollMetrics:
         g['frames'].append(now)
         if g['first_visible'] is None:
             g['first_visible'] = now
+        if g['released'] and self.physics_active is not None:
+            self.settle()
 
     def settle(self, dt=0):
         g = self.current
         if g is not None and g['released']:
+            active = self.physics_active(g['label']) if self.physics_active else None
+            if active is True:
+                return
+            if active is False:
+                if not g['pending']:
+                    self.finish()
+                return
+            # Only unknown/non-native scrolls retain the old observational fallback.
             last = g['last_change'] or g['release_time']
             if self.clock() - last >= 0.15:
                 self.finish()
@@ -157,6 +187,24 @@ class ScrollMetrics:
         if g is None or g['first_drag'] is None or not g['frames']:
             return
         row = frame_statistics(list(g['frames']), g['refresh_hz_at_start'])
+        from .motion_phases import phase_statistics
+
+        stopped = g['physics_stopped_at'] or g['last_change'] or self.clock()
+        released = g.get('release_time', stopped)
+        row['motion_phases'] = phase_statistics(
+            list(g['physics_samples']), released, stopped, g['refresh_hz_at_start']
+        )
+        row['physics_samples_truncated'] = g['physics_samples_total'] > len(
+            g['physics_samples']
+        )
+        row['end_reason'] = (
+            'PHYSICS_STOPPED_POSITION_FLIPPED'
+            if self.physics_active is not None
+            else 'OBSERVATIONAL_FALLBACK'
+        )
+        row['raw_flip_cadence_scope'] = (
+            'Includes gaps between integer position updates; use motion_phases for visible-motion cadence.'
+        )
         row['refresh_samples'] = g['refresh_samples']
         row['render_variants'] = (
             profile.get('render_variants') if profile is not None else None

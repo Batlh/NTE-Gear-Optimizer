@@ -169,7 +169,9 @@ def test_no_character_mapping_shows_all_arks_with_visible_type_and_status():
         filtered == catalog['Arks'] and state == 'NO_VERIFIED_CHARACTER_TYPE_SHOW_ALL'
     )
     legacy = next(r for r in filtered if r.get('DataStatus') == STATUS)
-    assert legacy['ArkType'] in ark_display_name(legacy)
+    from nte_gear_optimizer_app.ark_types import canonical_type
+
+    assert canonical_type(legacy['ArkType']) in ark_display_name(legacy)
     assert 'Altstand ungeprüft' in ark_display_name(legacy)
 
 

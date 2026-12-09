@@ -335,6 +335,35 @@ class ComparisonApp(App):
         if self.keyboard_viewport:
             self.keyboard_viewport.reset()
 
+    def android_back(self, window, key, *args):
+        if key != 27:
+            return False
+        from .back_navigation import back_action
+
+        keyboard_open = bool(
+            self.keyboard_session is not None
+            and self.keyboard_session.active is not None
+        )
+        selector = self.active_selector
+        debug_dialog = self.active_debug
+        action = back_action(
+            keyboard_open, bool(selector or debug_dialog), self.vm.step
+        )
+        self.debug.journal.emit('android_back', action=action, step=self.vm.step + 1)
+        if action == 'KEYBOARD':
+            self.dismiss_keyboard()
+        elif action == 'DIALOG':
+            if selector:
+                selector[3].dispatch('on_release')  # exact existing Abbrechen action
+            else:
+                debug_dialog[0].dismiss(animation=False)
+                self.active_debug = self.active_debug_scroll = None
+        elif action == 'PREVIOUS_STEP':
+            self.go_back()
+        else:
+            return False
+        return True
+
     def observe_touch_lifetime(self, window, kind, touch):
         if not getattr(touch, 'is_touch', True):
             return False
@@ -509,6 +538,10 @@ class ComparisonApp(App):
                 Window, Clock, self.debug.journal.emit, self.numeric_keyboard.configure
             )
         Window.bind(on_motion=self.observe_touch_lifetime)
+        if KIVY_PLATFORM == 'android':
+            # on_key_down precedes ModalView.on_keyboard and Android's default
+            # moveTaskToBack. Return False only at the first page with no layer.
+            Window.bind(on_key_down=self.android_back)
         header = BoxLayout(spacing=dp(12), size_hint_y=None, height=dp(64))
         kiwi = Image(
             source=str(
@@ -1411,6 +1444,7 @@ class ComparisonApp(App):
         if self.debug:
             self.debug.journal.flush_inputs(force=True)
             self.debug.journal.emit('app_pause')
+            self.debug.screen_awake.pause()
             if getattr(self.debug, 'variants', None) is not None:
                 self.debug.variants.suspend()
         return True
@@ -1418,6 +1452,7 @@ class ComparisonApp(App):
     def on_resume(self):
         if self.debug:
             self.debug.journal.emit('app_resume')
+            self.debug.screen_awake.resume()
             if getattr(self.debug, 'variants', None) is not None:
                 self.debug.variants.resume()
 
@@ -1428,6 +1463,9 @@ class ComparisonApp(App):
         if self.numeric_mirror:
             self.numeric_mirror.stop()
         if self.debug:
+            self.debug.screen_awake.pause()
+            if KIVY_PLATFORM == 'android':
+                Window.unbind(on_key_down=self.android_back)
             self.debug.stop()
 
     def on_start(self):

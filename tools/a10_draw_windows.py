@@ -52,7 +52,7 @@ class DrawProbe(Base):
                     g['touch_id'] for g in self.debug.scroll_observer.metrics.recent
                 }
                 position = self.scroll.scroll_y
-                self.drag(position < 0.5)
+                self.drag(position >= 0.5)
                 yield 1.8
                 for _ in range(100):
                     if (

@@ -108,6 +108,12 @@ class DebugControl:
             )
         self.bound = weakref.WeakSet()
         self.full_report = False
+        from .screen_awake import android_screen_awake
+
+        self.screen_awake = android_screen_awake(
+            platform == 'android' and self.metadata.get('test_build') is True,
+            self.journal.emit,
+        )
         self.export_pool = ThreadPoolExecutor(
             max_workers=1, thread_name_prefix='NTE-report-export'
         )
@@ -167,7 +173,7 @@ class DebugControl:
 
     def device(self):
         values = {
-            'app_version': '0.29.0 Phase 2A-10 Schritt 1 (Diagnose)',
+            'app_version': '0.29.0 Phase 2A-10 (Teststand)',
             'commit': self.metadata.get('commit', 'development-unbundled'),
             'version_code': None,
             'platform': platform,
@@ -369,6 +375,7 @@ class DebugControl:
         raws = list(raw_map.items())
         return {
             'timing_in_progress': self.performance.in_progress(),
+            'screen_awake': self.screen_awake.snapshot(),
             'scroll_summary': self.scroll_observer.summary(),
             'report_buffer_warning': self.scroll_observer.metrics.variant_summaries.warning(),
             'gesture_start_profiles': self.frame_profiler.start_profile_snapshot(),
@@ -525,12 +532,24 @@ class DebugControl:
             actions.insert(
                 1, ('In Downloads speichern', lambda: self.confirm_export('downloads'))
             )
+        if self.screen_awake.available:
+            actions.append(
+                (
+                    'Bildschirm anlassen · '
+                    + ('AN' if self.screen_awake.requested else 'AUS'),
+                    self.toggle_screen_awake,
+                )
+            )
         if self.app.load_mode.available:
             actions.append(('Belastungstest (nur Test-Build)', self.load_menu))
         if self.variants is not None and self.variants.available:
             actions.append(('Grafik-Diagnose (Test-Build)', self.variant_menu))
         actions.append(('Schließen', lambda: None))
         self.popup('Debug – nur auf diesem Gerät', actions, scroll_actions=True)
+
+    def toggle_screen_awake(self):
+        self.screen_awake.request(not self.screen_awake.requested)
+        self.menu()
 
     def variant_menu(self):
         if self.variants is None or not self.variants.available:

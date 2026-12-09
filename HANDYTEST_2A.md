@@ -375,4 +375,16 @@ GPU-Messung dabei AUS lassen. Im Kurzbericht stehen nun Phasen je Bereich
 (Median/p90), Draw-Spitzen über15ms und deren Zeit seit Touch/Slop,
 Seiteneintritt und beobachtete Karten-/Textur-ID-Wechsel. Eine neue Textur-ID
 belegt keine Upload-Dauer. Die Geräte-Ursache ist erst nach diesem Vergleich
-bewertet. Schritte2–4 des Auftrags sind in diesem Zwischenstand noch offen.
+bewertet. Im ersten Diagnose-Commit waren Schritte2–4 noch offen; die folgenden Bedienprüfungen gelten für den fortgeschriebenen Teststand.
+
+
+### Phase 2A-10 – zusätzliche Bedienprüfungen
+
+Im Android-Testbuild startet „Bildschirm anlassen“ im Debug-Menü AUS.
+AN/AUS prüfen; beim Wechsel in den Hintergrund wird ausgeschaltet, beim
+Wiederöffnen bleibt AUS. Es wird keine Systemeinstellung verändert.
+Android-Zurück schließt zuerst die Tastatur, dann einen Dialog wie Abbrechen;
+ohne Dialog geht es von Schritt4→3→2→1 zurück. Eingaben bleiben erhalten.
+Nur in Schritt1 ohne offenen Dialog gilt das Android-Standardverhalten.
+Die Referenzziele in ADB_TARGETS_2A10.tsv stammen aus dem isolierten AVD
+(1080×2316,420dpi); am Samsung zuerst mit F02–F08 abgleichen.

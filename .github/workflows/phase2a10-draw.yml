@@ -52,12 +52,15 @@ jobs:
           force-avd-creation: true
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: python tools/a10_draw_android.py
+          script: python tools/a10_suite.py
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: always()
         with:
           name: a10-draw-android-${{ github.run_attempt }}
           path: |
             build/a10_draw_android
+            build/a10_controls_android
+            build/a10_emulator_install
+            build/a10_suite_result.json
             build/a3_probe_apk.json
 

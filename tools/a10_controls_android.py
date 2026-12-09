@@ -1,0 +1,321 @@
+"""Actual Back/window-flag checks and measured reference targets on isolated AVD."""
+
+from pathlib import Path
+import json
+import os
+import re
+import subprocess
+import time
+import traceback
+import xml.etree.ElementTree as ET
+
+assert os.environ.get('GITHUB_ACTIONS') == 'true'
+source = Path(__file__).with_name('a7_variants_android.py')
+prefix = source.read_text(encoding='utf-8').split('\ntry:\n    from a7_prepare_locale')[
+    0
+]
+prefix = prefix.replace('build/a7_variants_android', 'build/a10_controls_android')
+namespace = {'__file__': str(source), '__name__': '_a10_shared_android_helpers'}
+exec(compile(prefix, str(source), 'exec'), namespace)
+ui, PKG, ACTIVITY, page, idle, action, shot = (
+    namespace[k] for k in ['ui', 'PKG', 'ACTIVITY', 'page', 'idle', 'action', 'shot']
+)
+targets, checks = [], []
+failure = None
+raw_tap = ui.tap
+context = 'START'
+
+
+def tap(rect, s):
+    x, y, w, h = ui.screen_rect(rect, s)
+    label = context
+    for name, row in s.get('selectors', {}).items():
+        if row.get('rect') == rect:
+            label += ': ' + name
+    for name, bounds in (s.get('debug') or {}).get('buttons', {}).items():
+        if bounds == rect:
+            label += ': ' + name
+    modal = s.get('modal') or {}
+    for row in modal.get('rows', []):
+        if row.get('rect') == rect:
+            label += ': ' + str(row.get('name', row.get('id')))
+    if modal.get('cancel') == rect:
+        label += ': Abbrechen'
+    if s.get('next') == rect:
+        label += ': Weiter'
+    if s.get('debug_button') == rect:
+        label += ': Debug'
+    targets.append(
+        {
+            'sequence': len(targets) + 1,
+            'state': context,
+            'step': s['step'] + 1,
+            'action': label,
+            'x': round(x + w / 2),
+            'y': round(y + h / 2),
+            'width': 1080,
+            'height': 2316,
+            'basis': 'MEASURED_AVD_420DPI_NOT_SAMSUNG_GUARANTEE',
+        }
+    )
+    raw_tap(rect, s)
+
+
+ui.tap = tap
+
+
+def menu():
+    s = idle()
+    tap(s['debug_button'], s)
+    return idle()
+
+
+def key_back(expected_step, name):
+    before = idle()['comparison_inputs']
+    ui.adb('shell', 'input', 'keyevent', '4')
+    after = idle()
+    assert after['step'] == expected_step, (name, after['step'])
+    assert after['comparison_inputs'] == before, name
+    checks.append({'name': name, 'status': 'PASS', 'step': expected_step + 1})
+    return after
+
+
+def screen_flag(name, expected):
+    raw = ui.adb('shell', 'dumpsys', 'window', 'windows')
+    (ui.out / (name + '_windows.txt')).write_text(raw, encoding='utf-8', newline='\n')
+    sections = re.split(r'(?=\n\s*Window #)', raw)
+    app_windows = [
+        s for s in sections if len(s.split('\n', 2)) > 1 if PKG in s.split('\n', 2)[1]
+    ]
+    app_windows = [s for s in app_windows if 'mAttrs=' in s or 'mAttrs =' in s]
+    assert app_windows, 'No actual app Window mAttrs evidence'
+    flags = []
+    for block in app_windows:
+        match = re.search(r'\bfl=([^\n}]*)', block)
+        assert match, 'Unknown Window dump flag format'
+        value = match.group(1).strip()
+        if re.fullmatch(r'(?:0x)?[0-9a-fA-F]+', value):
+            flags.append(bool(int(value, 16) & 128))
+        else:
+            flags.append('KEEP_SCREEN_ON' in value)
+    assert any(flags) is expected, (name, flags)
+    checks.append({'name': name, 'status': 'PASS', 'native_keep_screen_on': expected})
+
+
+try:
+    from a7_prepare_locale import prepare_locale
+
+    locale_setup = prepare_locale()
+    ui.adb('shell', 'wm', 'size', '1080x2316')
+    ui.adb('shell', 'wm', 'density', '420')
+    ui.adb('shell', 'am', 'force-stop', PKG)
+    ui.adb('logcat', '-c')
+    ui.adb(
+        'shell',
+        'am',
+        'start',
+        '-n',
+        ACTIVITY,
+        '--ez',
+        'nte_ci_test',
+        'true',
+        '--ez',
+        'nte_a3_cause',
+        'true',
+        '--ez',
+        'nte_ci_frame_profiling',
+        'true',
+    )
+    deadline = time.monotonic() + 90
+    while time.monotonic() < deadline:
+        time.sleep(1)
+        try:
+            s = ui.state()
+            break
+        except AssertionError:
+            continue
+    else:
+        raise AssertionError('App did not start')
+    pid = ui.adb('shell', 'pidof', PKG).strip()
+    assert not idle()['screen_awake']['requested']
+    screen_flag('default_off', False)
+    context = 'SELECT_CHARACTER_ADLER'
+    ui.choose('Charakter', 'ADLER')
+    s = idle()
+    rect, s = ui.reach(
+        lambda s: s['ark_filter']['toggle_rect'], lambda s: s['page_scroll']
+    )
+    context = 'ALL_ARKS_ON'
+    tap(rect, s)
+    s = idle()
+    assert s['ark_filter']['show_all']
+    context = 'OPEN_ARK_CANCEL'
+    rect, s = ui.reach(
+        lambda s: s['selectors']['Ark']['rect'], lambda s: s['page_scroll']
+    )
+    tap(rect, s)
+    s = idle()
+    tap(s['modal']['cancel'], s)
+    assert not idle().get('modal')
+    context = 'SELECT_PROFILE_DAMAGE'
+    ui.choose('Leistungstyp', 'DAMAGE')
+    context = 'SELECT_SCALE_ANG'
+    ui.choose('Skalierung', 'ANG')
+    context = 'NEXT_STEP2'
+    page(1)
+    context = 'FIRST_NUMERIC_FIELD'
+    rect, s = ui.reach(
+        lambda s: s['inputs']['current:ScaleDirect']['rect'], lambda s: s['page_scroll']
+    )
+    tap(rect, s)
+    ui.adb('shell', 'input', 'text', '2560')
+    s = idle()
+    assert ui.read_ime_state(ui.adb('shell', 'dumpsys', 'input_method'))['shown']
+    # Read the actual system-navigation arrow, never invent a coordinate.
+    ui.adb('shell', 'uiautomator', 'dump', '/sdcard/a10_ime.xml')
+    xml = ET.fromstring(ui.adb('shell', 'cat', '/sdcard/a10_ime.xml'))
+    arrows = [
+        n
+        for n in xml.iter('node')
+        if n.get('resource-id') == 'com.android.systemui:id/back'
+    ]
+    assert len(arrows) == 1, 'No unique measured keyboard-close arrow'
+    x1, y1, x2, y2 = map(int, re.findall(r'\d+', arrows[0].get('bounds', '')))
+    targets.append(
+        {
+            'sequence': len(targets) + 1,
+            'state': 'KEYBOARD_OPEN',
+            'step': 2,
+            'action': 'Tastatur-Pfeil',
+            'x': (x1 + x2) // 2,
+            'y': (y1 + y2) // 2,
+            'width': 1080,
+            'height': 2316,
+            'basis': 'MEASURED_SYSTEM_UI',
+        }
+    )
+    ui.adb('shell', 'input', 'tap', str((x1 + x2) // 2), str((y1 + y2) // 2))
+    s = idle()
+    assert s['step'] == 1 and s['inputs']['current:ScaleDirect']['text'] == '2560'
+    assert not ui.read_ime_state(ui.adb('shell', 'dumpsys', 'input_method'))['shown']
+    checks.append({'name': 'BACK_KEYBOARD_ONLY', 'status': 'PASS'})
+    context = 'NEXT_STEP3'
+    page(2)
+    context = 'NEXT_STEP4'
+    page(3)
+    for step in (2, 1, 0):
+        key_back(step, 'BACK_TO_STEP_' + str(step + 1))
+    context = 'SELECTOR_BACK_CANCEL'
+    rect, s = ui.reach(
+        lambda s: s['selectors']['Ark']['rect'], lambda s: s['page_scroll']
+    )
+    tap(rect, s)
+    before = idle()['ark_id']
+    s = key_back(0, 'BACK_SELECTOR_CANCEL')
+    assert not s.get('modal') and s['ark_id'] == before
+    context = 'DEBUG_SCREEN_AWAKE_ON'
+    menu()
+    s = action('Bildschirm anlassen')
+    assert s['screen_awake']['requested'] and s['screen_awake']['applied']
+    screen_flag('enabled', True)
+    action('Schließen')
+    context = 'DEBUG_SCREEN_AWAKE_OFF'
+    menu()
+    action('Bildschirm anlassen')
+    screen_flag('disabled', False)
+    action('Schließen')
+    menu()
+    action('Bildschirm anlassen')
+    action('Schließen')
+    ui.adb('shell', 'input', 'keyevent', '3')
+    time.sleep(1)
+    screen_flag('background_cleared', False)
+    ui.adb('shell', 'am', 'start', '--activity-single-top', '-n', ACTIVITY)
+    s = idle()
+    assert ui.adb('shell', 'pidof', PKG).strip() == pid
+    assert not s['screen_awake']['requested']
+    screen_flag('resume_stays_off', False)
+    context = 'DEBUG_DIALOG_BACK'
+    menu()
+    s = key_back(0, 'BACK_DEBUG_CANCEL')
+    assert not s.get('debug')
+    context = 'EXPORT_CONFIRM_BACK'
+    menu()
+    action('In Downloads speichern')
+    s = key_back(0, 'BACK_CONFIRM_CANCEL')
+    assert not s.get('debug')
+    context = 'GRAPHICS_IDLE'
+    menu()
+    action('Grafik-Diagnose')
+    action('5 Sekunden Ruhe messen')
+    time.sleep(7)
+    context = 'FULL_REPORT_SELECT'
+    menu()
+    action('Bericht:')
+    action('Vollständig')
+    context = 'EXPORT_DOWNLOADS'
+    action('In Downloads speichern')
+    action('Fortfahren')
+    deadline = time.monotonic() + 30
+    while time.monotonic() < deadline:
+        s = idle()
+        if s.get('debug') and 'Schließen' in s['debug']['buttons']:
+            break
+    else:
+        raise AssertionError('No export-complete dialog')
+    shot('export_complete')
+    action('Schließen')
+    ui.collect_private_debug()
+    # At first step with no transient layer, native default backgrounds the task.
+    ui.adb('shell', 'input', 'keyevent', '4')
+    time.sleep(1)
+    resumed = ui.adb('shell', 'dumpsys', 'activity', 'activities')
+    lines = [line for line in resumed.splitlines() if 'mResumedActivity:' in line]
+    assert lines and all(PKG not in line for line in lines), lines
+    checks.append({'name': 'BACK_FIRST_STEP_ANDROID_DEFAULT', 'status': 'PASS'})
+except Exception:
+    failure = traceback.format_exc()
+finally:
+    log = subprocess.run(
+        ['adb', 'logcat', '-d'],
+        capture_output=True,
+        text=True,
+        encoding='utf-8',
+        errors='replace',
+    )
+    (ui.out / 'unfiltered_logcat.txt').write_text(
+        log.stdout + log.stderr, encoding='utf-8', newline='\n'
+    )
+    result = {
+        'status': 'FAIL' if failure else 'PASS',
+        'failure': failure,
+        'checks': checks,
+        'targets': targets,
+        'source_commit': os.environ['GITHUB_SHA'],
+        'scope': 'Isolated AVD real input; coordinates measured at1080x2316/420dpi, must cross-check Samsung screenshots.',
+    }
+    (ui.out / 'result.json').write_text(
+        json.dumps(result, ensure_ascii=False, indent=2), encoding='utf-8', newline='\n'
+    )
+    import csv
+
+    with (ui.out / 'ADB_TARGETS_2A10.tsv').open('x', encoding='utf-8', newline='') as f:
+        writer = csv.DictWriter(
+            f,
+            fieldnames=[
+                'sequence',
+                'state',
+                'step',
+                'action',
+                'x',
+                'y',
+                'width',
+                'height',
+                'basis',
+            ],
+            delimiter='\t',
+            lineterminator='\n',
+        )
+        writer.writeheader()
+        writer.writerows(targets)
+assert not failure, failure

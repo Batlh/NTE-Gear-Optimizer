@@ -86,3 +86,34 @@ def test_mode_switch_never_uses_stale60hz_to_claim_no_missed120hz_frames():
     m.finish()
     assert rows[-1]['refresh_hz'] == 120
     assert rows[-1]['missed_frames_percent'] == 0
+
+
+def test_new_draw_detail_uses_the_same_latest5_budget_but_spikes_survive():
+    class Profile:
+        def begin(self):
+            pass
+
+        def finish(self):
+            return {
+                'rows': [[1]],
+                'draw_observations': [{'frame': 1}],
+                'draw_spikes': [{'draw_dispatch_ms': 36.9}],
+                'draw_spikes_total': 1,
+                'attribution': {'frames': [[1]]},
+            }
+
+    now = [0.0]
+    m = ScrollMetrics(lambda *a, **k: None, 120, lambda: now[0])
+    m.profile = Profile()
+    for i in range(7):
+        m.begin(str(i), 0, 0)
+        now[0] += 0.01
+        m.move(str(i), 0, 10)
+        m.changed('step4', 10)
+        m.frame()
+        m.end(str(i))
+        m.finish()
+    recent = list(m.recent)
+    assert len(recent) == 7
+    assert sum('draw_observations' in g['frame_profile'] for g in recent) == 5
+    assert all(g['frame_profile']['draw_spikes_total'] == 1 for g in recent)

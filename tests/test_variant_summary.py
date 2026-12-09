@@ -147,3 +147,16 @@ def test_full_capacity_warning_is_visible_before_first_eviction_and_stays_after(
     b.append(row())
     assert b.warning() == text and b.metadata()['evicted_gestures'] == 1
     assert len(b.rows) == 256
+
+
+def test_result_culling_ab_is_not_mixed_in_compact_buffer():
+    from nte_gear_optimizer_app.variant_summary import VariantSummaryBuffer
+
+    b = VariantSummaryBuffer()
+    for mode, value in [(True, 1), (False, 50), (True, 3)]:
+        r = row(missed=value)
+        r['render_variants']['result_cull_override'] = mode
+        b.append(r)
+    groups = {r['result_cull_override']: r for r in b.groups()}
+    assert groups[True]['missed_frames_median_percent'] == 2
+    assert groups[False]['missed_frames_median_percent'] == 50

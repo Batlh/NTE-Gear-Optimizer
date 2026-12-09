@@ -237,6 +237,7 @@ class ScrollMetrics:
             # Raw in-memory frames for the last five gestures only; summaries remain.
             for old in list(self.recent)[:-4]:
                 old.get('frame_profile', {}).pop('rows', None)
+                old.get('frame_profile', {}).pop('draw_observations', None)
                 old.get('frame_profile', {}).get('attribution', {}).pop('frames', None)
         self.variant_summaries.append(row)
         self.recent.append(row)

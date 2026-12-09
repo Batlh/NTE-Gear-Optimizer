@@ -15,15 +15,19 @@ suite = 'variants'
 assert suite in ('touch-numbers', 'input-connection', 'catalog', 'variants')
 out = Path('build/a10_emulator_install')
 out.mkdir(parents=True, exist_ok=False)
-apks = list(Path('emulator_apk').rglob('*.apk'))
-assert len(apks) == 1, apks
-apk = apks[0]
+binding = json.loads(Path('build/a3_probe_apk.json').read_text(encoding='utf-8'))
+apk = Path(binding['apk'])
+assert apk.is_file() and apk.resolve().is_relative_to(Path('build').resolve())
+assert binding['test_driver_commit'] == os.environ['GITHUB_SHA']
 with zipfile.ZipFile(apk) as archive:
     with tarfile.open(
         fileobj=io.BytesIO(archive.read('assets/private.tar')), mode='r:*'
     ) as data:
         metadata = json.load(data.extractfile('BUILD_METADATA.json'))
-assert metadata['commit'] == os.environ['GITHUB_SHA']
+assert metadata == binding['metadata']
+# The fetcher verifies every staged source/resource/native input. A later
+# driver-only commit may use the exact same runtime material without rebuilding.
+assert metadata['commit'] == binding['artifact']['workflow_run']['head_sha']
 assert metadata['test_build'] is True and metadata['emulator_test_only'] is True
 for relative, digest in metadata['files'].items():
     if relative.startswith(('nte_gear_optimizer/', 'nte_gear_optimizer_app/')):

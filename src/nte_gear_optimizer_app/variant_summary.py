@@ -26,10 +26,10 @@ def summarize_by_variant(rows):
         combo = state.get('combination') or row.get('variant_combination') or 'BASELINE'
         hz = row.get('refresh_hz')
         hz = hz if finite(hz) and hz > 1 else None
-        key = (combo, row.get('scroll'), hz)
+        key = (combo, row.get('scroll'), hz, state.get('result_cull_override'))
         groups.setdefault(key, []).append(row)
     results = []
-    for (combo, area, hz), members in groups.items():
+    for (combo, area, hz, result_cull), members in groups.items():
         fps = [r['fps'] for r in members if finite(r.get('fps'))]
         missed = [
             r['missed_frames_percent']
@@ -69,6 +69,7 @@ def summarize_by_variant(rows):
         results.append(
             {
                 'combination': combo,
+                'result_cull_override': result_cull,
                 'scroll': area,
                 'refresh_hz': hz,
                 'gesture_count': len(members),
@@ -131,7 +132,8 @@ class VariantSummaryBuffer:
             )
         }
         compact['render_variants'] = {
-            key: state.get(key) for key in ('combination', 'timing_perturbed')
+            key: state.get(key)
+            for key in ('combination', 'timing_perturbed', 'result_cull_override')
         }
         compact['frame_profile'] = deepcopy(
             {

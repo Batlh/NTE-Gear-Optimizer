@@ -89,3 +89,22 @@ def test_actual_flips_are_counted_when_not_profiling_without_forcing_a_draw():
     assert called == [True] and p.flips_total == 1
     assert p.finish()['frames_observed'] == 0
     p.stop()
+
+
+def test_probe_cpu_cost_is_not_draw_time_and_is_accounted_as_measurement():
+    now = [0.0]
+    p = FrameProfiler(None, lambda: True, lambda: now[0])
+    v = Variants(now)
+    v.draw_before = lambda: now.__setitem__(0, now[0] + 0.002)
+    v.draw_after = lambda: now.__setitem__(0, now[0] + 0.003)
+    p.variants = v
+    p.begin()
+    p.before_draw()
+    now[0] += 0.001
+    p.before_flip()  # fallback records the actual frame
+    r = p.finish()
+    assert r['statistics']['draw_dispatch_ms']['median'] == pytest.approx(1)
+    f = r['attribution']['frames'][0]
+    categories = r['attribution']['categories']
+    assert f['exclusive_ms'][categories.index('measurement')] == pytest.approx(5)
+    p.stop()

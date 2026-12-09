@@ -172,7 +172,7 @@ try:
     s = idle()
     assert ui.read_ime_state(ui.adb('shell', 'dumpsys', 'input_method'))['shown']
     # Read the actual system-navigation arrow, never invent a coordinate.
-    ui.adb('shell', 'uiautomator', 'dump', '/sdcard/a10_ime.xml')
+    ui.adb('shell', 'uiautomator', 'dump', '--windows', '/sdcard/a10_ime.xml')
     xml = ET.fromstring(ui.adb('shell', 'cat', '/sdcard/a10_ime.xml'))
     arrows = [
         n
@@ -244,6 +244,11 @@ try:
     action('In Downloads speichern')
     s = key_back(0, 'BACK_CONFIRM_CANCEL')
     assert not s.get('debug')
+    context = 'SHARE_EXPORT_CONFIRM_CANCEL'
+    menu()
+    action('Debug-Bericht exportieren')
+    action('Abbrechen')
+    action('Schließen')
     context = 'GRAPHICS_IDLE'
     menu()
     action('Grafik-Diagnose')

@@ -231,8 +231,10 @@ class FrameProfiler:
         self.draw_observation = None
         if self.recording() and self.variants is not None:
             # Observation before the measured draw, no GL side effects.
+            observer_start = self.clock()
             self.variants.draw_before()
             self.draw_start = self.clock()
+            self.attribution.span('measurement', observer_start, self.draw_start)
 
     def before_flip(self, *args):
         if self.draw_start is not None:
@@ -240,6 +242,7 @@ class FrameProfiler:
             self.draw_ms = (self.draw_end - self.draw_start) * 1000
             if self.variants is not None:
                 self.draw_observation = self.variants.draw_after()
+                self.attribution.span('measurement', self.draw_end, self.clock())
         if self.hook_status != 'ACTUAL_WINDOW_FLIP_CALL' and self.recording():
             self.record(None)
 

@@ -12,7 +12,7 @@ import urllib.parse
 assert os.environ.get('GITHUB_ACTIONS') == 'true'
 repo = 'Batlh/NTE-Gear-Optimizer'
 assert os.environ['GITHUB_REPOSITORY'] == repo
-run_id, job_id = 48412903657, 148693026962
+run_id, job_id = 48412903657, 148709276229
 expected = 'd893077f212d4beeb87db3733bf8232eb6009f80'
 run = json.loads(
     subprocess.check_output(['gh', 'api', f'repos/{repo}/actions/runs/{run_id}'])

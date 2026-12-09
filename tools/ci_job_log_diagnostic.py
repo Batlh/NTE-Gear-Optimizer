@@ -6,6 +6,8 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import urllib.request
+import urllib.parse
 
 assert os.environ.get('GITHUB_ACTIONS') == 'true'
 repo = 'Batlh/NTE-Gear-Optimizer'
@@ -20,9 +22,28 @@ job = json.loads(
 )
 assert run['head_sha'] == expected and job['run_id'] == run_id
 assert job['conclusion'] == 'failure' and job['name'] == 'android-debug (x86_64)'
-process = subprocess.Popen(
-    ['gh', 'api', f'repos/{repo}/actions/jobs/{job_id}/logs'], stdout=subprocess.PIPE
+
+
+class SafeRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        assert urllib.parse.urlparse(newurl).scheme == 'https'
+        redirected = super().redirect_request(req, fp, code, msg, headers, newurl)
+        # A GitHub log redirect uses a signed storage URL. Never forward the
+        # repository-scoped API credential to that storage host.
+        redirected.remove_header('Authorization')
+        return redirected
+
+
+request = urllib.request.Request(
+    f'https://api.github.com/repos/{repo}/actions/jobs/{job_id}/logs',
+    headers={
+        'Authorization': 'Bearer ' + os.environ['GH_TOKEN'],
+        'Accept': 'application/vnd.github+json',
+        'X-GitHub-Api-Version': '2022-11-28',
+    },
 )
+response = urllib.request.build_opener(SafeRedirect()).open(request, timeout=60)
+osc = re.compile(r'\x1b\].*?(?:\x07|\x1b\\)')
 ansi = re.compile(r'\x1b\[[0-9;]*[a-zA-Z]')
 secret = re.compile(
     r'token|password|secret|authorization|cookie|credential|storepass|keypass', re.I
@@ -31,9 +52,12 @@ evidence = []
 context = collections.deque(maxlen=8)
 remaining = 0
 lines = 0
-for raw in process.stdout:
+for raw in response:
     lines += 1
-    line = ansi.sub('', raw.decode('utf-8', errors='replace')).rstrip()
+    line = ansi.sub('', osc.sub('', raw.decode('utf-8', errors='replace'))).rstrip()
+    line = ''.join(
+        c for c in line if c == '\t' or (ord(c) >= 32 and not 127 <= ord(c) <= 159)
+    )
     # Never publish environment dumps, even when a native tool emits them.
     clean = re.sub(r'^\d{4}-\d\d-\d\dT\S+\s+', '', line).lstrip()
     if secret.search(line) or clean.startswith(('export ', '#     ', '# ENVIRONMENT')):
@@ -59,8 +83,7 @@ for raw in process.stdout:
         evidence.append({'line': lines, 'text': line[:2500]})
         remaining -= 1
     context.append({'line': lines, 'text': line[:2500]})
-code = process.wait()
-assert code == 0, code
+response.close()
 unique = {r['line']: r for r in evidence}
 rows = [unique[n] for n in sorted(unique)][:350]
 out = Path('build/a10_job_log_diagnostic')

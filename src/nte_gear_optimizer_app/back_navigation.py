@@ -9,3 +9,10 @@ def back_action(keyboard_open, dialog_open, step):
     if step > 0:
         return 'PREVIOUS_STEP'
     return 'ANDROID_DEFAULT'
+
+
+def dialog_cancel_label(labels):
+    for label in ('Abbrechen', 'Zurück', 'Schließen'):
+        if label in labels:
+            return label
+    return None

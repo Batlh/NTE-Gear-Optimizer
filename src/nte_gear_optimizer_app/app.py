@@ -338,7 +338,7 @@ class ComparisonApp(App):
     def android_back(self, window, key, *args):
         if key != 27:
             return False
-        from .back_navigation import back_action
+        from .back_navigation import back_action, dialog_cancel_label
 
         keyboard_open = bool(
             self.keyboard_session is not None
@@ -356,8 +356,14 @@ class ComparisonApp(App):
             if selector:
                 selector[3].dispatch('on_release')  # exact existing Abbrechen action
             else:
-                debug_dialog[0].dismiss(animation=False)
-                self.active_debug = self.active_debug_scroll = None
+                cancel = dialog_cancel_label(debug_dialog[1])
+                if cancel is not None:
+                    # Preserve the exact existing cancel route (e.g. back to
+                    # the Debug menu from an export confirmation), no action.
+                    debug_dialog[1][cancel].dispatch('on_release')
+                else:
+                    debug_dialog[0].dismiss(animation=False)
+                    self.active_debug = self.active_debug_scroll = None
         elif action == 'PREVIOUS_STEP':
             self.go_back()
         else:

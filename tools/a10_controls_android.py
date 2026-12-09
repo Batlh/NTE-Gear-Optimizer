@@ -243,6 +243,8 @@ try:
     menu()
     action('In Downloads speichern')
     s = key_back(0, 'BACK_CONFIRM_CANCEL')
+    assert s.get('debug') and 'In Downloads speichern' in s['debug']['buttons']
+    s = key_back(0, 'BACK_ROOT_MENU_AFTER_CANCEL')
     assert not s.get('debug')
     context = 'SHARE_EXPORT_CONFIRM_CANCEL'
     menu()

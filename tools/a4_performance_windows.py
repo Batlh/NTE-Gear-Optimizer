@@ -135,12 +135,37 @@ class PerformanceProbe(ComparisonApp):
 
         threading.Thread(target=action, daemon=True).start()
 
+    def reach_main_control(self, widget):
+        previous = None
+        for _ in range(24):
+            x, y = widget.to_window(widget.x, widget.y)
+            sx, sy = self.scroll.to_window(self.scroll.x, self.scroll.y)
+            geometry = (x, y, widget.width, widget.height, sx, sy, *self.scroll.size)
+            visible = (
+                x >= sx - 1
+                and x + widget.width <= sx + self.scroll.width + 1
+                and y >= sy - 1
+                and y + widget.height <= sy + self.scroll.height + 1
+            )
+            if visible and previous == geometry:
+                return
+            if not visible:
+                self.drag(y < sy)
+                yield 1.2
+            else:
+                yield 0.2
+            previous = geometry
+        raise AssertionError(('Main control not stably reachable', geometry))
+
     def scenario(self):
         # The unmodified selection screen is long enough for reproducible
         # down/up gestures. Do not inject model values or call scroll_to.
         from nte_gear_optimizer_app import texts as T
 
-        self.tap(self.selector_widgets[T.UI['character']])
+        character = self.selector_widgets[T.UI['character']]
+        yield from self.reach_main_control(character)
+        self.capture_view(OUT, 'selector_preflight_before')
+        self.tap(character)
         yield 1
         assert self.active_selector is not None, 'OS mouse did not open selector'
         self.capture_view(OUT, 'selector_actual_os_mouse')

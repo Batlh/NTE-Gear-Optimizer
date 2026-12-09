@@ -556,6 +556,11 @@ class DebugControl:
             return
         from .render_variants import VARIANT_LABELS
 
+        result_cull = (
+            self.variants.result_cull_pending
+            if self.variants.result_cull_change_pending
+            else self.variants.result_cull_override
+        )
         settings = self.variants.settings
         flags = settings.pending if settings.pending is not None else settings.flags
 
@@ -580,8 +585,7 @@ class DebugControl:
         actions += [
             ('GPU-Messung ausschalten', reset),
             (
-                'Schritt 4: Ausblenden '
-                + ('AUS' if self.variants.result_cull_override is False else 'AN'),
+                'Schritt 4: Ausblenden ' + ('AUS' if result_cull is False else 'AN'),
                 self.toggle_result_cull,
             ),
             (
@@ -596,7 +600,12 @@ class DebugControl:
         self.popup(title, actions, scroll_actions=True)
 
     def toggle_result_cull(self):
-        self.variants.set_result_cull(self.variants.result_cull_override is False)
+        current = (
+            self.variants.result_cull_pending
+            if self.variants.result_cull_change_pending
+            else self.variants.result_cull_override
+        )
+        self.variants.request_result_cull(current is False)
         self.variant_menu()
 
     def load_menu(self):

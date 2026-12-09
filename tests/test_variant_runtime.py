@@ -199,3 +199,22 @@ def test_result_culling_override_is_test_only_and_never_switches_in_gesture():
     assert r.set_result_cull(False) and r.result_cull_override is False
     assert r.set_result_cull(None) and r.result_cull_override is None
     r.stop()
+
+
+def test_real_button_request_waits_for_contact_end_and_is_not_silently_discarded():
+    r, *_ = runtime()
+    r.app.active_touches.add('menu-button')
+    assert r.request_result_cull(False) == 'DEFERRED_GESTURE_ACTIVE'
+    assert r.result_cull_override is None and r.result_cull_change_pending
+    r.idle()
+    assert r.result_cull_override is None
+    r.app.active_touches.clear()
+    r.idle()
+    assert r.result_cull_override is False and not r.result_cull_change_pending
+    r.app.active_touches.add('menu-button')
+    r.request_result_cull(True)
+    r.request_result_cull(None)
+    r.app.active_touches.clear()
+    r.idle()
+    assert r.result_cull_override is None
+    r.stop()

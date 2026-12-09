@@ -48,6 +48,8 @@ class RenderVariantRuntime:
         self.gpu_function = None
         self.gpu_status = 'OFF'
         self.result_cull_override = None
+        self.result_cull_pending = None
+        self.result_cull_change_pending = False
         self.draw_probe = None
         self.draw_probe_scroll = None
         self.gpu_failure = False
@@ -128,12 +130,27 @@ class RenderVariantRuntime:
         self.scrolls.add(adapter)
         adapter.apply_standard()
 
+    def request_result_cull(self, value):
+        if value is not None and type(value) is not bool:
+            raise ValueError('Result culling must be None/bool')
+        if not self.available or self.stopped:
+            return 'DISABLED_NON_TEST_BUILD'
+        if self.busy():
+            self.result_cull_pending = value
+            self.result_cull_change_pending = True
+            self.emit('result_draw_diagnostic_deferred', cull_override=value)
+            return 'DEFERRED_GESTURE_ACTIVE'
+        self.set_result_cull(value)
+        return 'APPLIED'
+
     def set_result_cull(self, value):
         if not self.available or self.stopped or self.busy():
             return False
-        if value not in (None, True, False):
+        if value is not None and type(value) is not bool:
             raise ValueError('Result culling must be None/bool')
         self.result_cull_override = value
+        self.result_cull_pending = None
+        self.result_cull_change_pending = False
         for adapter in self.scrolls:
             adapter.apply_standard()
         self.emit('result_draw_diagnostic', cull_override=value)
@@ -232,6 +249,8 @@ class RenderVariantRuntime:
             self.prepare_vsync('deferred_resume')
         if self.available and not self.stopped:
             self.settings.idle()
+            if self.result_cull_change_pending and not self.busy():
+                self.set_result_cull(self.result_cull_pending)
 
     def begin_gesture(self):
         if not self.stopped:
@@ -361,6 +380,8 @@ class RenderVariantRuntime:
             'timing_perturbed': self.settings.flags['gpu_finish'],
             'standard_cull_offscreen': True,
             'result_cull_override': self.result_cull_override,
+            'result_cull_pending': self.result_cull_pending,
+            'result_cull_change_pending': self.result_cull_change_pending,
             'result_draw_observation': self.draw_probe is not None,
             'scroll_graphics': sorted(
                 (x.snapshot() for x in self.scrolls), key=lambda x: x['scroll']

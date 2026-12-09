@@ -62,8 +62,13 @@ def run(ui):
         s = ui.fresh()
         s = gesture(s['debug_button'], s, drift, hold)
         assert s.get('debug', {}).get('buttons'), ('Held Debug lost', drift)
-        ui.tap(s['debug']['buttons']['Schließen'], s)
+        rect, s = ui.reach(
+            lambda s: s['debug']['buttons']['Schließen'],
+            lambda s: s['debug_scroll'] or s['debug']['bounds'],
+        )
+        ui.tap(rect, s)
         s = ui.fresh()
+        assert not s.get('debug'), 'Debug cancel precondition failed before ArkLevel'
         rect, s = ui.reach(
             lambda s: s['inputs']['level:ArkLevel']['rect'], lambda s: s['page_scroll']
         )

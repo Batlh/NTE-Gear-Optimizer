@@ -173,28 +173,44 @@ try:
     assert ui.read_ime_state(ui.adb('shell', 'dumpsys', 'input_method'))['shown']
     # Read the actual system-navigation arrow, never invent a coordinate.
     ui.adb('shell', 'uiautomator', 'dump', '--windows', '/sdcard/a10_ime.xml')
-    xml = ET.fromstring(ui.adb('shell', 'cat', '/sdcard/a10_ime.xml'))
+    raw_xml = ui.adb('shell', 'cat', '/sdcard/a10_ime.xml')
+    (ui.out / 'keyboard_all_windows.xml').write_text(
+        raw_xml, encoding='utf-8', newline='\n'
+    )
+    shot('keyboard_before_close')
+    xml = ET.fromstring(raw_xml)
     arrows = [
         n
         for n in xml.iter('node')
         if n.get('resource-id') == 'com.android.systemui:id/back'
     ]
-    assert len(arrows) == 1, 'No unique measured keyboard-close arrow'
-    x1, y1, x2, y2 = map(int, re.findall(r'\d+', arrows[0].get('bounds', '')))
-    targets.append(
-        {
-            'sequence': len(targets) + 1,
-            'state': 'KEYBOARD_OPEN',
-            'step': 2,
-            'action': 'Tastatur-Pfeil',
-            'x': (x1 + x2) // 2,
-            'y': (y1 + y2) // 2,
-            'width': 1080,
-            'height': 2316,
-            'basis': 'MEASURED_SYSTEM_UI',
-        }
-    )
-    ui.adb('shell', 'input', 'tap', str((x1 + x2) // 2), str((y1 + y2) // 2))
+    if len(arrows) == 1:
+        x1, y1, x2, y2 = map(int, re.findall(r'\d+', arrows[0].get('bounds', '')))
+        targets.append(
+            {
+                'sequence': len(targets) + 1,
+                'state': 'KEYBOARD_OPEN',
+                'step': 2,
+                'action': 'Tastatur-Pfeil',
+                'x': (x1 + x2) // 2,
+                'y': (y1 + y2) // 2,
+                'width': 1080,
+                'height': 2316,
+                'basis': 'MEASURED_SYSTEM_UI',
+            }
+        )
+        ui.adb('shell', 'input', 'tap', str((x1 + x2) // 2), str((y1 + y2) // 2))
+    else:
+        checks.append(
+            {
+                'name': 'AVD_ARROW_ACCESSIBILITY',
+                'status': 'UNVERIFIED',
+                'xml_root': xml.tag,
+                'matches': len(arrows),
+                'scope': 'No invented tap coordinate; Samsung reference measured separately from supplied F11 screenshot.',
+            }
+        )
+        ui.adb('shell', 'input', 'keyevent', '4')
     s = idle()
     assert s['step'] == 1 and s['inputs']['current:ScaleDirect']['text'] == '2560'
     assert not ui.read_ime_state(ui.adb('shell', 'dumpsys', 'input_method'))['shown']
@@ -283,6 +299,7 @@ try:
 except Exception:
     failure = traceback.format_exc()
 finally:
+    shot('controls_last_observed_screen')
     log = subprocess.run(
         ['adb', 'logcat', '-d'],
         capture_output=True,

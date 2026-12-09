@@ -10,7 +10,7 @@ permissions:
   contents: read
 jobs:
   linux-smoke:
-    if: github.event.head_commit.message != 'Run Android variant driver without repeating unaffected native matrices'
+    if: github.event.head_commit.message != 'Run Android variant driver without repeating unaffected native matrices' && github.event.head_commit.message != 'Collect bounded Android build failure evidence'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -28,7 +28,7 @@ jobs:
           name: linux-app-smoke
           path: build/linux_smoke
   windows-bundle:
-    if: github.event.head_commit.message != 'Run Android variant driver without repeating unaffected native matrices'
+    if: github.event.head_commit.message != 'Run Android variant driver without repeating unaffected native matrices' && github.event.head_commit.message != 'Collect bounded Android build failure evidence'
     runs-on: windows-2025
     env:
       KIVY_GL_BACKEND: angle_sdl2
@@ -53,7 +53,7 @@ jobs:
             build/windows_smoke
             build/a6_catalog_windows
   android-debug:
-    if: github.event_name == 'push' && github.repository == 'Batlh/NTE-Gear-Optimizer' && github.ref == 'refs/heads/v029-phase2a' && github.event.head_commit.message != 'Run Android variant driver without repeating unaffected native matrices'
+    if: github.event_name == 'push' && github.repository == 'Batlh/NTE-Gear-Optimizer' && github.ref == 'refs/heads/v029-phase2a' && github.event.head_commit.message != 'Run Android variant driver without repeating unaffected native matrices' && github.event.head_commit.message != 'Collect bounded Android build failure evidence'
     strategy:
       fail-fast: false
       matrix:

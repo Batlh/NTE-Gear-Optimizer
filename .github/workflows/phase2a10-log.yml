@@ -1,0 +1,25 @@
+name: phase2a10-log-evidence
+on:
+  push:
+    branches: [v029-phase2a]
+    paths: [tools/ci_job_log_diagnostic.py, .github/workflows/phase2a10-log.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  bounded-existing-log:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.14.10'
+      - run: python tools/ci_job_log_diagnostic.py
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: a10-bounded-build-log
+          path: build/a10_job_log_diagnostic

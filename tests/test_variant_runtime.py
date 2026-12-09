@@ -184,3 +184,18 @@ def test_selector_costs_remain_per_gesture():
     assert r.gesture_snapshot()['selector_cost_delta'] == {'texture_changes': 1}
     r.end_gesture()
     r.stop()
+
+
+def test_result_culling_override_is_test_only_and_never_switches_in_gesture():
+    normal, *_ = runtime(False)
+    assert not normal.set_result_cull(False)
+    assert normal.result_cull_override is None
+    normal.stop()
+    r, *_ = runtime()
+    r.app.active_touches.add(1)
+    assert not r.set_result_cull(False)
+    assert r.result_cull_override is None
+    r.app.active_touches.clear()
+    assert r.set_result_cull(False) and r.result_cull_override is False
+    assert r.set_result_cull(None) and r.result_cull_override is None
+    r.stop()

@@ -40,3 +40,46 @@ def test_disabled_profile_does_not_record_or_force_frames():
     p.before_flip()
     assert p.finish()['frames_observed'] == 0
     p.stop()
+
+
+def test_first_gesture_is_per_page_entry_and_modals_do_not_consume_it():
+    now = [0.0]
+    p = FrameProfiler(None, lambda: True, lambda: now[0])
+    p.enter_page('step4')
+    for label, expected in [('debug', None), ('step4', True), ('step4', False)]:
+        p.begin()
+        p.gesture_started()
+        p.note_view(label)
+        result = p.finish()
+        assert (
+            result['page_entry']['first_after_entry'] if result['page_entry'] else None
+        ) is expected
+    p.enter_page('step3')
+    p.enter_page('step4')
+    p.begin()
+    p.gesture_started()
+    p.note_view('step4')
+    assert p.finish()['page_entry']['first_after_entry']
+    p.stop()
+
+
+def test_draw_spikes_survive_raw_tail_eviction_with_explicit_overflow():
+    now = [0.0]
+    p = FrameProfiler(None, lambda: True, lambda: now[0])
+    p.begin()
+    p.gesture_started()
+    p.note_view('step4')
+    for _ in range(70):
+        p.before_draw()
+        now[0] += 0.02
+        p.before_flip()
+    for _ in range(1300):
+        now[0] += 0.008
+        p.draw_ms = 0
+        p.record(None)
+    r = p.finish()
+    assert r['draw_spikes_total'] == 70
+    assert len(r['draw_spikes']) == 64 and r['draw_spikes_truncated']
+    assert r['draw_spikes'][0]['frame'] == 7
+    assert r['draw_spikes'][0]['elapsed_from_slop_ms'] is not None
+    p.stop()

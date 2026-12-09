@@ -2,6 +2,8 @@
 
 from copy import deepcopy
 import json
+import math
+import statistics
 
 from .debug_journal import JSON_MARKER, PRIVACY_NOTICE
 
@@ -116,6 +118,77 @@ def readable_event(row):
     )
 
 
+def draw_and_phase_summary(gestures):
+    groups = {}
+    spikes = []
+    missing = 0
+    for gesture in gestures:
+        profile = gesture.get('frame_profile', {})
+        variant = profile.get('render_variants') or {}
+        mode = (
+            variant.get('combination', 'UNKNOWN'),
+            variant.get('result_cull_override'),
+        )
+        phases = gesture.get('motion_phases', {}).get('phases', {})
+        # Device reports store the phase rows directly, not under phases.
+        if not phases:
+            phases = gesture.get('motion_phases', {})
+        for phase in ('finger_down', 'inertia', 'last_200ms'):
+            row = phases.get(phase, {})
+            value = row.get('visible_motion_missed_slots_percent')
+            key = (gesture.get('scroll', 'UNKNOWN'), *mode, phase)
+            group = groups.setdefault(key, {'values': [], 'unverified': 0})
+            if isinstance(value, (int, float)) and math.isfinite(value):
+                group['values'].append(value)
+            else:
+                group['unverified'] += 1
+        current = profile.get('draw_spikes')
+        if current is None:
+            # Backward-compatible extraction from old retained raw profiles.
+            cols = profile.get('columns', [])
+            current = [
+                {
+                    'view': gesture.get('scroll'),
+                    'elapsed_from_touch_ms': values.get('elapsed_ms'),
+                    'draw_dispatch_ms': values['draw_dispatch_ms'],
+                    'observation': None,
+                }
+                for raw in profile.get('rows', [])
+                if (values := dict(zip(cols, raw))).get('draw_dispatch_ms', 0) > 15
+            ]
+            missing += int(profile.get('raw_truncated', False))
+        missing += max(0, profile.get('draw_spikes_total', len(current)) - len(current))
+        spikes.extend(
+            {**row, 'touch_id': gesture.get('touch_id'), 'event_ms': gesture.get('ms')}
+            for row in current
+        )
+    rows = []
+    for (view, combination, cull, phase), group in sorted(
+        groups.items(), key=lambda item: str(item[0])
+    ):
+        values = sorted(group['values'])
+        rows.append(
+            {
+                'view': view,
+                'combination': combination,
+                'result_cull_override': cull,
+                'phase': phase,
+                'measured': len(values),
+                'unverified': group['unverified'],
+                'median_missed_percent': statistics.median(values) if values else None,
+                'p90_missed_percent': values[math.ceil(0.9 * len(values)) - 1]
+                if values
+                else None,
+            }
+        )
+    return {
+        'phases': rows,
+        'draw_spikes_over15ms': spikes[-256:],
+        'omitted_spikes': max(0, len(spikes) - 256) + missing,
+        'scope': 'Retained gestures only; physics-visible-motion cadence, not physical display timestamps. Null remains unverified. Texture GL-name changes do not prove GPU upload duration.',
+    }
+
+
 def render_short_report(payload):
     rows = payload['events']
     errors = [
@@ -136,6 +209,7 @@ def render_short_report(payload):
         value['state']['result'] = brief_result(value['state']['result'])
     scroll = value['state'].get('scroll_summary')
     if isinstance(scroll, dict) and isinstance(scroll.get('gestures'), list):
+        scroll['phase_draw_summary'] = draw_and_phase_summary(scroll['gestures'])
         scroll['gestures'] = [brief_event(g) for g in scroll['gestures'][-10:]]
         scroll['detail_scope'] = (
             'Latest10gesture details; aggregate count/median from retained100.'
@@ -156,6 +230,12 @@ def render_short_report(payload):
         for row in value['performance_summary']['slowest_10']
     )
     heading += [
+        'Phasen je Bereich (Median/p90) und Draw-Spitzen über 15 ms:',
+        json.dumps(
+            (scroll or {}).get('phase_draw_summary', {}),
+            ensure_ascii=False,
+            separators=(',', ':'),
+        ),
         'Scroll-Zusammenfassung:',
         json.dumps(
             value['state'].get('scroll_summary', {}),

@@ -361,3 +361,18 @@ Standort D:, Quelle und Typdaten separat dokumentiert. Samsung 2A-8: Komma bleib
 2. Je drei weite schnelle Würfe in Schritt 1–4 und Ark-Liste, vorwärts/rückwärts. Kompletter Bericht: motion_phases finger_down / inertia / last_200ms; sichtbare Bewegung >=1 px getrennt von unveränderten/subpixel Intervallen; Roh-GL-Bildabstände bleiben sichtbar. Kein 120-Hz-Erfolg allein aus Emulatorwerten.
 3. Debug → 5 Sekunden Ruhe messen, nicht berühren: weiterhin 0 Flips. Vollständigen Bericht exportieren. GPU-Warten nur als separate Diagnose, verändert das Timing. Einzelne lange Draw-Spans wiederholen; ohne Geräte-/GPU-Beleg keine Ursachenbehauptung.
 4. ADB-Ziele werden aus gemessener Widget-Geometrie der CI bei 1080×2316 abgeleitet und separat geliefert, inklusive Fenster-/Systemleisten-Offset. Falls Gerätedichte/Insets abweichen: neu messen, nicht blind gleiche Pixel tippen. Review bedient das echte Samsung.
+
+
+## Phase 2A-10 – Schritt 1, Diagnose-Zwischenstand
+
+Noch keine H01-Behebung behauptet. Ausrollen aus 2A-9 bleibt unverändert.
+Adler auswählen, Leistungstyp DAMAGE und Skalierung ANG setzen, in Schritt2
+Gesamtskalierung 1,52 eingeben; weiter bis Ergebnis. Direkt nach jedem Wechsel
+von Schritt3 zu Schritt4 fünf Wischgesten ausführen, hin und zurück. Im Debug-Menü
+unter Grafik-Diagnose lässt sich nur für Schritt4 das Ausblenden umschalten.
+Vergleichsfolge: AN, AUS, AUS, AN; vor jedem Block Schritt3→4 wechseln.
+GPU-Messung dabei AUS lassen. Im Kurzbericht stehen nun Phasen je Bereich
+(Median/p90), Draw-Spitzen über15ms und deren Zeit seit Touch/Slop,
+Seiteneintritt und beobachtete Karten-/Textur-ID-Wechsel. Eine neue Textur-ID
+belegt keine Upload-Dauer. Die Geräte-Ursache ist erst nach diesem Vergleich
+bewertet. Schritte2–4 des Auftrags sind in diesem Zwischenstand noch offen.

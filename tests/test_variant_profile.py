@@ -9,6 +9,12 @@ class Variants:
     def __init__(self, now):
         self.now, self.ends, self.begins = now, 0, 0
 
+    def draw_before(self):
+        pass
+
+    def draw_after(self):
+        return None
+
     def begin_gesture(self):
         self.begins += 1
 

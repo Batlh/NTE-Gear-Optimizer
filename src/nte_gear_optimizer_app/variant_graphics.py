@@ -67,7 +67,13 @@ class ScrollGraphics:
             parent = getattr(parent, 'parent', None)
 
     def apply_standard(self):
-        self.cull_enabled = True
+        runtime = self.runtime_ref()
+        override = runtime.result_cull_override if runtime is not None else None
+        if self.label == 'step4' and override is False:
+            self.restore()
+            self.status = 'TEST_RESULT_CULL_OFF'
+        else:
+            self.cull_enabled = True
         self.trigger()
 
     def update(self, dt=0):

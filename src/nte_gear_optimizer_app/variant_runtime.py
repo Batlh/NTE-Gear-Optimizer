@@ -47,6 +47,9 @@ class RenderVariantRuntime:
         self.gpu_finish_calls = 0
         self.gpu_function = None
         self.gpu_status = 'OFF'
+        self.result_cull_override = None
+        self.draw_probe = None
+        self.draw_probe_scroll = None
         self.gpu_failure = False
         self.idle_measurement = {'status': 'NOT_MEASURED'}
         self.idle_event = None
@@ -117,12 +120,51 @@ class RenderVariantRuntime:
         existing = getattr(scroll, '_nte_render_scroll', None)
         if existing is not None and existing.runtime_ref() is self:
             existing.label = label
+            existing.apply_standard()
             existing.parent_changed()
             return
         adapter = ScrollGraphics(self, scroll, label)
         scroll._nte_render_scroll = adapter
         self.scrolls.add(adapter)
         adapter.apply_standard()
+
+    def set_result_cull(self, value):
+        if not self.available or self.stopped or self.busy():
+            return False
+        if value not in (None, True, False):
+            raise ValueError('Result culling must be None/bool')
+        self.result_cull_override = value
+        for adapter in self.scrolls:
+            adapter.apply_standard()
+        self.emit('result_draw_diagnostic', cull_override=value)
+        return True
+
+    def prepare_draw_probe(self):
+        if not self.available or self.busy():
+            return
+        from .draw_probe import DrawProbe
+
+        for adapter in self.scrolls:
+            scroll = adapter.scroll_ref()
+            body = getattr(scroll, '_viewport', None)
+            if adapter.label == 'step4' and body is not None:
+                self.draw_probe = DrawProbe()
+                self.draw_probe.prepare(body)
+                self.draw_probe_scroll = weakref.ref(scroll)
+                return
+        self.draw_probe = self.draw_probe_scroll = None
+
+    def draw_before(self):
+        if self.draw_probe is None or self.profiler.view_label != 'step4':
+            return
+        from .canvas_variants import window_rectangle, intersects
+
+        scroll = self.draw_probe_scroll()
+        if scroll is not None:
+            self.draw_probe.before(scroll, window_rectangle, intersects)
+
+    def draw_after(self):
+        return self.draw_probe.after() if self.draw_probe is not None else None
 
     def register_modal(self, popup):
         if self.stopped or popup in self.modals:
@@ -318,6 +360,8 @@ class RenderVariantRuntime:
             'gpu_finish_calls': self.gpu_finish_calls,
             'timing_perturbed': self.settings.flags['gpu_finish'],
             'standard_cull_offscreen': True,
+            'result_cull_override': self.result_cull_override,
+            'result_draw_observation': self.draw_probe is not None,
             'scroll_graphics': sorted(
                 (x.snapshot() for x in self.scrolls), key=lambda x: x['scroll']
             ),

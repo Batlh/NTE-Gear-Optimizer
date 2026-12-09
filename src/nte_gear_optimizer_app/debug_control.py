@@ -167,7 +167,7 @@ class DebugControl:
 
     def device(self):
         values = {
-            'app_version': '0.29.0 Phase 2A-9 (Teststand)',
+            'app_version': '0.29.0 Phase 2A-10 Schritt 1 (Diagnose)',
             'commit': self.metadata.get('commit', 'development-unbundled'),
             'version_code': None,
             'platform': platform,
@@ -338,6 +338,7 @@ class DebugControl:
         return field_record(key, value, editing=editing)
 
     def attach(self):
+        self.frame_profiler.enter_page('step' + str(self.app.vm.step + 1))
         self.trace.attach_tree(self.app.root_box)
         for key, widget in self.app.inputs.items():
             if widget in self.bound:
@@ -560,6 +561,11 @@ class DebugControl:
         actions += [
             ('GPU-Messung ausschalten', reset),
             (
+                'Schritt 4: Ausblenden '
+                + ('AUS' if self.variants.result_cull_override is False else 'AN'),
+                self.toggle_result_cull,
+            ),
+            (
                 '5 Sekunden Ruhe messen (danach nicht tippen)',
                 self.variants.start_idle_measurement,
             ),
@@ -569,6 +575,10 @@ class DebugControl:
         if settings.pending is not None:
             title += ' · Wechsel nach der Geste'
         self.popup(title, actions, scroll_actions=True)
+
+    def toggle_result_cull(self):
+        self.variants.set_result_cull(self.variants.result_cull_override is False)
+        self.variant_menu()
 
     def load_menu(self):
         if not self.app.load_mode.available:

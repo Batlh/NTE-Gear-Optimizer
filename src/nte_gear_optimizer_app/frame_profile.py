@@ -4,6 +4,7 @@ from collections import deque
 from functools import wraps
 import statistics, math, time
 from .frame_attribution import Attribution, CATEGORIES
+from .draw_probe import SCOPE as DRAW_SCOPE
 
 CURRENT = None
 PHASES = ('layout', 'canvas_build', 'keyboard_probe', 'viewport')
@@ -99,6 +100,15 @@ class FrameProfiler:
         self.enabled = True
         self.attribution = Attribution(self.recording, clock)
         self.attribution_rows = deque(maxlen=1200)
+        self.page_entry = None
+        self.page_epoch = 0
+        self.page_entered_at = self.clock()
+        self.entry_gestures = 0
+        self.gesture_entry = None
+        self.draw_observations = deque(maxlen=1200)
+        self.draw_spikes = deque(maxlen=64)
+        self.draw_spike_total = 0
+        self.draw_observation = None
         self.pages_seen = set()
         self.first_view = None
         self.runtime_hooks = None
@@ -140,13 +150,25 @@ class FrameProfiler:
         old = self.pending.get(name, (0, 0))
         self.pending[name] = (old[0] + ms, old[1] + 1)
 
+    def enter_page(self, label):
+        if label != self.page_entry:
+            self.page_entry = label
+            self.page_epoch += 1
+            self.page_entered_at = self.clock()
+            self.entry_gestures = 0
+
     def begin(self):
         self.attribution.clear_rollup()
         self.attribution.reset()
         self.attribution_rows.clear()
         self.view_label = None
+        self.gesture_entry = None
         self.first_view = None
         self.rows.clear()
+        self.draw_observations.clear()
+        self.draw_spikes.clear()
+        self.draw_spike_total = 0
+        self.draw_observation = None
         self.gpu_rows.clear()
         self.pending.clear()
         self.total = 0
@@ -174,6 +196,17 @@ class FrameProfiler:
     def note_view(self, label):
         if self.view_label is None:
             self.view_label = label
+            if label == self.page_entry:
+                self.entry_gestures += 1
+                self.gesture_entry = {
+                    'elapsed_since_entry_ms': round(
+                        (self.clock() - self.page_entered_at) * 1000, 4
+                    ),
+                    'page': label,
+                    'epoch': self.page_epoch,
+                    'gesture_since_entry': self.entry_gestures,
+                    'first_after_entry': self.entry_gestures == 1,
+                }
             self.first_view = label not in self.pages_seen
 
     def queue_inventory(self, root, page=None):
@@ -188,16 +221,25 @@ class FrameProfiler:
         ):
             self.cached_inventory = inventory(self.next_root)
             self.cached_inventory['page'] = self.next_page
+            if self.variants is not None:
+                self.variants.prepare_draw_probe()
             self.next_root = None
 
     def before_draw(self, *args):
         self.draw_start = self.clock() if self.recording() else None
         self.draw_end = None
+        self.draw_observation = None
+        if self.recording() and self.variants is not None:
+            # Observation before the measured draw, no GL side effects.
+            self.variants.draw_before()
+            self.draw_start = self.clock()
 
     def before_flip(self, *args):
         if self.draw_start is not None:
             self.draw_end = self.clock()
             self.draw_ms = (self.draw_end - self.draw_start) * 1000
+            if self.variants is not None:
+                self.draw_observation = self.variants.draw_after()
         if self.hook_status != 'ACTUAL_WINDOW_FLIP_CALL' and self.recording():
             self.record(None)
 
@@ -250,6 +292,25 @@ class FrameProfiler:
         attribution_row['interval_available'] = self.last is not None
         self.attribution_rows.append(attribution_row)
         self.rows.append([round(v, 4) if isinstance(v, float) else v for v in row])
+        observation = {
+            'frame': self.total + 1,
+            'elapsed_from_touch_ms': round(row[0], 4),
+            'elapsed_from_slop_ms': round((now - self.gesture_mark) * 1000, 4)
+            if self.gesture_mark is not None
+            else None,
+            'view': self.view_label,
+            'entry': self.gesture_entry,
+            'draw_dispatch_ms': round(self.draw_ms, 4),
+            'result_cull_override': getattr(
+                self.variants, 'result_cull_override', None
+            ),
+            'observation': self.draw_observation,
+        }
+        if self.draw_observation is not None:
+            self.draw_observations.append(observation)
+        if self.draw_ms > 15:
+            self.draw_spike_total += 1
+            self.draw_spikes.append(observation)
         self.total += 1
         self.last = now
         self.pending.clear()
@@ -327,6 +388,15 @@ class FrameProfiler:
         }
         result = {
             'enabled': self.enabled,
+            'page_entry': self.gesture_entry,
+            'draw_spikes': list(self.draw_spikes),
+            'draw_spikes_total': self.draw_spike_total,
+            'draw_spikes_truncated': self.draw_spike_total > len(self.draw_spikes),
+            'draw_observations': list(self.draw_observations),
+            'draw_observation_scope': DRAW_SCOPE,
+            'draw_card_catalog': [meta for _, meta in self.variants.draw_probe.cards]
+            if getattr(self.variants, 'draw_probe', None) is not None
+            else [],
             'gesture_start_first10': head,
             'hook_status': self.hook_status,
             'frames_observed': self.total,

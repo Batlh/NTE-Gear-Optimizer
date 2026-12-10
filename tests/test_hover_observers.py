@@ -153,6 +153,7 @@ def test_input_flush_defers_only_scroll_and_resumes_without_losing_pending_value
         input_flush_skips=0,
         journal=SimpleNamespace(flush_inputs=lambda: calls.append('flushed')),
         update_buffer_warning=lambda: warnings.append('updated'),
+        refresh_state_labels=lambda: warnings.append('labels'),
     )
     assert flush(debug) is None and calls == ['flushed']
     metrics.current = {'slop_crossed': None}
@@ -161,11 +162,11 @@ def test_input_flush_defers_only_scroll_and_resumes_without_losing_pending_value
     for _ in range(30):
         assert flush(debug) is None
     assert debug.input_flush_skips == 30 and len(calls) == 2
-    assert len(warnings) == 2
+    assert warnings == ['updated', 'labels'] * 2
     metrics.current = None
     assert flush(debug) is None and len(calls) == 3
     metrics.current = {'slop_crossed': 1.0}
     debug.defer_input_flush_on_scroll = False
     assert flush(debug) is None and len(calls) == 4
 
-    assert len(warnings) == 4
+    assert warnings == ['updated', 'labels'] * 4

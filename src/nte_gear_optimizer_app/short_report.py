@@ -6,6 +6,7 @@ import math
 import statistics
 
 from .debug_journal import JSON_MARKER, PRIVACY_NOTICE
+from .variant_summary import observation_enabled
 
 GUIDE_FIELDS = {
     'StatID',
@@ -128,6 +129,7 @@ def draw_and_phase_summary(gestures):
         mode = (
             variant.get('combination', 'UNKNOWN'),
             variant.get('result_cull_override'),
+            observation_enabled(variant),
         )
         phases = gesture.get('motion_phases', {}).get('phases', {})
         # Device reports store the phase rows directly, not under phases.
@@ -163,7 +165,7 @@ def draw_and_phase_summary(gestures):
             for row in current
         )
     rows = []
-    for (view, combination, cull, phase), group in sorted(
+    for (view, combination, cull, observation, phase), group in sorted(
         groups.items(), key=lambda item: str(item[0])
     ):
         values = sorted(group['values'])
@@ -172,6 +174,7 @@ def draw_and_phase_summary(gestures):
                 'view': view,
                 'combination': combination,
                 'result_cull_override': cull,
+                'draw_probe_enabled': observation,
                 'phase': phase,
                 'measured': len(values),
                 'unverified': group['unverified'],
@@ -230,6 +233,20 @@ def render_short_report(payload):
         for row in value['performance_summary']['slowest_10']
     )
     heading += [
+        'Karten-/Texturbeobachtung: '
+        + (
+            'AN'
+            if observation_enabled(value['state'].get('render_variants') or {}) is True
+            else 'AUS'
+            if observation_enabled(value['state'].get('render_variants') or {}) is False
+            else 'nicht erfasst'
+        ),
+        'Ergebniskarten vorwärmen (CPU-Wandzeit außerhalb von Gesten):',
+        json.dumps(
+            value['state'].get('result_texture_warmup', {}),
+            ensure_ascii=False,
+            separators=(',', ':'),
+        ),
         'Phasen je Bereich (Median/p90) und Draw-Spitzen über 15 ms:',
         json.dumps(
             (scroll or {}).get('phase_draw_summary', {}),

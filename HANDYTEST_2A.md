@@ -371,20 +371,49 @@ Gesamtskalierung 1,52 eingeben; weiter bis Ergebnis. Direkt nach jedem Wechsel
 von Schritt3 zu Schritt4 fünf Wischgesten ausführen, hin und zurück. Im Debug-Menü
 unter Grafik-Diagnose lässt sich nur für Schritt4 das Ausblenden umschalten.
 Vergleichsfolge: AN, AUS, AUS, AN; vor jedem Block Schritt3→4 wechseln.
-GPU-Messung dabei AUS lassen. Im Kurzbericht stehen nun Phasen je Bereich
+GPU-Messung dabei AUS lassen. Für diesen Karten-/Texturvergleich die Beobachtung
+einschalten; normale Bildraten vorher mit Beobachtung AUS messen. Im Kurzbericht
+stehen Phasen je Bereich
 (Median/p90), Draw-Spitzen über15ms und deren Zeit seit Touch/Slop,
 Seiteneintritt und beobachtete Karten-/Textur-ID-Wechsel. Eine neue Textur-ID
-belegt keine Upload-Dauer. Die Geräte-Ursache ist erst nach diesem Vergleich
-bewertet. Im ersten Diagnose-Commit waren Schritte2–4 noch offen; die folgenden Bedienprüfungen gelten für den fortgeschriebenen Teststand.
+belegt keine Upload-Dauer. Die Geräte-Ursache wurde mit dem 2A-10-Gerätebericht eingegrenzt; für die
+Vorwärmung gilt die zusätzliche Erstfahrtprüfung aus Revision 2 unten. Im ersten Diagnose-Commit waren Schritte2–4 noch offen; die folgenden Bedienprüfungen gelten für den fortgeschriebenen Teststand.
 
 
 ### Phase 2A-10 – zusätzliche Bedienprüfungen
 
 Im Android-Testbuild startet „Bildschirm anlassen“ im Debug-Menü AUS.
-AN/AUS prüfen; beim Wechsel in den Hintergrund wird ausgeschaltet, beim
-Wiederöffnen bleibt AUS. Es wird keine Systemeinstellung verändert.
+AN/AUS prüfen: Im Hintergrund ist die Wirkung AUS. Der Sitzungswunsch bleibt
+erhalten und wird beim Wiederöffnen wieder wirksam (Revision 2). Bei einem neuen
+App-Start gilt AUS. Es wird keine Systemeinstellung verändert.
 Android-Zurück schließt zuerst die Tastatur, dann einen Dialog wie Abbrechen;
 ohne Dialog geht es von Schritt4→3→2→1 zurück. Eingaben bleiben erhalten.
 Nur in Schritt1 ohne offenen Dialog gilt das Android-Standardverhalten.
 Die Referenzziele in ADB_TARGETS_2A10.tsv stammen aus dem isolierten AVD
 (1080×2316,420dpi); am Samsung zuerst mit F02–F08 abgleichen.
+
+
+## Phase 2A-10 Revision 2 – Vorwärmen, Resume und Diagnosekosten
+
+Teststand, keine Release-Freigabe. Bildschirm anlassen startet weiter AUS.
+AN bleibt als Wunsch während einer Pause erhalten; die Wirkung ist im Hintergrund
+AUS und wird bei der Rückkehr wieder AN. Die Anzeige nennt einen ausstehenden
+Wechsel oder einen ungeprüften Zustand, statt vorzeitig AN zu behaupten.
+Prüfen: an → Hintergrund → Vordergrund → wieder an; danach aus. Native Nachweise
+nutzen tatsächlich das Window-Flag0x80; der Test darf nur beobachten und nicht die
+Aktion wiederholen, bis ein gewünschtes Ergebnis erscheint.
+
+Karten-/Texturbeobachtung startet AUS. Normale Bildratenmessung damit durchführen.
+Für die Gegenprobe die App frisch starten, dann die Beobachtung einschalten,
+bevor Schritt 4 erstmals betreten wird. Anschließend vollständig nach unten und
+zurück scrollen. Vorwärmkosten
+beim Eintritt sowie etwaige Draw-Spitzen stehen im Kurzbericht. Mit BeobachtungAN
+werden Karten und GL-Namen erfasst; diese Diagnose kostet selbst Bildzeit. AN/AUS
+werden im Bericht nicht zusammengemittelt. Bei ausgeschalteter Beobachtung dürfen
+deren Aufrufzähler nicht wachsen; Phasen-/Draw-Zeiten bleiben erfasst.
+
+Geräteziel nach Review: keine Draw-Spitze über15ms und keine erste GL-Namensvergabe
+während der Gesten nach dem ersten Betreten. Windows/AVD liefern nur relative
+Gegenproben, keinen Samsung-PASS. Das Ausrollen und die Kernberechnung dürfen nicht
+verschlechtert werden. Der neue Samsung-Daumen-/ADB-Test wird erst nach Review
+durch den Nutzer bzw. Review ausgeführt, nicht lokal durch den Builder.

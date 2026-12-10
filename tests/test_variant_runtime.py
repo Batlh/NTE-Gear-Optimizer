@@ -218,3 +218,40 @@ def test_real_button_request_waits_for_contact_end_and_is_not_silently_discarded
     r.idle()
     assert r.result_cull_override is None
     r.stop()
+
+
+def test_card_texture_observation_defaults_off_and_never_touches_tree_or_probe():
+    r, clock, swap, now, events = runtime()
+    assert not r.draw_probe_enabled
+
+    class Forbidden:
+        def before(self, *args):
+            raise AssertionError('Observer called while disabled')
+
+        def after(self):
+            raise AssertionError('Observer called while disabled')
+
+    r.draw_probe = Forbidden()
+    r.draw_before()
+    assert r.draw_after() is None
+    r.prepare_draw_probe()
+    assert r.draw_probe is None
+    r.stop()
+
+
+def test_observation_switch_is_test_only_and_waits_for_contact_end():
+    normal, clock, swap, now, events = runtime(False)
+    assert normal.request_draw_probe(True) == 'DISABLED_NON_TEST_BUILD'
+    normal.stop()
+    r, clock, swap, now, events = runtime()
+    r.app.active_touches.add(1)
+    assert r.request_draw_probe(True) == 'DEFERRED_GESTURE_ACTIVE'
+    r.idle()
+    assert not r.draw_probe_enabled
+    r.app.active_touches.clear()
+    r.idle()
+    assert r.draw_probe_enabled and r.draw_probe_pending is None
+    assert r.snapshot()['timing_perturbed']
+    r.request_draw_probe(False)
+    assert not r.draw_probe_enabled and r.draw_probe is None
+    r.stop()

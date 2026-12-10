@@ -50,6 +50,11 @@ class RenderVariantRuntime:
         self.result_cull_override = None
         self.result_cull_pending = None
         self.result_cull_change_pending = False
+        self.draw_probe_enabled = False
+        self.draw_probe_preparations = 0
+        self.draw_probe_before_calls = 0
+        self.draw_probe_after_calls = 0
+        self.draw_probe_pending = None
         self.draw_probe = None
         self.draw_probe_scroll = None
         self.gpu_failure = False
@@ -156,7 +161,31 @@ class RenderVariantRuntime:
         self.emit('result_draw_diagnostic', cull_override=value)
         return True
 
+    def request_draw_probe(self, enabled):
+        if type(enabled) is not bool:
+            raise ValueError('Draw observation requires bool')
+        if not self.available or self.stopped:
+            return 'DISABLED_NON_TEST_BUILD'
+        self.draw_probe_pending = enabled
+        if self.busy():
+            return 'DEFERRED_GESTURE_ACTIVE'
+        return self.apply_draw_probe()
+
+    def apply_draw_probe(self):
+        if self.draw_probe_pending is None or self.busy():
+            return 'NO_CHANGE'
+        self.draw_probe_enabled = self.draw_probe_pending
+        self.draw_probe_pending = None
+        self.draw_probe = self.draw_probe_scroll = None
+        if self.draw_probe_enabled:
+            self.queue_current_inventory()
+        self.emit('draw_observation_diagnostic', enabled=self.draw_probe_enabled)
+        return 'APPLIED'
+
     def prepare_draw_probe(self):
+        if not self.draw_probe_enabled:
+            self.draw_probe = self.draw_probe_scroll = None
+            return
         if not self.available or self.busy():
             return
         from .draw_probe import DrawProbe
@@ -167,21 +196,30 @@ class RenderVariantRuntime:
             if adapter.label == 'step4' and body is not None:
                 self.draw_probe = DrawProbe()
                 self.draw_probe.prepare(body)
+                self.draw_probe_preparations += 1
                 self.draw_probe_scroll = weakref.ref(scroll)
                 return
         self.draw_probe = self.draw_probe_scroll = None
 
     def draw_before(self):
-        if self.draw_probe is None or self.profiler.view_label != 'step4':
+        if (
+            not self.draw_probe_enabled
+            or self.draw_probe is None
+            or self.profiler.view_label != 'step4'
+        ):
             return
         from .canvas_variants import window_rectangle, intersects
 
         scroll = self.draw_probe_scroll()
         if scroll is not None:
+            self.draw_probe_before_calls += 1
             self.draw_probe.before(scroll, window_rectangle, intersects)
 
     def draw_after(self):
-        return self.draw_probe.after() if self.draw_probe is not None else None
+        if self.draw_probe_enabled and self.draw_probe is not None:
+            self.draw_probe_after_calls += 1
+            return self.draw_probe.after()
+        return None
 
     def register_modal(self, popup):
         if self.stopped or popup in self.modals:
@@ -249,6 +287,7 @@ class RenderVariantRuntime:
             self.prepare_vsync('deferred_resume')
         if self.available and not self.stopped:
             self.settings.idle()
+            self.apply_draw_probe()
             if self.result_cull_change_pending and not self.busy():
                 self.set_result_cull(self.result_cull_pending)
 
@@ -377,12 +416,24 @@ class RenderVariantRuntime:
             'baseline_native_swap': self.baseline_native_swap,
             'gpu_status': self.gpu_status,
             'gpu_finish_calls': self.gpu_finish_calls,
-            'timing_perturbed': self.settings.flags['gpu_finish'],
+            'timing_perturbed': self.settings.flags['gpu_finish']
+            or self.draw_probe_enabled,
             'standard_cull_offscreen': True,
             'result_cull_override': self.result_cull_override,
             'result_cull_pending': self.result_cull_pending,
             'result_cull_change_pending': self.result_cull_change_pending,
-            'result_draw_observation': self.draw_probe is not None,
+            'draw_probe_enabled': self.draw_probe_enabled,
+            'draw_probe_calls': {
+                'prepare': self.draw_probe_preparations,
+                'before': self.draw_probe_before_calls,
+                'after': self.draw_probe_after_calls,
+            },
+            'draw_probe_pending': self.draw_probe_pending,
+            'result_draw_observation': self.draw_probe_enabled
+            and self.draw_probe is not None,
+            'result_texture_warmup': self.app.result_warmup.snapshot()
+            if getattr(self.app, 'result_warmup', None) is not None
+            else None,
             'scroll_graphics': sorted(
                 (x.snapshot() for x in self.scrolls), key=lambda x: x['scroll']
             ),

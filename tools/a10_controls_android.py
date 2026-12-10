@@ -95,25 +95,55 @@ def key_back(expected_step, name):
 
 
 def screen_flag(name, expected):
-    raw = ui.adb('shell', 'dumpsys', 'window', 'windows')
-    (ui.out / (name + '_windows.txt')).write_text(raw, encoding='utf-8', newline='\n')
-    sections = re.split(r'(?=\n\s*Window #)', raw)
-    app_windows = [
-        s for s in sections if len(s.split('\n', 2)) > 1 if PKG in s.split('\n', 2)[1]
-    ]
-    app_windows = [s for s in app_windows if 'mAttrs=' in s or 'mAttrs =' in s]
-    assert app_windows, 'No actual app Window mAttrs evidence'
-    flags = []
-    for block in app_windows:
-        match = re.search(r'\bfl=([^\n}]*)', block)
-        assert match, 'Unknown Window dump flag format'
-        value = match.group(1).strip()
-        if re.fullmatch(r'(?:0x)?[0-9a-fA-F]+', value):
-            flags.append(bool(int(value, 16) & 128))
-        else:
-            flags.append('KEEP_SCREEN_ON' in value)
-    assert any(flags) is expected, (name, flags)
-    checks.append({'name': name, 'status': 'PASS', 'native_keep_screen_on': expected})
+    # One action, bounded read-only observation of its asynchronous native
+    # effect. Never repeat the click/Home or change the expected flag.
+    started = time.monotonic()
+    history = []
+    while True:
+        raw = ui.adb('shell', 'dumpsys', 'window', 'windows')
+        sections = re.split(r'(?=\n\s*Window #)', raw)
+        app_windows = [
+            s
+            for s in sections
+            if len(s.split('\n', 2)) > 1
+            if PKG in s.split('\n', 2)[1]
+        ]
+        app_windows = [s for s in app_windows if 'mAttrs=' in s or 'mAttrs =' in s]
+        assert app_windows, 'No actual app Window mAttrs evidence'
+        flags = []
+        for block in app_windows:
+            match = re.search(r'\bfl=([^\n}]*)', block)
+            assert match, 'Unknown Window dump flag format'
+            value = match.group(1).strip()
+            flags.append(
+                bool(int(value, 16) & 128)
+                if re.fullmatch(r'(?:0x)?[0-9a-fA-F]+', value)
+                else 'KEEP_SCREEN_ON' in value
+            )
+        history.append(
+            {
+                'elapsed_ms': round((time.monotonic() - started) * 1000, 3),
+                'flags': flags,
+            }
+        )
+        if any(flags) is expected or time.monotonic() - started >= 10:
+            (ui.out / (name + '_windows.txt')).write_text(
+                raw, encoding='utf-8', newline='\n'
+            )
+            (ui.out / (name + '_flag_poll_history.json')).write_text(
+                json.dumps(history, indent=2), encoding='utf-8', newline='\n'
+            )
+            assert any(flags) is expected, (name, flags, history)
+            checks.append(
+                {
+                    'name': name,
+                    'status': 'PASS',
+                    'native_keep_screen_on': expected,
+                    'read_only_wait_ms': history[-1]['elapsed_ms'],
+                }
+            )
+            return
+        time.sleep(0.1)
 
 
 try:
@@ -277,8 +307,13 @@ try:
     ui.adb('shell', 'am', 'start', '--activity-single-top', '-n', ACTIVITY)
     s = idle()
     assert ui.adb('shell', 'pidof', PKG).strip() == pid
-    assert not s['screen_awake']['requested']
-    screen_flag('resume_stays_off', False)
+    assert s['screen_awake']['requested'] and s['screen_awake']['applied']
+    screen_flag('resume_restores_on', True)
+    assert s['screen_awake']['label'] == 'AN'
+    menu()
+    action('Bildschirm anlassen')
+    screen_flag('explicit_off_after_resume', False)
+    action('Schließen')
     context = 'DEBUG_DIALOG_BACK'
     menu()
     s = key_back(0, 'BACK_DEBUG_CANCEL')

@@ -112,7 +112,7 @@ class DebugControl:
 
         self.screen_awake = android_screen_awake(
             platform == 'android' and self.metadata.get('test_build') is True,
-            self.journal.emit,
+            self.screen_awake_event,
         )
         self.export_pool = ThreadPoolExecutor(
             max_workers=1, thread_name_prefix='NTE-report-export'
@@ -170,6 +170,33 @@ class DebugControl:
         self.update_buffer_warning()
         if getattr(self, 'variants', None) is not None:
             self.variants.idle()
+        self.refresh_state_labels()
+
+    def screen_awake_event(self, event, **fields):
+        self.journal.emit(event, **fields)
+        if not getattr(self, 'stopped', False):
+            Clock.schedule_once(self.refresh_state_labels, 0)
+
+    def refresh_state_labels(self, dt=0):
+        if getattr(self, 'stopped', False) or self.app.active_touches:
+            return
+        active = getattr(self.app, 'active_debug', None)
+        if active is None:
+            return
+        buttons = active[1]
+        for old, button in list(buttons.items()):
+            if old.startswith('Bildschirm anlassen · '):
+                new = 'Bildschirm anlassen · ' + self.screen_awake.label()
+                if new != old:
+                    button.text = new
+                    buttons.pop(old)
+                    buttons[new] = button
+            elif old.startswith('Karten-/Texturbeobachtung · '):
+                new = 'Karten-/Texturbeobachtung · ' + self.draw_probe_label()
+                if new != old:
+                    button.text = new
+                    buttons.pop(old)
+                    buttons[new] = button
 
     def device(self):
         values = {
@@ -376,6 +403,7 @@ class DebugControl:
         return {
             'timing_in_progress': self.performance.in_progress(),
             'screen_awake': self.screen_awake.snapshot(),
+            'result_texture_warmup': self.app.result_warmup.snapshot(),
             'scroll_summary': self.scroll_observer.summary(),
             'report_buffer_warning': self.scroll_observer.metrics.variant_summaries.warning(),
             'gesture_start_profiles': self.frame_profiler.start_profile_snapshot(),
@@ -535,8 +563,7 @@ class DebugControl:
         if self.screen_awake.available:
             actions.append(
                 (
-                    'Bildschirm anlassen · '
-                    + ('AN' if self.screen_awake.requested else 'AUS'),
+                    'Bildschirm anlassen · ' + self.screen_awake.label(),
                     self.toggle_screen_awake,
                 )
             )
@@ -585,6 +612,10 @@ class DebugControl:
         actions += [
             ('GPU-Messung ausschalten', reset),
             (
+                'Karten-/Texturbeobachtung · ' + self.draw_probe_label(),
+                self.toggle_draw_probe,
+            ),
+            (
                 'Schritt 4: Ausblenden ' + ('AUS' if result_cull is False else 'AN'),
                 self.toggle_result_cull,
             ),
@@ -598,6 +629,19 @@ class DebugControl:
         if settings.pending is not None:
             title += ' · Wechsel nach der Geste'
         self.popup(title, actions, scroll_actions=True)
+
+    def draw_probe_label(self):
+        pending = self.variants.draw_probe_pending
+        if pending is not None:
+            return 'AN nach Geste' if pending else 'AUS nach Geste'
+        return 'AN' if self.variants.draw_probe_enabled else 'AUS'
+
+    def toggle_draw_probe(self):
+        current = self.variants.draw_probe_pending
+        if current is None:
+            current = self.variants.draw_probe_enabled
+        self.variants.request_draw_probe(not current)
+        self.variant_menu()
 
     def toggle_result_cull(self):
         current = (

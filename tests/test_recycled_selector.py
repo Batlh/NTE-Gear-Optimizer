@@ -156,10 +156,22 @@ def test_current_app_constructor_and_selection_use_approved_unfiltered_catalog()
         name='ComparisonApp',
         bases=[ast.Name(id='Base', ctx=ast.Load())],
         keywords=[],
-        body=[ctor],
+        body=[ctor]
+        + [
+            n
+            for n in app.body
+            if isinstance(n, ast.FunctionDef)
+            and n.name in {'warmup_busy', 'warmup_event'}
+        ],
         decorator_list=[],
     )
+
+    class NoSchedulingClock:
+        def schedule_once(self, *args, **kwargs):
+            raise AssertionError('Constructor must not schedule texture or UI work')
+
     namespace = {
+        'Clock': NoSchedulingClock(),
         '__name__': 'nte_gear_optimizer_app.constructor_test',
         '__package__': 'nte_gear_optimizer_app',
         'Base': FakeButton,

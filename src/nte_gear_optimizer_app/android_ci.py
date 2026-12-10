@@ -347,6 +347,7 @@ def install_probe(app):
             },
             'debug_button': rect(app.debug_button),
             'screen_awake': app.debug.screen_awake.snapshot(),
+            'result_texture_warmup': app.result_warmup.snapshot(),
             'character_id': app.vm.character_id,
             'ark_id': app.vm.ark_id,
             'profile_id': app.vm.profile_id,

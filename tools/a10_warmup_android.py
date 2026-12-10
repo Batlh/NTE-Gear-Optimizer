@@ -1,0 +1,218 @@
+"""Real first complete result-page scroll, observation OFF and ON, on CI AVD."""
+
+import json
+import os
+from pathlib import Path
+import subprocess
+import time
+import traceback
+
+assert os.environ.get('GITHUB_ACTIONS') == 'true'
+source = Path(__file__).with_name('a7_variants_android.py')
+prefix = source.read_text(encoding='utf-8').split('\ntry:\n    from a7_prepare_locale')[
+    0
+]
+prefix = prefix.replace('build/a7_variants_android', 'build/a10_warmup_android')
+namespace = {'__file__': str(source), '__name__': '_a10_warmup_helpers'}
+exec(compile(prefix, str(source), 'exec'), namespace)
+ui, PKG, ACTIVITY, page, menu, idle, action, shot = (
+    namespace[k]
+    for k in ['ui', 'PKG', 'ACTIVITY', 'page', 'menu', 'idle', 'action', 'shot']
+)
+records, phases = [], []
+failure = None
+
+
+def wait_warmup():
+    deadline = time.monotonic() + 20
+    while time.monotonic() < deadline:
+        state = idle()
+        last = state['result_texture_warmup']['last']
+        if last['status'] == 'PREPARED':
+            assert last['outside_gesture'] and last['textures'] > 0
+            return state
+        assert not last['status'].startswith('UNVERIFIED'), last
+    raise AssertionError('No completed native result texture preparation')
+
+
+def traverse(state, observation, reverse):
+    target = 1.0 if reverse else 0.0
+    original = state['comparison_inputs'], state['result']
+    count = 0
+    while abs(state['scroll_y'] - target) > 0.00001:
+        assert count < 30, 'First complete scroll did not reach actual edge'
+        before = state['scroll_y']
+        prior = {g['touch_id'] for g in state['performance_probe']['gestures']}
+        ui.swipe(state['page_scroll'], state, reverse=reverse)
+        state = idle()
+        assert state['scroll_y'] > before if reverse else state['scroll_y'] < before
+        rows = [
+            g
+            for g in state['performance_probe']['gestures']
+            if g['touch_id'] not in prior
+            and g['scroll'] == 'step4'
+            and g['status'] == 'MEASURED_GL_FLIP_PROXY'
+        ]
+        assert len(rows) == 1, rows
+        gesture = rows[0]
+        profile = gesture['frame_profile']
+        assert profile['render_variants']['draw_probe_enabled'] is observation
+        assert (state['comparison_inputs'], state['result']) == original
+        assert all(
+            g['original_stencil_preserved']
+            for g in profile['render_variants']['scroll_graphics']
+        )
+        if observation:
+            assert profile['draw_observations'], (
+                'Diagnostic enabled but no real frame observations'
+            )
+            first = [
+                change
+                for frame in profile['draw_observations']
+                for change in frame['observation']['gl_name_changes_during_draw']
+                if change['before'] <= 0 < change['after']
+            ]
+            assert not first, ('First GL allocation remained in gesture', first)
+        else:
+            assert not profile['draw_observations']
+            assert all(
+                value == 0
+                for value in profile['render_variants']['draw_probe_calls'].values()
+            )
+        records.append(
+            {
+                'observation': observation,
+                'reverse': reverse,
+                'before': before,
+                'after': state['scroll_y'],
+                'gesture': gesture,
+            }
+        )
+        count += 1
+    assert count > 0, 'Fixture did not exercise a scrollable result page'
+    return state
+
+
+try:
+    from a7_prepare_locale import prepare_locale
+
+    locale_setup = prepare_locale()
+    for observation in (False, True):
+        # A fresh Python/GL process in each condition; no warm retained page
+        # from OFF is reused to make the diagnostic condition pass.
+        ui.adb('shell', 'am', 'force-stop', PKG)
+        ui.adb('logcat', '-c')
+        ui.adb(
+            'shell',
+            'am',
+            'start',
+            '-n',
+            ACTIVITY,
+            '--ez',
+            'nte_ci_test',
+            'true',
+            '--ez',
+            'nte_a3_cause',
+            'true',
+            '--ez',
+            'nte_ci_frame_profiling',
+            'true',
+        )
+        deadline = time.monotonic() + 90
+        while time.monotonic() < deadline:
+            time.sleep(1)
+            try:
+                state = ui.state()
+                break
+            except AssertionError:
+                continue
+        else:
+            raise AssertionError('Fresh app did not start')
+        assert not state['render_variants']['draw_probe_enabled']
+        ui.choose('Charakter', 'ADLER')
+        ui.choose('Leistungstyp', 'DAMAGE')
+        ui.choose('Skalierung', 'ANG')
+        page(1)
+        rect, state = ui.reach(
+            lambda s: s['inputs']['current:ScaleDirect']['rect'],
+            lambda s: s['page_scroll'],
+        )
+        ui.tap(rect, state)
+        namespace['wait_editor']('current:ScaleDirect')
+        ui.adb('shell', 'input', 'text', '1.52')
+        deadline = time.monotonic() + 10
+        while time.monotonic() < deadline:
+            state = idle()
+            if state['inputs']['current:ScaleDirect']['text'] in ('1.52', '1,52'):
+                break
+        else:
+            raise AssertionError('Fixture input1.52 not actually delivered')
+        ui.adb('shell', 'input', 'keyevent', '4')
+        page(2)
+        if observation:
+            menu()
+            action('Karten-/Texturbeobachtung')
+            action('Zurück')
+            action('Schließen')
+        page(3)
+        state = wait_warmup()
+        phases.append(
+            {
+                'observation': observation,
+                'warmup': state['result_texture_warmup'],
+                'initial': state['render_variants'],
+            }
+        )
+        shot('first_entry_' + str(observation))
+        state = traverse(state, observation, False)
+        state = traverse(state, observation, True)
+        shot('complete_return_' + str(observation))
+    from nte_gear_optimizer_app.short_report import render_short_report
+
+    payload = {
+        'device': {},
+        'performance_summary': {'slowest_10': []},
+        'events': [],
+        'state': {
+            'render_variants': state['render_variants'],
+            'result_texture_warmup': state['result_texture_warmup'],
+            'scroll_summary': {'gestures': [r['gesture'] for r in records]},
+        },
+    }
+    (ui.out / 'short_report.txt').write_text(
+        render_short_report(payload), encoding='utf-8', newline='\n'
+    )
+except Exception:
+    failure = traceback.format_exc()
+finally:
+    try:
+        (ui.out / 'last_state.json').write_text(
+            json.dumps(ui.state(), ensure_ascii=False, indent=2),
+            encoding='utf-8',
+            newline='\n',
+        )
+        ui.collect_private_debug()
+    except Exception:
+        pass
+    log = subprocess.run(
+        ['adb', 'logcat', '-d'],
+        capture_output=True,
+        text=True,
+        encoding='utf-8',
+        errors='replace',
+    )
+    (ui.out / 'unfiltered_logcat.txt').write_text(
+        log.stdout + log.stderr, encoding='utf-8', newline='\n'
+    )
+    result = {
+        'status': 'FAIL' if failure else 'PASS',
+        'failure': failure,
+        'phases': phases,
+        'records': records,
+        'source_commit': os.environ['GITHUB_SHA'],
+        'scope': 'Isolated AVD real input, fresh GL process for OFF/ON, complete first downward/upward scroll; no first observed GL names during gestures. CPU timings relative only, not a physical Samsung pass.',
+    }
+    (ui.out / 'result.json').write_text(
+        json.dumps(result, ensure_ascii=False, indent=2), encoding='utf-8', newline='\n'
+    )
+assert not failure, failure

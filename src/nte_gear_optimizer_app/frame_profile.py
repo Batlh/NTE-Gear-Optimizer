@@ -109,6 +109,7 @@ class FrameProfiler:
         self.draw_spikes = deque(maxlen=64)
         self.draw_spike_total = 0
         self.draw_observation = None
+        self.draw_observer_active = False
         self.pages_seen = set()
         self.first_view = None
         self.runtime_hooks = None
@@ -229,7 +230,12 @@ class FrameProfiler:
         self.draw_start = self.clock() if self.recording() else None
         self.draw_end = None
         self.draw_observation = None
-        if self.recording() and self.variants is not None:
+        self.draw_observer_active = bool(
+            self.variants is not None
+            and getattr(self.variants, 'draw_probe_enabled', False)
+            and getattr(self.variants, 'draw_probe', None) is not None
+        )
+        if self.draw_start is not None and self.draw_observer_active:
             # Observation before the measured draw, no GL side effects.
             observer_start = self.clock()
             self.variants.draw_before()
@@ -240,7 +246,7 @@ class FrameProfiler:
         if self.draw_start is not None:
             self.draw_end = self.clock()
             self.draw_ms = (self.draw_end - self.draw_start) * 1000
-            if self.variants is not None:
+            if self.variants is not None and self.draw_observer_active:
                 self.draw_observation = self.variants.draw_after()
                 self.attribution.span('measurement', self.draw_end, self.clock())
         if self.hook_status != 'ACTUAL_WINDOW_FLIP_CALL' and self.recording():
@@ -396,7 +402,10 @@ class FrameProfiler:
             'draw_spikes_total': self.draw_spike_total,
             'draw_spikes_truncated': self.draw_spike_total > len(self.draw_spikes),
             'draw_observations': list(self.draw_observations),
-            'draw_observation_scope': DRAW_SCOPE,
+            'draw_observation_scope': DRAW_SCOPE
+            if self.draw_observer_active
+            else 'OFF_NO_CARD_OR_TEXTURE_OBSERVATION',
+            'draw_observation_active': self.draw_observer_active,
             'draw_card_catalog': [meta for _, meta in self.variants.draw_probe.cards]
             if getattr(self.variants, 'draw_probe', None) is not None
             else [],

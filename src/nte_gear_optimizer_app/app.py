@@ -100,6 +100,27 @@ class ComparisonApp(App):
         self.active_page = None
         self.building_page = None
         self.factory_counts = {}
+        from .result_warmup import ResultTextureWarmup
+
+        self.result_warmup = ResultTextureWarmup(
+            Clock,
+            self.warmup_busy,
+            lambda body: self.vm.step == 3 and self.body is body,
+            self.warmup_event,
+        )
+
+    def warmup_busy(self):
+        return bool(
+            self.active_touches
+            or (
+                self.debug is not None
+                and self.debug.scroll_observer.metrics.current is not None
+            )
+        )
+
+    def warmup_event(self, event, **fields):
+        if self.debug is not None:
+            self.debug.journal.emit(event, **fields)
 
     def factory_key(self, kind, explicit=None):
         if self.building_page is None:
@@ -839,6 +860,10 @@ class ComparisonApp(App):
             self.debug.journal.emit(
                 'screen', step=self.vm.step, retained_page=not refresh
             )
+        if self.vm.step == 3:
+            self.result_warmup.request(self.body)
+        else:
+            self.result_warmup.cancel('NOT_RESULT_PAGE')
 
     def populate_page(self):
         if self.vm.step == 0:
@@ -1445,6 +1470,7 @@ class ComparisonApp(App):
             self.load_fields_screen()
 
     def on_pause(self):
+        self.result_warmup.cancel('BACKGROUND')
         self.dismiss_keyboard()
         self.active_touches.clear()
         if self.debug:
@@ -1459,10 +1485,14 @@ class ComparisonApp(App):
         if self.debug:
             self.debug.journal.emit('app_resume')
             self.debug.screen_awake.resume()
+            self.debug.refresh_state_labels()
             if getattr(self.debug, 'variants', None) is not None:
                 self.debug.variants.resume()
+        if self.vm.step == 3:
+            self.result_warmup.request(self.body, 'resume')
 
     def on_stop(self):
+        self.result_warmup.cancel('STOPPED')
         if self.keyboard_viewport:
             self.keyboard_viewport.stop()
         self.dismiss_keyboard()

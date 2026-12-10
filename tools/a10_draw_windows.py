@@ -29,6 +29,7 @@ class DrawProbe(Base):
         self.records = []
         self.actions = self.scenario()
         self.debug.frame_profiler.enabled = True
+        assert self.debug.variants.request_draw_probe(True) == 'APPLIED'
         Clock.schedule_once(self.advance, 1)
 
     def scenario(self):
@@ -46,6 +47,9 @@ class DrawProbe(Base):
             self.vm.step = 3
             self.render()
             yield 0.4
+            assert self.result_warmup.snapshot()['last']['status'] == 'PREPARED', (
+                self.result_warmup.snapshot()
+            )
             original = self.debug.state()['result']
             for index in range(5):
                 before = {

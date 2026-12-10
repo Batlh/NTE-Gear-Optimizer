@@ -61,6 +61,11 @@ try:
     ui.field('current:ScaleDirect', '1.52', 'current_scale')
     ui.adb('shell', 'input', 'keyevent', '4')
     page(2)
+    menu()
+    action('Karten-/Texturbeobachtung')
+    action('Zurück')
+    s = action('Schließen')
+    assert s['render_variants']['draw_probe_enabled']
     for block, cull in enumerate((True, False, False, True)):
         menu()
         s = idle()
@@ -71,6 +76,9 @@ try:
         action('Schließen')
         page(2)
         s = page(3)
+        assert s['result_texture_warmup']['last']['status'] == 'PREPARED', s[
+            'result_texture_warmup'
+        ]
         original_inputs, original_result = s['comparison_inputs'], s['result']
         shot('block_' + str(block) + '_before')
         for index in range(5):
@@ -123,7 +131,11 @@ try:
         'device': {},
         'performance_summary': {'slowest_10': []},
         'events': [],
-        'state': {'scroll_summary': {'gestures': [r['gesture'] for r in records]}},
+        'state': {
+            'render_variants': s['render_variants'],
+            'result_texture_warmup': s['result_texture_warmup'],
+            'scroll_summary': {'gestures': [r['gesture'] for r in records]},
+        },
     }
     (ui.out / 'short_report.txt').write_text(
         render_short_report(payload), encoding='utf-8', newline='\n'

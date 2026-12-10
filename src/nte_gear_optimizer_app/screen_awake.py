@@ -1,4 +1,4 @@
-"""Foreground-only, session-only window flag. Never a system setting."""
+"""Session preference with a foreground-only Android window effect."""
 
 
 class ScreenAwake:
@@ -11,12 +11,11 @@ class ScreenAwake:
         self.generation = 0
         self.status = 'OFF' if available else 'UNAVAILABLE_DESKTOP_OR_NORMAL_BUILD'
         if available:
-            self.request(False)
+            self._schedule()
 
-    def request(self, enabled):
+    def _schedule(self):
         if not self.available:
             return False
-        self.requested = bool(enabled) and self.foreground
         self.generation += 1
         generation = self.generation
         self.status = 'PENDING_UI_THREAD'
@@ -29,7 +28,13 @@ class ScreenAwake:
                 self.set_flag(wanted)
                 self.applied = wanted
                 self.status = 'ON' if wanted else 'OFF'
-                self.emit('screen_awake_applied', enabled=wanted, generation=generation)
+                self.emit(
+                    'screen_awake_applied',
+                    enabled=wanted,
+                    requested=self.requested,
+                    foreground=self.foreground,
+                    generation=generation,
+                )
             except Exception as error:
                 self.applied = None
                 self.status = 'UNVERIFIED_WINDOW_FLAG'
@@ -38,21 +43,44 @@ class ScreenAwake:
         self.enqueue(apply)
         return True
 
+    def request(self, enabled):
+        if not self.available:
+            return False
+        self.requested = bool(enabled)
+        return self._schedule()
+
     def pause(self):
         self.foreground = False
-        self.request(False)
+        self._schedule()
 
     def resume(self):
         self.foreground = True
-        self.request(False)
+        self._schedule()
+
+    def label(self):
+        if not self.available:
+            return 'nicht verfügbar'
+        if self.status == 'PENDING_UI_THREAD':
+            return (
+                'wird eingeschaltet …'
+                if self.requested and self.foreground
+                else 'wird ausgeschaltet …'
+            )
+        if self.applied is None:
+            return 'Wirkung ungeprüft'
+        if self.applied:
+            return 'AN'
+        return 'AUS im Hintergrund' if self.requested and not self.foreground else 'AUS'
 
     def snapshot(self):
         return {
             'available': self.available,
             'requested': self.requested,
+            'foreground': self.foreground,
             'applied': self.applied,
             'status': self.status,
-            'scope': 'Session-only foreground window flag; restart and pause turn it off.',
+            'label': self.label(),
+            'scope': 'Session-only preference. Native flag off in background, restored on resume if requested. Restart defaults off.',
         }
 
 

@@ -160,3 +160,49 @@ def test_result_culling_ab_is_not_mixed_in_compact_buffer():
     groups = {r['result_cull_override']: r for r in b.groups()}
     assert groups[True]['missed_frames_median_percent'] == 2
     assert groups[False]['missed_frames_median_percent'] == 50
+
+
+def test_compact_buffer_preserves_observation_groups():
+    from nte_gear_optimizer_app.variant_summary import (
+        VariantSummaryBuffer,
+        summarize_by_variant,
+    )
+
+    buffer = VariantSummaryBuffer()
+    for flag, loss in [(False, 1), (True, 20)]:
+        buffer.append(
+            {
+                'status': 'MEASURED_GL_FLIP_PROXY',
+                'scroll': 'step4',
+                'refresh_hz': 120,
+                'fps': 120,
+                'missed_frames_percent': loss,
+                'render_variants': {
+                    'combination': 'STANDARD',
+                    'draw_probe_enabled': flag,
+                },
+            }
+        )
+    groups = summarize_by_variant(list(buffer.rows))
+    assert len(groups) == 2
+    assert {
+        r['draw_probe_enabled']: r['missed_frames_median_percent'] for r in groups
+    } == {False: 1, True: 20}
+
+
+def test_legacy_observation_fallback_does_not_override_explicit_current_off():
+    from nte_gear_optimizer_app.variant_summary import observation_enabled
+
+    assert (
+        observation_enabled(
+            {'draw_probe_enabled': None, 'result_draw_observation': True}
+        )
+        is True
+    )
+    assert (
+        observation_enabled(
+            {'draw_probe_enabled': False, 'result_draw_observation': True}
+        )
+        is False
+    )
+    assert observation_enabled({}) is None

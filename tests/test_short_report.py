@@ -137,3 +137,31 @@ def test_short_summary_separates_culling_and_gpu_diagnostics():
     assert sorted(
         x['median_missed_percent'] for x in r['phases'] if x['phase'] == 'inertia'
     ) == [0, 50, 90]
+
+
+def test_phase_groups_do_not_mix_enabled_and_disabled_card_observation():
+    from nte_gear_optimizer_app.short_report import draw_and_phase_summary
+
+    rows = [
+        {
+            'scroll': 'step4',
+            'frame_profile': {
+                'render_variants': {
+                    'combination': 'STANDARD',
+                    'draw_probe_enabled': flag,
+                },
+                'draw_spikes': [],
+            },
+            'motion_phases': {
+                'finger_down': {'visible_motion_missed_slots_percent': loss}
+            },
+        }
+        for flag, loss in [(False, 1), (True, 20)]
+    ]
+    result = draw_and_phase_summary(rows)
+    finger = [r for r in result['phases'] if r['phase'] == 'finger_down']
+    assert len(finger) == 2
+    assert {r['draw_probe_enabled']: r['median_missed_percent'] for r in finger} == {
+        False: 1,
+        True: 20,
+    }

@@ -95,6 +95,8 @@ def test_probe_cpu_cost_is_not_draw_time_and_is_accounted_as_measurement():
     now = [0.0]
     p = FrameProfiler(None, lambda: True, lambda: now[0])
     v = Variants(now)
+    v.draw_probe_enabled = True
+    v.draw_probe = SimpleNamespace(cards=[])
     v.draw_before = lambda: now.__setitem__(0, now[0] + 0.002)
     v.draw_after = lambda: now.__setitem__(0, now[0] + 0.003)
     p.variants = v

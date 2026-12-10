@@ -38,3 +38,24 @@ def test_actual_home_focus_handles_activity_dump_versions(activities):
 )
 def test_missing_or_conflicting_evidence_is_never_pass(home, focus, activities):
     assert home_focus_evidence(home, focus, activities, APP)['status'] == 'UNVERIFIED'
+
+
+def test_root_back_reads_global_window_focus_not_windows_only_subsection():
+    import ast
+
+    root = Path(__file__).resolve().parents[1]
+    tree = ast.parse(
+        (root / 'tools/a10_controls_android.py').read_text(encoding='utf-8')
+    )
+    reads = [
+        n
+        for n in ast.walk(tree)
+        if isinstance(n, ast.Assign)
+        and any(isinstance(t, ast.Name) and t.id == 'windows' for t in n.targets)
+    ]
+    assert len(reads) == 1
+    assert [ast.literal_eval(a) for a in reads[0].value.args] == [
+        'shell',
+        'dumpsys',
+        'window',
+    ]

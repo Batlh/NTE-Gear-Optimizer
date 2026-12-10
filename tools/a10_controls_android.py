@@ -371,7 +371,7 @@ try:
     deadline = time.monotonic() + 10
     while True:
         activities = ui.adb('shell', 'dumpsys', 'activity', 'activities')
-        windows = ui.adb('shell', 'dumpsys', 'window', 'windows')
+        windows = ui.adb('shell', 'dumpsys', 'window')
         evidence = home_focus_evidence(resolved, windows, activities, PKG)
         if evidence['status'] == 'PASS' or time.monotonic() >= deadline:
             break

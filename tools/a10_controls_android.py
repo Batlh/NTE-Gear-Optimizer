@@ -64,6 +64,20 @@ def tap(rect, s):
 ui.tap = tap
 
 
+def action(prefix):
+    s = ui.fresh()
+    labels = [x for x in s['debug']['buttons'] if x.startswith(prefix)]
+    assert len(labels) == 1, (prefix, labels)
+    # Export confirmation is intentionally not a scroll list. Its actual
+    # measured ModalView bounds are the visibility boundary in that state.
+    rect, s = ui.reach(
+        lambda s: s['debug']['buttons'][labels[0]],
+        lambda s: s['debug_scroll'] or s['debug']['bounds'],
+    )
+    tap(rect, s)
+    return idle()
+
+
 def menu():
     s = idle()
     tap(s['debug_button'], s)

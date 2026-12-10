@@ -49,7 +49,8 @@ def main():
             print('Cold order-scoped download cache; no earlier order restored.')
             return
         prior = json.loads(path.read_text(encoding='utf-8'))
-        assert prior['scope'] == scope and prior['abi'] == abi
+        assert prior['scope'] == scope, ('Cached scope mismatch', prior['scope'], scope)
+        assert prior['abi'] == abi, ('Cached ABI mismatch', prior['abi'], abi)
         actual = inventory(abi)
         assert actual == prior['records'], 'Cached download checksum/path mismatch'
         print('PASS cache SHA-256 verification:', len(actual), 'entries')

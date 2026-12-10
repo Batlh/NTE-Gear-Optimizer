@@ -35,6 +35,7 @@ class WarmupProbe(Base):
     def on_start(self):
         self.failure = self.drag_error = None
         self.records = []
+        self.endpoint_records = []
         self.warmup = None
         self.actions = self.scenario()
         self.debug.frame_profiler.enabled = True
@@ -87,12 +88,38 @@ class WarmupProbe(Base):
                 rows = [
                     g
                     for g in self.debug.scroll_observer.metrics.recent
-                    if g['touch_id'] not in prior
-                    and g['scroll'] == 'step4'
-                    and g['status'] == 'MEASURED_GL_FLIP_PROXY'
+                    if g['touch_id'] not in prior and g['scroll'] == 'step4'
                 ]
                 assert len(rows) == 1, rows
                 gesture = rows[0]
+                if gesture['status'] != 'MEASURED_GL_FLIP_PROXY':
+                    # A final few content pixels can reach the actual edge
+                    # without enough moving frames for cadence statistics.
+                    # Keep this endpoint proof UNVERIFIED, never a timing PASS.
+                    remaining_px = abs(before - target) * max(
+                        0, self.body.height - self.scroll.height
+                    )
+                    assert gesture['status'] == 'UNVERIFIED_INSUFFICIENT_FRAMES', (
+                        gesture
+                    )
+                    assert abs(after - target) <= 0.00001 and remaining_px <= 10, (
+                        before,
+                        after,
+                        remaining_px,
+                        gesture,
+                    )
+                    self.endpoint_records.append(
+                        {
+                            'observation': observation,
+                            'before': before,
+                            'after': after,
+                            'remaining_px': remaining_px,
+                            'gesture': gesture,
+                            'timing_status': 'UNVERIFIED_INSUFFICIENT_FRAMES',
+                        }
+                    )
+                    count += 1
+                    continue
                 profile = gesture['frame_profile']
                 assert profile['render_variants']['draw_probe_enabled'] is observation
                 assert all(
@@ -139,6 +166,9 @@ class WarmupProbe(Base):
             'observation': observation,
             'warmup': self.warmup,
             'records': self.records,
+            'endpoint_records': self.endpoint_records,
+            'last_gestures': list(self.debug.scroll_observer.metrics.recent),
+            'last_scroll_y': self.scroll.scroll_y,
             'source_commit': os.environ['GITHUB_SHA'],
             'scope': 'Isolated Windows CI real OS drags, fresh process OFF/ON, complete first down/up traversal. No physical Samsung timing assertion.',
         }

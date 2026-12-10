@@ -355,10 +355,48 @@ try:
     # At first step with no transient layer, native default backgrounds the task.
     ui.adb('shell', 'input', 'keyevent', '4')
     time.sleep(1)
-    resumed = ui.adb('shell', 'dumpsys', 'activity', 'activities')
-    lines = [line for line in resumed.splitlines() if 'mResumedActivity:' in line]
-    assert lines and all(PKG not in line for line in lines), lines
-    checks.append({'name': 'BACK_FIRST_STEP_ANDROID_DEFAULT', 'status': 'PASS'})
+    from a10_activity_evidence import home_focus_evidence
+
+    resolved = ui.adb(
+        'shell',
+        'cmd',
+        'package',
+        'resolve-activity',
+        '--brief',
+        '-a',
+        'android.intent.action.MAIN',
+        '-c',
+        'android.intent.category.HOME',
+    )
+    deadline = time.monotonic() + 10
+    while True:
+        activities = ui.adb('shell', 'dumpsys', 'activity', 'activities')
+        windows = ui.adb('shell', 'dumpsys', 'window', 'windows')
+        evidence = home_focus_evidence(resolved, windows, activities, PKG)
+        if evidence['status'] == 'PASS' or time.monotonic() >= deadline:
+            break
+        time.sleep(0.1)
+    for name, value in [
+        ('activities', activities),
+        ('windows', windows),
+        ('resolved_home', resolved),
+    ]:
+        (ui.out / ('root_back_' + name + '.txt')).write_text(
+            value, encoding='utf-8', newline='\n'
+        )
+    (ui.out / 'root_back_evidence.json').write_text(
+        json.dumps(evidence, ensure_ascii=False, indent=2),
+        encoding='utf-8',
+        newline='\n',
+    )
+    assert evidence['status'] == 'PASS', evidence
+    checks.append(
+        {
+            'name': 'BACK_FIRST_STEP_ANDROID_DEFAULT',
+            'status': 'PASS',
+            'evidence': evidence,
+        }
+    )
 except Exception:
     failure = traceback.format_exc()
 finally:

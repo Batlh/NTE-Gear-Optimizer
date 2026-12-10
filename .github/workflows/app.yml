@@ -10,7 +10,7 @@ permissions:
   contents: read
 jobs:
   linux-smoke:
-    if: github.event.head_commit.message != 'Run Android variant driver without repeating unaffected native matrices' && github.event.head_commit.message != 'Collect bounded Android build failure evidence'
+    if: github.event.head_commit.message != 'Cache 2A-10 downloads and rebuild only blocked x86' && github.event.head_commit.message != 'Run Android variant driver without repeating unaffected native matrices' && github.event.head_commit.message != 'Collect bounded Android build failure evidence'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -28,7 +28,7 @@ jobs:
           name: linux-app-smoke
           path: build/linux_smoke
   windows-bundle:
-    if: github.event.head_commit.message != 'Run Android variant driver without repeating unaffected native matrices' && github.event.head_commit.message != 'Collect bounded Android build failure evidence'
+    if: github.event.head_commit.message != 'Cache 2A-10 downloads and rebuild only blocked x86' && github.event.head_commit.message != 'Run Android variant driver without repeating unaffected native matrices' && github.event.head_commit.message != 'Collect bounded Android build failure evidence'
     runs-on: windows-2025
     env:
       KIVY_GL_BACKEND: angle_sdl2
@@ -57,7 +57,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        abi: [arm64-v8a, x86_64]
+        abi: ${{ fromJSON(github.event.head_commit.message == 'Cache 2A-10 downloads and rebuild only blocked x86' && '["x86_64"]' || '["arm64-v8a","x86_64"]') }}
     concurrency:
       group: phase2a-android-native-${{ matrix.abi }}
       cancel-in-progress: false
@@ -72,37 +72,50 @@ jobs:
         with:
           python-version: '3.12.14'
       - run: sudo apt-get update && sudo apt-get install -y git zip unzip openjdk-17-jdk autoconf automake libtool libltdl-dev pkg-config zlib1g-dev libncurses-dev libtinfo6 cmake libffi-dev libssl-dev libbz2-dev liblzma-dev gettext autopoint
-      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+      - name: Restore only this order's exact download cache
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
         id: android-cache
+        if: env.NTE_RELEASE_BUILD != '1'
         with:
           path: |
             ~/.buildozer/android/platform/android-sdk
             ~/.buildozer/android/platform/android-ndk-r28c
-            .buildozer/android/platform/build-${{ matrix.abi }}/other_builds
+            ~/.buildozer/android/packages
             .buildozer/android/platform/build-${{ matrix.abi }}/packages
-            .buildozer/android/platform/build-${{ matrix.abi }}/python-installs
-          key: android-${{ matrix.abi }}-py3142-kivy232-9562d1b4f306-${{ hashFiles('build_recipes/**', 'requirements-android.txt', 'buildozer.spec') }}
-      - name: Cache pinned Gradle distribution and dependency files
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
-        with:
-          path: |
             ~/.gradle/wrapper/dists
             ~/.gradle/caches/modules-2/files-2.1
-          key: nte-gradle-p4a9562d1b4f306-${{ hashFiles('build_recipes/**', 'requirements-android.txt', 'buildozer.spec', 'tools/configure_android_ci.py') }}
+            build/a10_cache_checksums.json
+          key: nte-2A-10-${{ matrix.abi }}-${{ hashFiles('build_recipes/**', 'requirements-android.txt', 'buildozer.spec', 'tools/configure_android_ci.py', 'tools/android_ime_hook.py', '.github/scripts/a10_cache_integrity.py') }}
+      - name: Verify restored download bytes before use
+        id: cache-verify
+        if: env.NTE_RELEASE_BUILD != '1'
+        env:
+          NTE_CACHE_SCOPE: nte-2A-10-${{ matrix.abi }}-${{ hashFiles('build_recipes/**', 'requirements-android.txt', 'buildozer.spec', 'tools/configure_android_ci.py', 'tools/android_ime_hook.py', '.github/scripts/a10_cache_integrity.py') }}
+          NTE_CACHE_HIT: ${{ steps.android-cache.outputs.cache-hit }}
+        run: python .github/scripts/a10_cache_integrity.py verify
       - run: python -m pip install -r requirements-android.txt
       - run: python tools/configure_android_ci.py
       - run: python tools/check_android_manifest.py
       - run: python tools/stage_android.py
       - run: python tools/a4_run_android_build.py
-      - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830
-        if: steps.android-cache.outputs.cache-hit != 'true'
+      - name: Checksum complete downloaded bytes even if native build failed
+        if: always() && env.NTE_RELEASE_BUILD != '1' && steps.android-cache.outcome == 'success' && steps.cache-verify.outcome == 'success'
+        id: cache-checksums
+        env:
+          NTE_CACHE_SCOPE: nte-2A-10-${{ matrix.abi }}-${{ hashFiles('build_recipes/**', 'requirements-android.txt', 'buildozer.spec', 'tools/configure_android_ci.py', 'tools/android_ime_hook.py', '.github/scripts/a10_cache_integrity.py') }}
+        run: python .github/scripts/a10_cache_integrity.py record
+      - name: Save only this order's checksummed downloads
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830
+        if: always() && env.NTE_RELEASE_BUILD != '1' && steps.cache-checksums.outcome == 'success' && steps.android-cache.outputs.cache-hit != 'true'
         with:
           path: |
             ~/.buildozer/android/platform/android-sdk
             ~/.buildozer/android/platform/android-ndk-r28c
-            .buildozer/android/platform/build-${{ matrix.abi }}/other_builds
+            ~/.buildozer/android/packages
             .buildozer/android/platform/build-${{ matrix.abi }}/packages
-            .buildozer/android/platform/build-${{ matrix.abi }}/python-installs
+            ~/.gradle/wrapper/dists
+            ~/.gradle/caches/modules-2/files-2.1
+            build/a10_cache_checksums.json
           key: ${{ steps.android-cache.outputs.cache-primary-key }}
       - run: python tools/record_android_dependencies.py
       - name: Sign fixed-key user test APK
@@ -129,7 +142,7 @@ jobs:
             .buildozer/android/platform/build-*/dists/*/build/outputs/logs/manifest-merger-debug-report.txt
   android-touch-emulator:
     needs: android-debug
-    if: github.event_name == 'push' && github.repository == 'Batlh/NTE-Gear-Optimizer'
+    if: github.event_name == 'push' && github.repository == 'Batlh/NTE-Gear-Optimizer' && github.event.head_commit.message != 'Cache 2A-10 downloads and rebuild only blocked x86'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     strategy:

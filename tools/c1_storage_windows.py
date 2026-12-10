@@ -71,6 +71,9 @@ def native_file_dialog(title, path, state):
                 edits.append(hwnd)
             return True
 
+        api.EnumChildWindows.argtypes = [wintypes.HWND, callback_type, wintypes.LPARAM]
+        api.GetWindowRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
+        api.SetForegroundWindow.argtypes = [wintypes.HWND]
         callback = callback_type(child)
         api.EnumChildWindows(dialog, callback, 0)
         assert len(edits) == 1, ('Ambiguous native filename editors', len(edits))
@@ -116,8 +119,12 @@ class StorageProbe(Base):
         if self.active_debug_scroll:
             self.active_debug_scroll.scroll_to(button, padding=10)
         yield 0.2
+        popup = self.active_debug[0]
         self.click(button)
-        yield 0.45
+        yield from self.wait_click(
+            lambda: self.active_debug is None or self.active_debug[0] is not popup,
+            'native action ' + prefix,
+        )
 
     def scenarios(self):
         if mode == 'prepare':
@@ -153,7 +160,7 @@ class StorageProbe(Base):
             yield from self.action('Vergleich speichern unter')
             name = self.settings_menu.name_input
             self.click(name)
-            yield 0.4
+            yield from self.wait_click(lambda: name.focus, 'comparison name focused')
             keys('ciwin')
             yield from self.wait(lambda: name.text == 'ciwin', 'Name input missing')
             yield from self.action('Speichern')

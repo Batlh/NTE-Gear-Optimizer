@@ -168,8 +168,22 @@ try:
         lambda s: s['inputs']['current:ScaleDirect']['rect'], lambda s: s['page_scroll']
     )
     tap(rect, s)
+    # One real input after focus and the actual native editor are ready. No
+    # injection into app state and no repeated typing to conceal a lost input.
+    namespace['wait_editor']('current:ScaleDirect')
     ui.adb('shell', 'input', 'text', '2560')
-    s = idle()
+    deadline = time.monotonic() + 10
+    while time.monotonic() < deadline:
+        s = idle()
+        if s['inputs']['current:ScaleDirect']['text'] == '2560':
+            break
+    else:
+        raise AssertionError(
+            'PRECONDITION_INPUT_NOT_DELIVERED: one native 2560 input is not visible before Back'
+        )
+    (ui.out / 'before_keyboard_back_state.json').write_text(
+        json.dumps(s, ensure_ascii=False, indent=2), encoding='utf-8', newline='\n'
+    )
     assert ui.read_ime_state(ui.adb('shell', 'dumpsys', 'input_method'))['shown']
     # Read the actual system-navigation arrow, never invent a coordinate.
     ui.adb('shell', 'uiautomator', 'dump', '--windows', '/sdcard/a10_ime.xml')
@@ -299,6 +313,18 @@ try:
 except Exception:
     failure = traceback.format_exc()
 finally:
+    # Diagnostic collection never replaces the primary assertion/traceback.
+    diagnostic_errors = []
+    try:
+        last = ui.state()
+        (ui.out / 'controls_last_state.json').write_text(
+            json.dumps(last, ensure_ascii=False, indent=2),
+            encoding='utf-8',
+            newline='\n',
+        )
+        ui.collect_private_debug()
+    except Exception:
+        diagnostic_errors.append(traceback.format_exc())
     shot('controls_last_observed_screen')
     log = subprocess.run(
         ['adb', 'logcat', '-d'],
@@ -314,6 +340,7 @@ finally:
         'status': 'FAIL' if failure else 'PASS',
         'failure': failure,
         'checks': checks,
+        'diagnostic_errors': diagnostic_errors,
         'targets': targets,
         'source_commit': os.environ['GITHUB_SHA'],
         'scope': 'Isolated AVD real input; coordinates measured at1080x2316/420dpi, must cross-check Samsung screenshots.',

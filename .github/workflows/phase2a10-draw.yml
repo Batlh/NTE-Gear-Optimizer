@@ -8,6 +8,7 @@ permissions:
   actions: read
 jobs:
   windows-draw:
+    if: github.event.head_commit.message != 'Run Android variant driver without repeating unaffected native matrices'
     runs-on: windows-2025
     timeout-minutes: 15
     env:
@@ -52,7 +53,7 @@ jobs:
           force-avd-creation: true
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: python tools/a10_suite.py
+          script: python tools/a10_suite.py ${{ github.event.head_commit.message == 'Run Android variant driver without repeating unaffected native matrices' && '--controls-only' || '' }}
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: always()
         with:

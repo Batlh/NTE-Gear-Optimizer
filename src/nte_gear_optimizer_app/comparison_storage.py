@@ -1,0 +1,667 @@
+"""Offline comparison format and atomic app-private storage (no Kivy).
+
+Canonical record checksum excludes only checksum itself, sorts keys, uses
+separators (',', ':'), ensure_ascii=False, UTF-8, no BOM/newline. Numbers in
+state are canonical decimal strings or null. input_status preserves missing,
+empty, unknown and invalid input separately. Results never cross this boundary.
+"""
+
+from copy import deepcopy
+from datetime import datetime, timezone
+from decimal import Decimal
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import uuid
+
+from .numeric_domains import NUMERIC_FIELDS, negative_policy
+from .viewmodel import normalize, ark_level_hint
+
+FORMAT_VERSION = 2
+MAX_BYTES = 5 * 1024 * 1024
+MAX_RECORDS = 1000
+MAX_DEPTH = 20
+MAX_NUMBER_LENGTH = 120
+STATE_KEYS = {
+    'character_id',
+    'ark_id',
+    'ark_level',
+    'profile_id',
+    'branch_id',
+    'overrides',
+    'current',
+    'item_x',
+    'item_y',
+    'white_panel_base',
+    'step',
+    'input_status',
+}
+from nte_gear_optimizer.models.profile_state import DOMAINS as OVERRIDE_DOMAINS
+
+
+class StorageError(ValueError):
+    pass
+
+
+class FutureFormat(StorageError):
+    pass
+
+
+def canonical(value):
+    return json.dumps(
+        value,
+        sort_keys=True,
+        separators=(',', ':'),
+        ensure_ascii=False,
+        allow_nan=False,
+    ).encode('utf-8')
+
+
+def checksum(record):
+    return hashlib.sha256(
+        canonical({k: v for k, v in record.items() if k != 'checksum'})
+    ).hexdigest()
+
+
+def seal(record):
+    result = deepcopy(record)
+    result['checksum'] = checksum(result)
+    return result
+
+
+def utc_now():
+    return datetime.now(timezone.utc).isoformat(timespec='microseconds')
+
+
+def data_stamp(catalog):
+    return {
+        'package_id': 'NTE_PATCH_' + catalog['Patch'],
+        'package_sha256': catalog['PayloadSHA256'],
+    }
+
+
+def _numeric(raw, group, field):
+    if raw is None:
+        return None, {'kind': 'UNKNOWN'}
+    if raw == '':
+        return None, {'kind': 'EMPTY'}
+    try:
+        if not isinstance(raw, str) or len(raw) > MAX_NUMBER_LENGTH:
+            raise ValueError('input too long')
+        parsed = normalize(raw)
+        if (
+            parsed is not None
+            and Decimal(parsed) < 0
+            and negative_policy(group, field) == 'NO'
+        ):
+            raise ValueError('negative')
+        return parsed, {'kind': 'VALUE'}
+    except ValueError:
+        return None, {'kind': 'INVALID', 'raw': str(raw)[:MAX_NUMBER_LENGTH]}
+
+
+def snapshot(vm):
+    state = {
+        k: deepcopy(getattr(vm, k))
+        for k in (
+            'character_id',
+            'ark_id',
+            'profile_id',
+            'branch_id',
+            'overrides',
+            'step',
+        )
+    }
+    statuses = {}
+    for attr, group in [('current', 'current'), ('item_x', 'x'), ('item_y', 'y')]:
+        values = {}
+        for field, raw in getattr(vm, attr).items():
+            values[field], statuses[attr + '.' + field] = _numeric(raw, group, field)
+        state[attr] = values
+    state['white_panel_base'], statuses['white_panel_base'] = _numeric(
+        vm.white_panel_base, 'white', 'WhitePanelBase'
+    )
+    level = vm.ark_level
+    if level == '' and getattr(vm, '_storage_unknown_level', False):
+        level = None
+    if level is None:
+        state['ark_level'], statuses['ark_level'] = None, {'kind': 'UNKNOWN'}
+    elif level == '':
+        state['ark_level'], statuses['ark_level'] = None, {'kind': 'EMPTY'}
+    elif ark_level_hint(level):
+        state['ark_level'], statuses['ark_level'] = (
+            None,
+            {'kind': 'INVALID', 'raw': level[:MAX_NUMBER_LENGTH]},
+        )
+    else:
+        state['ark_level'], statuses['ark_level'] = str(int(level)), {'kind': 'VALUE'}
+    state['input_status'] = statuses
+    return state
+
+
+def restore(vm, state):
+    # Validate before assigning anything: an invalid record cannot partly
+    # replace the current input or accidentally reuse a previous result.
+    state, _ = validate_state(state, vm.catalog)
+    for key in (
+        'character_id',
+        'ark_id',
+        'profile_id',
+        'branch_id',
+        'overrides',
+        'step',
+    ):
+        setattr(vm, key, deepcopy(state[key]))
+
+    def raw(path, value):
+        status = state['input_status'][path]
+        return {'EMPTY': '', 'UNKNOWN': None, 'INVALID': status.get('raw')}.get(
+            status['kind'], value
+        )
+
+    for attr in ('current', 'item_x', 'item_y'):
+        setattr(vm, attr, {k: raw(attr + '.' + k, v) for k, v in state[attr].items()})
+    vm.white_panel_base = raw('white_panel_base', state['white_panel_base'])
+    vm.ark_level = raw('ark_level', state['ark_level'])
+    # Existing Ark-level helpers expect text; explicit unknown is retained in
+    # saved metadata by the controller, while the level UI displays it empty.
+    vm._storage_unknown_level = vm.ark_level is None
+    if vm.ark_level is None:
+        vm.ark_level = ''
+    vm.last_result = None
+
+
+def _stamp(value):
+    if not isinstance(value, dict) or set(value) != {'package_id', 'package_sha256'}:
+        raise StorageError('Datenstand fehlt oder ist ungültig')
+    if (
+        not isinstance(value['package_id'], str)
+        or not 1 <= len(value['package_id']) <= 100
+    ):
+        raise StorageError('Paket-ID ungültig')
+    if not isinstance(value['package_sha256'], str) or not re.fullmatch(
+        r'[A-Fa-f0-9]{64}', value['package_sha256']
+    ):
+        raise StorageError('Paket-Hash ungültig')
+
+
+def validate_state(value, catalog):
+    if not isinstance(value, dict) or not STATE_KEYS <= value.keys():
+        raise StorageError('Zustand unvollständig')
+    ignored = sorted(set(value) - STATE_KEYS)
+    value = deepcopy({k: value[k] for k in STATE_KEYS})
+    for key, table, column in [
+        ('character_id', 'Characters', 'CharacterID'),
+        ('ark_id', 'Arks', 'ArkID'),
+        ('profile_id', 'Profiles', 'BuildProfileID'),
+        ('branch_id', 'Branches', 'ComparisonBranchID'),
+    ]:
+        identifier = value[key]
+        if identifier is not None and (
+            not isinstance(identifier, str)
+            or not any(row[column] == identifier for row in catalog[table])
+        ):
+            raise StorageError('Unbekannte ID: ' + key)
+    profile = next(
+        (r for r in catalog['Profiles'] if r['BuildProfileID'] == value['profile_id']),
+        None,
+    )
+    if profile and profile['CharacterID'] != value['character_id']:
+        raise StorageError('Profil passt nicht zum Charakter')
+    branch = next(
+        (
+            r
+            for r in catalog['Branches']
+            if r['ComparisonBranchID'] == value['branch_id']
+        ),
+        None,
+    )
+    if branch and branch['BuildProfileID'] != value['profile_id']:
+        raise StorageError('Zweig passt nicht zum Profil')
+    if type(value['step']) is not int or not 0 <= value['step'] <= 3:
+        raise StorageError('Schritt ungültig')
+    overrides = value['overrides']
+    if not isinstance(overrides, dict) or set(overrides) - OVERRIDE_DOMAINS.keys():
+        raise StorageError('Overrides ungültig')
+    for key, entry in overrides.items():
+        # Cycle domain is sourced from the actual core contract below, not UI labels.
+        if not isinstance(entry, str) or entry not in OVERRIDE_DOMAINS[key]:
+            raise StorageError('Override ungültig: ' + key)
+    statuses = value['input_status']
+    if not isinstance(statuses, dict):
+        raise StorageError('Eingabestatus ungültig')
+    numeric = {}
+    for attr, group in [('current', 'current'), ('item_x', 'x'), ('item_y', 'y')]:
+        if not isinstance(value[attr], dict) or set(value[attr]) - set(NUMERIC_FIELDS):
+            raise StorageError('Zahlenfelder ungültig')
+        for key, n in value[attr].items():
+            if group == 'current' and key == 'ScalingPercentPP':
+                raise StorageError('Kein aktueller Teil-Prozentwert')
+            numeric[attr + '.' + key] = (n, group, key)
+    numeric['white_panel_base'] = (value['white_panel_base'], 'white', 'WhitePanelBase')
+    numeric['ark_level'] = (value['ark_level'], 'level', 'ArkLevel')
+    if set(statuses) != set(numeric):
+        raise StorageError('Eingabestatus unvollständig')
+    for path, (n, group, field) in numeric.items():
+        status = statuses[path]
+        if (
+            not isinstance(status, dict)
+            or not isinstance(status.get('kind'), str)
+            or status.get('kind') not in {'VALUE', 'EMPTY', 'UNKNOWN', 'INVALID'}
+        ):
+            raise StorageError('Eingabestatus ungültig: ' + path)
+        if status['kind'] == 'VALUE':
+            if not isinstance(n, str) or len(n) > MAX_NUMBER_LENGTH:
+                raise StorageError('Nur kanonische Dezimalstrings: ' + path)
+            parsed, parsed_status = _numeric(n, group, field)
+            if parsed_status['kind'] != 'VALUE' or parsed != n:
+                raise StorageError('Zahl außerhalb des Vertrags: ' + path)
+            if group == 'level' and ark_level_hint(n):
+                raise StorageError('Ark-Level außerhalb 1 bis 80')
+        elif n is not None:
+            raise StorageError('Fehlender Wert muss null sein: ' + path)
+        if status['kind'] == 'INVALID':
+            raw = status.get('raw')
+            if not isinstance(raw, str) or len(raw) > MAX_NUMBER_LENGTH:
+                raise StorageError('Ungültiger Eingabetext')
+            parsed, raw_status = _numeric(raw, group, field)
+            invalid = (
+                ark_level_hint(raw)
+                if group == 'level'
+                else raw_status['kind'] == 'INVALID'
+            )
+            if not invalid:
+                raise StorageError('Falscher INVALID-Status')
+        statuses[path] = {k: status[k] for k in ('kind', 'raw') if k in status}
+    return value, ignored
+
+
+def make_record(vm, name, stamp, *, identifier=None, now=None):
+    name = clean_name(name)
+    return seal(
+        {
+            'format_version': FORMAT_VERSION,
+            'id': identifier or uuid.uuid4().hex,
+            'name': name,
+            'data_stamp': stamp,
+            'updated_utc': now or utc_now(),
+            'state': snapshot(vm),
+            'modified': False,
+        }
+    )
+
+
+def clean_name(name):
+    if not isinstance(name, str) or not 1 <= len(name.strip()) <= 40:
+        raise StorageError('Name muss 1 bis 40 Zeichen haben')
+    if any(ord(c) < 32 for c in name):
+        raise StorageError('Name enthält Steuerzeichen')
+    return name.strip()
+
+
+def validate_record(record, catalog):
+    if not isinstance(record, dict):
+        raise StorageError('Datensatz ist kein Objekt')
+    version = record.get('format_version')
+    if type(version) is not int or version not in (1, FORMAT_VERSION):
+        if type(version) is int and version > FORMAT_VERSION:
+            raise FutureFormat('Neuere Datensatzversion – bitte App aktualisieren')
+        raise StorageError('Datensatzversion unbekannt')
+    required = {
+        'format_version',
+        'id',
+        'name',
+        'data_stamp',
+        'updated_utc',
+        'state',
+        'modified',
+        'checksum',
+    }
+    if not required <= record.keys():
+        raise StorageError('Datensatz unvollständig')
+    modified = record['checksum'] != checksum(record)
+    if type(record['modified']) is not bool:
+        raise StorageError('Markierung ungültig')
+    if not isinstance(record['id'], str) or not re.fullmatch(
+        r'[a-zA-Z0-9_-]{1,80}', record['id']
+    ):
+        raise StorageError('Datensatz-ID ungültig')
+    name = clean_name(record['name'])
+    _stamp(record['data_stamp'])
+    try:
+        dt = datetime.fromisoformat(record['updated_utc'])
+        if dt.utcoffset() is None or dt.utcoffset().total_seconds() != 0:
+            raise ValueError('UTC required')
+    except ValueError, TypeError:
+        raise StorageError('UTC-Zeitstempel ungültig') from None
+    state, ignored = validate_state(record['state'], catalog)
+    result = {k: deepcopy(record[k]) for k in required}
+    result.update(
+        name=name,
+        state=state,
+        modified=modified or record['modified'],
+        format_version=FORMAT_VERSION,
+    )
+    ignored += sorted(set(record) - required)
+    # v1 migration: same input contract, normalized v2 canonical envelope. Never
+    # infer IDs or calculated values. v1 is an explicitly defined predecessor,
+    # not a claim of compatibility with an old released app export.
+    return seal(result), ignored
+
+
+def envelope(records, stamp, app_version, *, current=None):
+    return {
+        'format_version': FORMAT_VERSION,
+        'app_version': app_version,
+        'data_stamp': stamp,
+        'records': records,
+        'current': current,
+    }
+
+
+def _no_float(_):
+    raise StorageError('Fließkommazahlen nicht erlaubt; Dezimalstrings verwenden')
+
+
+def _unique_pairs(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise StorageError('Doppeltes JSON-Feld: ' + key)
+        result[key] = value
+    return result
+
+
+def decode(payload):
+    if len(payload) > MAX_BYTES:
+        raise StorageError('Datei größer als 5 MB')
+    try:
+        value = json.loads(
+            payload.decode('utf-8'),
+            parse_float=_no_float,
+            parse_constant=_no_float,
+            object_pairs_hook=_unique_pairs,
+        )
+
+        def depth(v, level=0):
+            if level > MAX_DEPTH:
+                raise StorageError('JSON zu tief verschachtelt')
+            if isinstance(v, dict):
+                for child in v.values():
+                    depth(child, level + 1)
+            elif isinstance(v, list):
+                for child in v:
+                    depth(child, level + 1)
+
+        depth(value)
+    except (UnicodeError, RecursionError, json.JSONDecodeError) as error:
+        raise StorageError('Ungültige JSON-Datei') from error
+    if not isinstance(value, dict):
+        raise StorageError('JSON-Kopf fehlt')
+    version = value.get('format_version')
+    if type(version) is int and version > FORMAT_VERSION:
+        raise FutureFormat('Neuere Dateiversion – Datei bleibt unverändert')
+    if type(version) is not int or version not in (1, FORMAT_VERSION):
+        raise StorageError('Unbekannte Dateiversion')
+    if not isinstance(value.get('app_version'), str) or len(value['app_version']) > 100:
+        raise StorageError('App-Version fehlt')
+    _stamp(value.get('data_stamp'))
+    if (
+        not isinstance(value.get('records'), list)
+        or len(value['records']) > MAX_RECORDS
+    ):
+        raise StorageError('Zu viele oder ungültige Datensätze')
+    return value
+
+
+def import_records(payload, catalog, existing=()):
+    doc = decode(payload)
+    names = {r['name'] for r in existing}
+    records, rejected, notices = [], [], []
+    if set(doc) - {'format_version', 'app_version', 'data_stamp', 'records', 'current'}:
+        notices.append('Unbekannte Kopffelder ignoriert')
+    for index, item in enumerate(doc['records']):
+        try:
+            record, ignored = validate_record(item, catalog)
+            if any(
+                v['kind'] == 'INVALID' for v in record['state']['input_status'].values()
+            ):
+                raise StorageError('Vergleich enthält ungültige Zahlenwerte')
+            base, name, n = record['name'], record['name'], 2
+            while name in names:
+                suffix = f' ({n})'
+                name = base[: 40 - len(suffix)] + suffix
+                n += 1
+            names.add(name)
+            record['id'] = uuid.uuid4().hex
+            record['name'] = name
+            if record['data_stamp'] != data_stamp(catalog):
+                notices.append(name + ': anderer Datenstand – neu berechnet, vorläufig')
+            if ignored:
+                notices.append(name + ': Zusatzfelder ignoriert: ' + ', '.join(ignored))
+            records.append(seal(record))
+        except StorageError as error:
+            rejected.append({'index': index, 'reason': str(error)})
+    return {
+        'records': records,
+        'rejected': rejected,
+        'notices': notices,
+        'marked': sum(r['modified'] for r in records),
+    }
+
+
+def read_limited(path):
+    with Path(path).open('rb') as stream:
+        payload = stream.read(MAX_BYTES + 1)
+    if len(payload) > MAX_BYTES:
+        raise StorageError('Datei größer als 5 MB')
+    return payload
+
+
+def atomic_write(path, payload):
+    """Previous good bytes survive any failure before os.replace commit."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(path.name + '.' + uuid.uuid4().hex + '.tmp')
+    with temporary.open('xb') as stream:
+        stream.write(payload)
+        stream.flush()
+        os.fsync(stream.fileno())
+    if path.exists():
+        old = path.read_bytes()
+        backup_tmp = path.with_name(path.name + '.' + uuid.uuid4().hex + '.bak.tmp')
+        with backup_tmp.open('xb') as stream:
+            stream.write(old)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(backup_tmp, path.with_suffix(path.suffix + '.bak'))
+    os.replace(temporary, path)
+    if os.name != 'nt':
+        fd = os.open(path.parent, os.O_RDONLY)
+        try:
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+
+
+class ComparisonStore:
+    def __init__(self, directory, catalog, app_version):
+        self.path = Path(directory) / 'comparisons.json'
+        self.settings_path = Path(directory) / 'settings.json'
+        self.catalog, self.app_version = catalog, app_version
+        self.records, self.current, self.notices = [], None, []
+        self.read_only = set()
+        self.keep_screen_on = False
+
+    def _read_recover(self, path, validator):
+        if not path.exists():
+            return None
+        try:
+            return validator(read_limited(path))
+        except FutureFormat as error:
+            self.read_only.add(path)
+            self.notices.append(str(error))
+            return None
+        except (StorageError, OSError) as error:
+            self.notices.append(path.name + ': ' + str(error))
+            preserved = path.with_name(
+                path.name
+                + '.corrupt.'
+                + datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%fZ')
+            )
+            try:
+                path.rename(preserved)
+            except OSError:
+                self.read_only.add(path)
+                self.notices.append(
+                    'Beschädigte Datei konnte nicht gesichert werden; nicht überschrieben'
+                )
+                return None
+            backup = path.with_suffix(path.suffix + '.bak')
+            if backup.exists():
+                try:
+                    result = validator(read_limited(backup))
+                    self.notices.append('Sicherung geladen: ' + backup.name)
+                    return result
+                except (StorageError, OSError) as error:
+                    self.notices.append('Sicherung nicht geladen: ' + str(error))
+            self.notices.append('Leer gestartet; beschädigte Datei bleibt erhalten')
+            return None
+
+    def load(self):
+        doc = self._read_recover(self.path, decode)
+        if doc:
+            ids, names = set(), set()
+            for item in doc['records']:
+                try:
+                    record, ignored = validate_record(item, self.catalog)
+                    if record['id'] in ids or record['name'] in names:
+                        raise StorageError('Doppelte Datensatz-ID oder doppelter Name')
+                    ids.add(record['id'])
+                    names.add(record['name'])
+                    self.records.append(record)
+                    if record['data_stamp'] != data_stamp(self.catalog):
+                        self.notices.append(
+                            record['name'] + ': anderer Datenstand – vorläufig'
+                        )
+                    if ignored:
+                        self.notices.append(
+                            'Zusatzfelder ignoriert: ' + ', '.join(ignored)
+                        )
+                except FutureFormat as error:
+                    self.read_only.add(self.path)
+                    self.notices.append(
+                        'Neuere Datensatzversion: Speicherdatei unverändert; '
+                        + str(error)
+                    )
+                except StorageError as error:
+                    self.notices.append('Vergleich nicht geladen: ' + str(error))
+            if doc.get('current') is not None:
+                try:
+                    self.current, _ = validate_record(doc['current'], self.catalog)
+                    if self.current['data_stamp'] != data_stamp(self.catalog):
+                        self.notices.append(
+                            'Letzter Stand: anderer Datenstand – vorläufig'
+                        )
+                except StorageError as error:
+                    self.notices.append('Letzter Stand nicht geladen: ' + str(error))
+
+        def settings(payload):
+            data = decode(payload)
+            if type(data.get('keep_screen_on')) is not bool:
+                raise StorageError('Einstellungen ungültig')
+            return data
+
+        prefs = self._read_recover(self.settings_path, settings)
+        if prefs:
+            self.keep_screen_on = prefs['keep_screen_on']
+        return self
+
+    def save(self):
+        if self.path in self.read_only:
+            raise FutureFormat(
+                'Vergleiche nicht überschrieben: neuere oder ungesicherte Datei'
+            )
+        payload = canonical(
+            envelope(
+                self.records,
+                data_stamp(self.catalog),
+                self.app_version,
+                current=self.current,
+            )
+        )
+        if len(payload) > MAX_BYTES:
+            raise StorageError('Speicherdatei größer als 5 MB')
+        atomic_write(self.path, payload)
+
+    def save_settings(self, enabled):
+        if self.settings_path in self.read_only:
+            raise FutureFormat('Einstellungsdatei bleibt unverändert')
+        doc = envelope([], data_stamp(self.catalog), self.app_version)
+        doc['keep_screen_on'] = bool(enabled)
+        atomic_write(self.settings_path, canonical(doc))
+        self.keep_screen_on = bool(enabled)
+
+    def save_current(self, vm, *, edited=False):
+        previous = self.current
+        record = make_record(
+            vm, 'Automatisch', data_stamp(self.catalog), identifier='autosave'
+        )
+        if previous and not edited:
+            record['modified'] = previous['modified']
+            record['data_stamp'] = previous['data_stamp']
+        if previous and record['state'] == previous['state'] and not edited:
+            record = previous
+        self.current = seal(record)
+        self.save()
+
+    def save_named(self, vm, name, *, overwrite=False, edited=False):
+        name = clean_name(name)
+        existing = next((r for r in self.records if r['name'] == name), None)
+        if existing and not overwrite:
+            raise StorageError('Name vorhanden – Überschreiben bestätigen')
+        if not existing and len(self.records) >= MAX_RECORDS:
+            raise StorageError('Maximal 1000 Vergleiche')
+        record = make_record(
+            vm,
+            name,
+            data_stamp(self.catalog),
+            identifier=existing['id'] if existing else None,
+        )
+        origin = existing or self.current
+        if origin and not edited:
+            record['modified'] = origin['modified']
+            record['data_stamp'] = origin['data_stamp']
+        record = seal(record)
+        self.records = [r for r in self.records if r['id'] != record['id']] + [record]
+        self.save()
+        return record
+
+    def rename(self, identifier, name):
+        name = clean_name(name)
+        if any(r['name'] == name and r['id'] != identifier for r in self.records):
+            raise StorageError('Name vorhanden')
+        record = next(r for r in self.records if r['id'] == identifier)
+        record['name'] = name
+        record['checksum'] = checksum(record)
+        self.save()
+
+    def delete(self, identifier):
+        self.records = [r for r in self.records if r['id'] != identifier]
+        self.save()
+
+    def export(self, identifier=None):
+        records = [
+            r for r in self.records if identifier is None or r['id'] == identifier
+        ]
+        return canonical(envelope(records, data_stamp(self.catalog), self.app_version))
+
+    def import_file(self, payload):
+        result = import_records(payload, self.catalog, self.records)
+        if len(self.records) + len(result['records']) > MAX_RECORDS:
+            raise StorageError('Maximal 1000 Vergleiche')
+        self.records.extend(result['records'])
+        self.save()
+        return result

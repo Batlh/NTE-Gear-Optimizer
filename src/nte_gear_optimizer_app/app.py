@@ -91,6 +91,9 @@ class ComparisonApp(App):
         self.active_debug = None
         self.active_debug_scroll = None
         self.debug = None
+        self.persistence = None
+        self.settings_menu = None
+        self.exit_confirmation = None
         self.keyboard_session = None
         self.numeric_mirror = None
         self.keyboard_viewport = None
@@ -348,6 +351,9 @@ class ComparisonApp(App):
         ]
 
     def dismiss_keyboard(self):
+        menu = getattr(self, 'settings_menu', None)
+        if menu is not None and menu.name_input is not None:
+            menu.name_input.focus = False
         for widgets in (self.inputs, self.load_fields):
             for widget in widgets.values():
                 widget.focus = False
@@ -364,6 +370,10 @@ class ComparisonApp(App):
         keyboard_open = bool(
             self.keyboard_session is not None
             and self.keyboard_session.active is not None
+        )
+        menu = getattr(self, 'settings_menu', None)
+        keyboard_open = keyboard_open or bool(
+            menu and menu.name_input is not None and menu.name_input.focus
         )
         selector = self.active_selector
         debug_dialog = self.active_debug
@@ -388,7 +398,13 @@ class ComparisonApp(App):
         elif action == 'PREVIOUS_STEP':
             self.go_back()
         else:
-            return False
+            if self.exit_confirmation.press() == 'EXIT':
+                self.persistence.completed_change()
+                self.persistence.flush()
+                self.stop()
+            else:
+                self.settings_menu.notice('Nochmal drücken zum Beenden')
+                Clock.schedule_once(lambda _: self.settings_menu.refresh_notice(), 2)
         return True
 
     def observe_touch_lifetime(self, window, kind, touch):
@@ -460,6 +476,11 @@ class ComparisonApp(App):
         if group != 'level':
             widget.bind(focus=finish_numeric_edit)
         widget.bind(on_text_validate=lambda field: setattr(field, 'focus', False))
+        widget.bind(
+            focus=lambda _, focused: (
+                self.persist_completed_change() if not focused else None
+            )
+        )
         if self.keyboard_session:
             widget.bind(focus=self.keyboard_session.focus_changed)
         widget.bind(focus=self.focus_scroll)
@@ -468,7 +489,7 @@ class ComparisonApp(App):
                 text=lambda _, value: setattr(self.vm, 'white_panel_base', value)
             )
         elif group == 'level':
-            widget.bind(text=lambda _, value: setattr(self.vm, 'ark_level', value))
+            widget.bind(text=lambda _, value: self.set_ark_level_input(value))
         else:
             widget.bind(text=lambda _, value: self.input_changed(group, field, value))
         self.inputs[(group, field)] = widget
@@ -511,6 +532,10 @@ class ComparisonApp(App):
             self.building_page['controls'][key] = widget
         return box
 
+    def set_ark_level_input(self, value):
+        self.vm._storage_unknown_level = False
+        self.vm.ark_level = value
+
     def input_changed(self, group, field, value):
         self.vm.set_value(group, field, value)
         if field == 'ScalingPercentPP':
@@ -545,6 +570,26 @@ class ComparisonApp(App):
         from .debug_control import DebugControl
 
         self.debug = DebugControl(self)
+        from .persistence import PersistenceController
+        from .settings_menu import SettingsMenu
+        from .back_navigation import ExitConfirmation
+
+        self.persistence_notice = self.label('', 13)
+        self.settings_menu = SettingsMenu(self)
+        self.persistence = PersistenceController(
+            self.user_data_dir,
+            self.vm,
+            self.debug.metadata.get('app_version', '0.29.0 2C-1'),
+            Clock,
+            self.warmup_busy,
+            self.debug.journal.emit,
+            self.settings_menu.notice,
+        )
+        self.exit_confirmation = ExitConfirmation()
+        if KIVY_PLATFORM == 'android':
+            self.debug.screen_awake.request(self.persistence.store.keep_screen_on)
+        for notice in self.persistence.status():
+            self.debug.journal.emit('storage_startup_notice', message=notice)
         from .load_mode import LoadMode
 
         self.load_mode = LoadMode(self.debug.metadata)
@@ -617,6 +662,12 @@ class ComparisonApp(App):
             label.bind(size=lambda w, size: setattr(w, 'text_size', size))
             titles.add_widget(label)
         header.add_widget(titles)
+        self.settings_button = self.button('⚙', self.settings_menu.menu)
+        self.settings_button.size_hint = (None, None)
+        self.settings_button.size = (dp(52), dp(52))
+        self.settings_button.pos_hint = {'center_y': 0.5}
+        self.settings_button._nte_accessibility_label = 'Einstellungen'
+        header.add_widget(self.settings_button)
         self.header_widgets = {
             'header': header,
             'kiwi': kiwi,
@@ -625,6 +676,8 @@ class ComparisonApp(App):
             'subtitle': subtitle,
         }
         self.root_box.add_widget(header)
+        self.root_box.add_widget(self.persistence_notice)
+        self.settings_menu.refresh_notice()
         self.segments = StepSegments()
         self.root_box.add_widget(self.segments)
         self.progress = self.label('', 17, bold=True)
@@ -669,6 +722,10 @@ class ComparisonApp(App):
             )
         return self.root_box
 
+    def persist_completed_change(self):
+        if self.persistence is not None:
+            self.persistence.completed_change()
+
     def go_back(self):
         self.dismiss_keyboard()
         before = self.vm.step
@@ -679,6 +736,7 @@ class ComparisonApp(App):
                 'step', action='back', before=before, after=self.vm.step
             )
         self.render()
+        self.persist_completed_change()
 
     def go_next(self):
         self.dismiss_keyboard()
@@ -694,16 +752,19 @@ class ComparisonApp(App):
             if self.debug:
                 self.debug.result()
         self.render()
+        self.persist_completed_change()
 
     def change(self, method, value):
         self.dismiss_keyboard()
         method(value)
         self.render()
+        self.persist_completed_change()
 
     def profile_change(self, key, value):
         self.dismiss_keyboard()
         self.vm.set_override(key, value)
         self.render()
+        self.persist_completed_change()
 
     PAGE_FIELDS = (
         'inputs',
@@ -1411,6 +1472,7 @@ class ComparisonApp(App):
         self.sync_input_values(fields)
         if self.debug:
             self.debug.journal.emit('zero_bonus', group=name, parts=parts)
+        self.persist_completed_change()
 
     def values_screen(self, parts=False):
         self.body.add_widget(self.label(T.SWAP_NOTE if parts else T.CURRENT_NOTE))
@@ -1473,6 +1535,9 @@ class ComparisonApp(App):
         self.result_warmup.cancel('BACKGROUND')
         self.dismiss_keyboard()
         self.active_touches.clear()
+        if self.persistence is not None:
+            self.persistence.completed_change()
+            self.persistence.flush()
         if self.debug:
             self.debug.journal.flush_inputs(force=True)
             self.debug.journal.emit('app_pause')
@@ -1493,6 +1558,9 @@ class ComparisonApp(App):
 
     def on_stop(self):
         self.result_warmup.cancel('STOPPED')
+        if self.persistence is not None:
+            self.persistence.completed_change()
+            self.persistence.stop()
         if self.keyboard_viewport:
             self.keyboard_viewport.stop()
         self.dismiss_keyboard()

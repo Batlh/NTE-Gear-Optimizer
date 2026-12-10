@@ -1,0 +1,105 @@
+[
+  {
+    "input": {
+      "z": null,
+      "ä": "–",
+      "a": "1.5"
+    },
+    "canonical_utf8": "{\"a\":\"1.5\",\"z\":null,\"ä\":\"–\"}",
+    "sha256": "323a0d93942d36c83171b04e6f502d72c50f36f71161d215f634d8fd793eabdb"
+  },
+  {
+    "input": {
+      "value": "0",
+      "unknown": null,
+      "label": "Ä ü ß 🥝"
+    },
+    "canonical_utf8": "{\"label\":\"Ä ü ß 🥝\",\"unknown\":null,\"value\":\"0\"}",
+    "sha256": "149cff85fec695e6b3998fa3a710f5b47e0b06a710606a5bc3452ad58d5b1511"
+  },
+  {
+    "input": {
+      "format_version": 2,
+      "id": "synthetic-2c1",
+      "name": "SYNTHETISCH – kein Spielbeleg",
+      "data_stamp": {
+        "package_id": "NTE_PATCH_1.5",
+        "package_sha256": "3E274117D8D842A3BDA679284EFC6A39F50FF50CEBD95E79D6B9D15260552D8B"
+      },
+      "updated_utc": "2026-12-11T00:00:00+00:00",
+      "state": {
+        "character_id": "ADLER",
+        "ark_id": null,
+        "profile_id": null,
+        "branch_id": null,
+        "overrides": {
+          "ProfileType": "DAMAGE",
+          "ScalingStat": "ANG",
+          "CritEligible": "FALSE",
+          "BreakEligible": "FALSE",
+          "CycleType": "NONE"
+        },
+        "step": 0,
+        "current": {
+          "ScaleDirect": "2560",
+          "UniversalPP": "10",
+          "ElementPP": "0",
+          "SkillPP": "0",
+          "OtherPP": "0",
+          "ReductionPP": "0"
+        },
+        "item_x": {
+          "ScaleDirect": "100",
+          "UniversalPP": "0"
+        },
+        "item_y": {
+          "ScaleDirect": "120",
+          "UniversalPP": "0"
+        },
+        "white_panel_base": null,
+        "ark_level": null,
+        "input_status": {
+          "current.ScaleDirect": {
+            "kind": "VALUE"
+          },
+          "current.UniversalPP": {
+            "kind": "VALUE"
+          },
+          "current.ElementPP": {
+            "kind": "VALUE"
+          },
+          "current.SkillPP": {
+            "kind": "VALUE"
+          },
+          "current.OtherPP": {
+            "kind": "VALUE"
+          },
+          "current.ReductionPP": {
+            "kind": "VALUE"
+          },
+          "item_x.ScaleDirect": {
+            "kind": "VALUE"
+          },
+          "item_x.UniversalPP": {
+            "kind": "VALUE"
+          },
+          "item_y.ScaleDirect": {
+            "kind": "VALUE"
+          },
+          "item_y.UniversalPP": {
+            "kind": "VALUE"
+          },
+          "white_panel_base": {
+            "kind": "EMPTY"
+          },
+          "ark_level": {
+            "kind": "EMPTY"
+          }
+        }
+      },
+      "modified": false
+    },
+    "canonical_utf8": "{\"data_stamp\":{\"package_id\":\"NTE_PATCH_1.5\",\"package_sha256\":\"3E274117D8D842A3BDA679284EFC6A39F50FF50CEBD95E79D6B9D15260552D8B\"},\"format_version\":2,\"id\":\"synthetic-2c1\",\"modified\":false,\"name\":\"SYNTHETISCH – kein Spielbeleg\",\"state\":{\"ark_id\":null,\"ark_level\":null,\"branch_id\":null,\"character_id\":\"ADLER\",\"current\":{\"ElementPP\":\"0\",\"OtherPP\":\"0\",\"ReductionPP\":\"0\",\"ScaleDirect\":\"2560\",\"SkillPP\":\"0\",\"UniversalPP\":\"10\"},\"input_status\":{\"ark_level\":{\"kind\":\"EMPTY\"},\"current.ElementPP\":{\"kind\":\"VALUE\"},\"current.OtherPP\":{\"kind\":\"VALUE\"},\"current.ReductionPP\":{\"kind\":\"VALUE\"},\"current.ScaleDirect\":{\"kind\":\"VALUE\"},\"current.SkillPP\":{\"kind\":\"VALUE\"},\"current.UniversalPP\":{\"kind\":\"VALUE\"},\"item_x.ScaleDirect\":{\"kind\":\"VALUE\"},\"item_x.UniversalPP\":{\"kind\":\"VALUE\"},\"item_y.ScaleDirect\":{\"kind\":\"VALUE\"},\"item_y.UniversalPP\":{\"kind\":\"VALUE\"},\"white_panel_base\":{\"kind\":\"EMPTY\"}},\"item_x\":{\"ScaleDirect\":\"100\",\"UniversalPP\":\"0\"},\"item_y\":{\"ScaleDirect\":\"120\",\"UniversalPP\":\"0\"},\"overrides\":{\"BreakEligible\":\"FALSE\",\"CritEligible\":\"FALSE\",\"CycleType\":\"NONE\",\"ProfileType\":\"DAMAGE\",\"ScalingStat\":\"ANG\"},\"profile_id\":null,\"step\":0,\"white_panel_base\":null},\"updated_utc\":\"2026-12-11T00:00:00+00:00\"}",
+    "sha256": "d348186768a78accc57c4c887e4ecd80a8d985612c74a1bf48f4c4d7c462835f"
+  }
+]

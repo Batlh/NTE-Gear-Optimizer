@@ -236,6 +236,7 @@ def test_new_selection_flushes_old_field_before_global_model_changes():
             dismiss_keyboard=lambda: events.append('flush'),
             vm=SimpleNamespace(set_override=lambda *args: events.append('mutate')),
             render=lambda: events.append('render'),
+            persist_completed_change=lambda: None,
         )
         code = ast.Module(body=[method], type_ignores=[])
         ns = {}

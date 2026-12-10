@@ -333,6 +333,9 @@ try:
     context = 'GRAPHICS_IDLE'
     menu()
     action('Grafik-Diagnose')
+    context = 'GRAPHICS_CARD_TEXTURE_OBSERVATION_TOGGLE'
+    action('Karten-/Texturbeobachtung')
+    action('Karten-/Texturbeobachtung')
     action('5 Sekunden Ruhe messen')
     time.sleep(7)
     context = 'FULL_REPORT_SELECT'
@@ -352,7 +355,10 @@ try:
     shot('export_complete')
     action('Schließen')
     ui.collect_private_debug()
-    # At first step with no transient layer, native default backgrounds the task.
+    # 2C-1: first root Back is a notice; a second within 2 s exits.
+    ui.adb('shell', 'input', 'keyevent', '4')
+    time.sleep(0.25)
+    assert ui.adb('shell', 'pidof', PKG).strip(), 'First root Back exited'
     ui.adb('shell', 'input', 'keyevent', '4')
     time.sleep(1)
     from a10_activity_evidence import home_focus_evidence
@@ -392,7 +398,7 @@ try:
     assert evidence['status'] == 'PASS', evidence
     checks.append(
         {
-            'name': 'BACK_FIRST_STEP_ANDROID_DEFAULT',
+            'name': 'BACK_FIRST_STEP_DOUBLE_PRESS_EXIT',
             'status': 'PASS',
             'evidence': evidence,
         }

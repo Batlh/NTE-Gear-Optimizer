@@ -1,0 +1,26 @@
+name: Bug report / Fehler melden
+description: Report a reproducible problem / Nachvollziehbaren Fehler melden
+body:
+  - type: input
+    id: device
+    attributes:
+      label: Device and OS / Gerät und Betriebssystem
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: App version / App-Version
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps, expected and actual result / Schritte, Erwartung und Ergebnis
+    validations:
+      required: true
+  - type: textarea
+    id: debug
+    attributes:
+      label: Debug report / Debug-Bericht
+      description: Attach the short report after checking it for private information. / Kurzbericht nach Prüfung auf private Informationen anhängen.

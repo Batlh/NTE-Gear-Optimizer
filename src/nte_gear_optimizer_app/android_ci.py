@@ -346,6 +346,24 @@ def install_probe(app):
                 else None,
             },
             'debug_button': rect(app.debug_button),
+            'settings_button': rect(app.settings_button),
+            'persistence': {
+                'notice': app.persistence_notice.text,
+                'records': [
+                    {'id': r['id'], 'name': r['name'], 'modified': r['modified']}
+                    for r in app.persistence.store.records
+                ],
+                'current': app.persistence.store.current,
+                'pending': app.persistence.pending is not None,
+                'name_input': {
+                    'rect': rect(app.settings_menu.name_input),
+                    'text': app.settings_menu.name_input.text,
+                    'focus': app.settings_menu.name_input.focus,
+                }
+                if app.settings_menu.name_input is not None
+                and app.settings_menu.name_input.parent is not None
+                else None,
+            },
             'screen_awake': app.debug.screen_awake.snapshot(),
             'result_texture_warmup': app.result_warmup.snapshot(),
             'character_id': app.vm.character_id,

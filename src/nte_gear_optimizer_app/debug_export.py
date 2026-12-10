@@ -28,7 +28,14 @@ def android_share_context():
     }
 
 
-def android_share(report, filename, *, context=None):
+def android_share(
+    report,
+    filename,
+    *,
+    context=None,
+    mime='text/plain',
+    chooser_title='Debug-Bericht teilen oder speichern',
+):
     from jnius import autoclass, cast
 
     context = context if context is not None else android_share_context()
@@ -45,7 +52,7 @@ def android_share(report, filename, *, context=None):
     )
     intent_type = autoclass('android.content.Intent')
     intent = intent_type(intent_type.ACTION_SEND)
-    intent.setType('text/plain')
+    intent.setType(mime)
     intent.putExtra(intent_type.EXTRA_STREAM, cast('android.os.Parcelable', uri))
     intent.setClipData(
         autoclass('android.content.ClipData').newRawUri('NTE Debugbericht', uri)
@@ -56,7 +63,7 @@ def android_share(report, filename, *, context=None):
     # Java interface explicitly instead of relying on implicit conversion.
     title = cast(
         'java.lang.CharSequence',
-        autoclass('java.lang.String')('Debug-Bericht teilen oder speichern'),
+        autoclass('java.lang.String')(chooser_title),
     )
     from android.runnable import run_on_ui_thread
     import threading
@@ -81,7 +88,7 @@ def android_share(report, filename, *, context=None):
     return filename
 
 
-def android_download(report, filename):
+def android_download(report, filename, *, mime='text/plain'):
     from jnius import autoclass
 
     if autoclass('android.os.Build$VERSION').SDK_INT < 29:
@@ -92,7 +99,7 @@ def android_download(report, filename):
     values = autoclass('android.content.ContentValues')()
     # Strings also avoid ambiguous boxed Integer/Long JNI overloads.
     values.put('_display_name', filename)
-    values.put('mime_type', 'text/plain')
+    values.put('mime_type', mime)
     values.put('relative_path', 'Download/')
     values.put('is_pending', '1')
     resolver = activity.getContentResolver()

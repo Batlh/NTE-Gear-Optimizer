@@ -417,3 +417,29 @@ während der Gesten nach dem ersten Betreten. Windows/AVD liefern nur relative
 Gegenproben, keinen Samsung-PASS. Das Ausrollen und die Kernberechnung dürfen nicht
 verschlechtert werden. Der neue Samsung-Daumen-/ADB-Test wird erst nach Review
 durch den Nutzer bzw. Review ausgeführt, nicht lokal durch den Builder.
+
+
+## Phase 2C-1 – Einstellungen und Vergleiche (noch am Gerät zu prüfen)
+
+Teststand, keine Release-Freigabe. Update ohne Deinstallation über 2A-10.
+1. Zahnrad in jedem Schritt öffnen. Bildschirm anlassen AN, App beenden und
+   neu starten: AN und tatsächliche Wirkung prüfen; AUS wieder normal.
+2. Charakter/Ark/Level, Leistungsart/Zweig, aktuelle Werte und beide Teile
+   eingeben. Nach Übernahme beenden/force-stop, neu starten: alle Eingaben und
+   zuletzt besuchter Schritt wieder da; Ergebnis neu berechnet.
+3. Vergleich unter Namen speichern, Liste mit Charakter/Datum öffnen, laden,
+   umbenennen. Gleicher Name verlangt Überschreibbestätigung. Löschen abbrechen
+   und erst dann ausdrücklich bestätigen.
+4. Einen und alle Vergleiche als JSON exportieren (Downloads/Teilen).
+   Eine Kopie mit geändertem Spielwert ohne neue Prüfsumme über Systemauswahl
+   importieren: geladen, sichtbar verändert, kein Rechenverbot. Nach erneutem
+   Export und Neustart weiter markiert. Erst eigenes Bearbeiten und Speichern
+   entfernt die Markierung. Ungültige IDs/Zahlen werden je Datensatz abgewiesen.
+5. Zurück: Tastatur schließen, Dialog schließen, vorheriger Schritt. In
+   Schritt 1 erster Druck Hinweis, zweiter innerhalb 2 s beendet; nach 2 s
+   beginnt das Zählen erneut. Aktueller Stand bleibt gespeichert.
+6. Diagnose Karten-/Texturbeobachtung in Grafik-Diagnose und Skalierung erst
+   nach Leistungstyp Schaden anhand des aktuellen Zustands treffen. ADB-Ziele
+   sind gemessen, Emulatorwerte sind keine Samsung-Koordinatengarantie.
+7. Keine Netzwerk- oder Speicherberechtigungsabfrage. Datendateien bleiben
+   im app-eigenen Speicher; Exporte erfolgen nur auf ausdrückliche Aktion.

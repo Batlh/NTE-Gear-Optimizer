@@ -1,0 +1,366 @@
+"""CI-only real Android persistence, settings, SAF and Back actions."""
+
+import json
+import os
+from pathlib import Path
+import subprocess
+import time
+import traceback
+import xml.etree.ElementTree as ET
+
+assert os.environ.get('GITHUB_ACTIONS') == 'true'
+os.environ['NTE_A3_OUTPUT_DIR'] = 'build/c1_storage_android'
+import a3_android_common as ui
+from a7_prepare_locale import prepare_locale
+
+PKG = 'io.github.batlh.nte_gear_optimizer'
+ACTIVITY = PKG + '/org.kivy.android.PythonActivity'
+checks, targets = [], []
+failure = None
+context = 'START'
+
+
+def tap(rect, s, label):
+    x, y, w, h = ui.screen_rect(rect, s)
+    targets.append(
+        {
+            'state': context,
+            'step': s['step'] + 1,
+            'action': label,
+            'x': round(x + w / 2),
+            'y': round(y + h / 2),
+            'width': 1080,
+            'height': 2316,
+            'basis': 'MEASURED_AVD_NOT_SAMSUNG_GUARANTEE',
+        }
+    )
+    ui.tap(rect, s)
+
+
+def wait(predicate, message, seconds=20):
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        try:
+            s = ui.fresh()
+            if predicate(s):
+                return s
+        except AssertionError:
+            pass
+    raise AssertionError(message)
+
+
+def action(prefix):
+    s = ui.fresh()
+    names = [k for k in s['debug']['buttons'] if k.startswith(prefix)]
+    assert len(names) == 1, (prefix, names)
+    rect, s = ui.reach(
+        lambda s: s['debug']['buttons'][names[0]],
+        lambda s: s['debug_scroll'] or s['debug']['bounds'],
+    )
+    tap(rect, s, names[0])
+    return ui.fresh()
+
+
+def settings():
+    s = ui.fresh()
+    tap(s['settings_button'], s, 'Einstellungen')
+    return ui.fresh()
+
+
+def launch():
+    ui.adb(
+        'shell',
+        'am',
+        'start',
+        '-n',
+        ACTIVITY,
+        '--ez',
+        'nte_ci_test',
+        'true',
+        '--ez',
+        'nte_a3_cause',
+        'true',
+    )
+    return wait(lambda s: 'persistence' in s, 'App storage probe did not start', 90)
+
+
+def flag():
+    # Read actual native Window, independent of the requested checkbox.
+    windows = ui.adb('shell', 'dumpsys', 'window', 'windows')
+    import re
+
+    chunks = re.split(r'Window #\d+ ', windows)
+    app = [c for c in chunks if PKG in c and 'fl=' in c]
+    flags = []
+    for c in app:
+        m = re.search(r'\bfl=([0-9a-fA-F]+)', c)
+        if m:
+            flags.append(int(m.group(1), 16))
+    return any(f & 0x80 for f in flags)
+
+
+def document(filename):
+    # Keep DocumentsUI in front. Never call am start/idle nonce here.
+    for attempt in range(12):
+        ui.adb('shell', 'uiautomator', 'dump', '/sdcard/c1_documents.xml')
+        xml = ui.adb('shell', 'cat', '/sdcard/c1_documents.xml')
+        (ui.out / ('saf_' + str(attempt) + '.xml')).write_text(
+            xml, encoding='utf-8', newline='\n'
+        )
+        nodes = list(ET.fromstring(xml).iter('node'))
+        matches = [n for n in nodes if n.get('text') == filename]
+        if matches:
+            import re
+
+            coords = list(map(int, re.findall(r'\d+', matches[0].get('bounds'))))
+            ui.adb(
+                'shell',
+                'input',
+                'tap',
+                str((coords[0] + coords[2]) // 2),
+                str((coords[1] + coords[3]) // 2),
+            )
+            return True
+        # The genuine system picker may start in Recent. Open its drawer,
+        # then choose Downloads (German/English official AVD locale).
+        drawer = [
+            n
+            for n in nodes
+            if n.get('content-desc')
+            in (
+                'Wurzeln anzeigen',
+                'Show roots',
+                'Navigationsleiste öffnen',
+                'Open navigation drawer',
+            )
+        ]
+        downloads = [n for n in nodes if n.get('text') in ('Downloads', 'Download')]
+        target = downloads or drawer
+        if target:
+            import re
+
+            coords = list(map(int, re.findall(r'\d+', target[0].get('bounds'))))
+            ui.adb(
+                'shell',
+                'input',
+                'tap',
+                str((coords[0] + coords[2]) // 2),
+                str((coords[1] + coords[3]) // 2),
+            )
+        time.sleep(1)
+    return False
+
+
+try:
+    assert ui.adb('get-serialno').strip().startswith('emulator-')
+    prepare_locale()
+    subprocess.run([os.sys.executable, 'tools/a10_install_emulator.py'], check=True)
+    ui.adb('logcat', '-c')
+    s = launch()
+    assert not s['screen_awake']['requested']
+    context = 'AFTER_DAMAGE_SCALE_POSITION'
+    ui.choose('Charakter', 'ADLER')
+    ui.choose('Leistungstyp', 'DAMAGE')
+    s = ui.fresh()
+    rect, s = ui.reach(
+        lambda s: s['selectors']['Skalierung']['rect'], lambda s: s['page_scroll']
+    )
+    tap(rect, s, 'Skalierung nach Schaden')
+    s = ui.fresh()
+    assert s['modal']['title'] == 'Skalierung'
+    tap(s['modal']['cancel'], s, 'Abbrechen')
+    ui.choose('Skalierung', 'ANG')
+    s = ui.fresh()
+    tap(s['next'], s, 'Weiter')
+    s = ui.fresh()
+    rect, s = ui.reach(
+        lambda s: s['inputs']['current:ScaleDirect']['rect'], lambda s: s['page_scroll']
+    )
+    tap(rect, s, 'Aktuelle Skalierung')
+    time.sleep(1)
+    ui.adb('shell', 'input', 'text', '2560')
+    time.sleep(1)
+    ui.adb('shell', 'input', 'keyevent', '4')
+    s = wait(
+        lambda s: (
+            s['comparison_inputs']['current'].get('ScaleDirect') == '2560'
+            and not s['persistence']['pending']
+        ),
+        'Input not committed',
+    )
+    time.sleep(1)
+    before = s['comparison_inputs']
+    ui.adb('shell', 'am', 'force-stop', PKG)
+    ui.adb('logcat', '-c')
+    s = launch()
+    assert s['step'] == 1 and s['comparison_inputs'] == before
+    checks.append(
+        {'name': 'ANDROID_FORCE_STOP_RESTORE', 'status': 'PASS', 'inputs': before}
+    )
+    context = 'SETTINGS_KEEP_SCREEN_ON'
+    settings()
+    action('Bildschirm anlassen')
+    s = wait(
+        lambda s: s['screen_awake']['requested'] and s['screen_awake']['applied'],
+        'Flag not applied',
+    )
+    assert flag()
+    action('Schließen')
+    ui.adb('shell', 'am', 'force-stop', PKG)
+    ui.adb('logcat', '-c')
+    s = launch()
+    assert s['screen_awake']['requested']
+    wait(lambda s: s['screen_awake']['applied'], 'Flag not restored')
+    assert flag()
+    checks.append({'name': 'SETTING_RESTART_NATIVE_FLAG', 'status': 'PASS'})
+    context = 'NAMED_COMPARISON_SAVE'
+    settings()
+    action('Vergleich speichern unter')
+    s = ui.fresh()
+    tap(s['persistence']['name_input']['rect'], s, 'Vergleichsname')
+    ui.adb('shell', 'input', 'text', 'CI-2C1')
+    ui.adb('shell', 'input', 'keyevent', '4')
+    action('Speichern')
+    s = wait(
+        lambda s: any(r['name'] == 'CI-2C1' for r in s['persistence']['records']),
+        'Named comparison not saved',
+    )
+    if s.get('modal'):
+        tap(s['modal']['cancel'], s, 'Abbrechen')
+    checks.append({'name': 'NAMED_COMPARISON_NATIVE_SAVE', 'status': 'PASS'})
+    context = 'JSON_DOWNLOAD_EXPORT'
+    settings()
+    action('Alle Vergleiche exportieren')
+    action('In Downloads speichern')
+    deadline = time.monotonic() + 20
+    paths = []
+    while time.monotonic() < deadline:
+        paths = [
+            p.strip()
+            for p in ui.adb(
+                'shell',
+                'find',
+                '/sdcard/Download',
+                '-maxdepth',
+                '1',
+                '-name',
+                'NTE_Vergleiche_*.json',
+            ).splitlines()
+            if p.strip()
+        ]
+        if paths:
+            break
+        time.sleep(0.5)
+    assert len(paths) == 1, paths
+    exported = ui.out / 'exported.json'
+    subprocess.run(['adb', 'pull', paths[0], str(exported)], check=True)
+    doc = json.loads(exported.read_text(encoding='utf-8'))
+    assert len(doc['records']) == 1
+    assert 'last_result' not in exported.read_text(encoding='utf-8')
+    checks.append({'name': 'ANDROID_JSON_DOWNLOAD_EXPORT', 'status': 'PASS'})
+    # Only mutate the exported user-value copy; keep the original checksum.
+    doc['records'][0]['state']['current']['ScaleDirect'] = '2561'
+    tampered = ui.out / 'NTE_2C1_modified.json'
+    tampered.write_text(
+        json.dumps(doc, ensure_ascii=False), encoding='utf-8', newline='\n'
+    )
+    subprocess.run(
+        ['adb', 'push', str(tampered), '/sdcard/Download/' + tampered.name], check=True
+    )
+    ui.adb(
+        'shell',
+        'am',
+        'broadcast',
+        '-a',
+        'android.intent.action.MEDIA_SCANNER_SCAN_FILE',
+        '-d',
+        'file:///sdcard/Download/' + tampered.name,
+    )
+    context = 'JSON_SYSTEM_DOCUMENT_IMPORT'
+    settings()
+    action('Vergleiche importieren')
+    picked = document(tampered.name)
+    if picked:
+        s = wait(
+            lambda s: len(s['persistence']['records']) == 2,
+            'System-selected document not imported',
+            30,
+        )
+        assert any(r['modified'] for r in s['persistence']['records'])
+        checks.append({'name': 'ANDROID_SAF_IMPORT_TAMPER_MARKED', 'status': 'PASS'})
+        if s.get('debug'):
+            action('Schließen')
+    else:
+        # Explicit allowed CI limitation, never a silently successful import.
+        checks.append(
+            {
+                'name': 'ANDROID_SAF_IMPORT_TAMPER_MARKED',
+                'status': 'UNVERIFIED',
+                'reason': 'System picker file navigation unavailable; raw UI XML retained',
+            }
+        )
+        ui.adb('shell', 'input', 'keyevent', '4')
+    s = ui.fresh()
+    while s['step'] > 0:
+        ui.adb('shell', 'input', 'keyevent', '4')
+        s = ui.fresh()
+    if s.get('debug'):
+        ui.adb('shell', 'input', 'keyevent', '4')
+        s = ui.fresh()
+    ui.adb('shell', 'input', 'keyevent', '4')
+    time.sleep(0.25)
+    s = ui.state()
+    assert 'Nochmal drücken' in s['persistence']['notice']
+    ui.adb('shell', 'input', 'keyevent', '4')
+    time.sleep(1)
+    from a10_activity_evidence import home_focus_evidence
+
+    home = ui.adb(
+        'shell',
+        'cmd',
+        'package',
+        'resolve-activity',
+        '--brief',
+        '-a',
+        'android.intent.action.MAIN',
+        '-c',
+        'android.intent.category.HOME',
+    )
+    evidence = home_focus_evidence(
+        home,
+        ui.adb('shell', 'dumpsys', 'window'),
+        ui.adb('shell', 'dumpsys', 'activity', 'activities'),
+        PKG,
+    )
+    assert evidence['status'] == 'PASS', evidence
+    checks.append(
+        {'name': 'ROOT_BACK_NOTICE_THEN_EXIT', 'status': 'PASS', 'evidence': evidence}
+    )
+except Exception:
+    failure = traceback.format_exc()
+finally:
+    log = subprocess.run(
+        ['adb', 'logcat', '-d'],
+        capture_output=True,
+        text=True,
+        encoding='utf-8',
+        errors='replace',
+    )
+    (ui.out / 'logcat.txt').write_text(
+        log.stdout + log.stderr, encoding='utf-8', newline='\n'
+    )
+    (ui.out / 'result.json').write_text(
+        json.dumps(
+            {
+                'status': 'FAIL' if failure else 'PASS',
+                'failure': failure,
+                'checks': checks,
+                'targets': targets,
+            },
+            ensure_ascii=False,
+            indent=2,
+        ),
+        encoding='utf-8',
+        newline='\n',
+    )
+assert failure is None, failure

@@ -1,4 +1,4 @@
-"""Session preference with a foreground-only Android window effect."""
+"""Foreground-only Android window effect; persistence belongs to settings."""
 
 
 class ScreenAwake:
@@ -80,7 +80,7 @@ class ScreenAwake:
             'applied': self.applied,
             'status': self.status,
             'label': self.label(),
-            'scope': 'Session-only preference. Native flag off in background, restored on resume if requested. Restart defaults off.',
+            'scope': 'App setting, default off for a new installation. Native flag off in background and restored on resume. Settings controller restores saved preference after restart.',
         }
 
 

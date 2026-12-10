@@ -65,6 +65,7 @@ jobs:
     timeout-minutes: 90
     env:
       JAVA_HOME: /usr/lib/jvm/java-17-openjdk-amd64
+      NTE_TEST_BUILD: '1'
       NTE_ANDROID_ABI: ${{ matrix.abi }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
@@ -75,7 +76,7 @@ jobs:
       - name: Restore only this order's exact download cache
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
         id: android-cache
-        if: env.NTE_RELEASE_BUILD != '1'
+        if: env.NTE_TEST_BUILD == '1'
         with:
           path: |
             ~/.buildozer/android/platform/android-sdk
@@ -85,10 +86,10 @@ jobs:
             ~/.gradle/wrapper/dists
             ~/.gradle/caches/modules-2/files-2.1
             build/a10_cache_checksums.json
-          key: nte-2A-10-${{ matrix.abi }}-${{ hashFiles('build_recipes/**', 'requirements-android.txt', 'buildozer.spec', 'tools/configure_android_ci.py', 'tools/android_ime_hook.py', '.github/scripts/a10_cache_integrity.py', '.github/scripts/a10_prepare_sdk.py') }}
+          key: nte-2C-1-${{ matrix.abi }}-${{ hashFiles('build_recipes/**', 'requirements-android.txt', 'buildozer.spec', 'tools/configure_android_ci.py', 'tools/android_ime_hook.py', '.github/scripts/a10_cache_integrity.py', '.github/scripts/a10_prepare_sdk.py') }}
       - name: Verify restored download bytes before use
         id: cache-verify
-        if: env.NTE_RELEASE_BUILD != '1'
+        if: env.NTE_TEST_BUILD == '1'
         env:
           NTE_CACHE_SCOPE: ${{ steps.android-cache.outputs.cache-primary-key }}
           NTE_CACHE_HIT: ${{ steps.android-cache.outputs.cache-hit }}
@@ -101,14 +102,14 @@ jobs:
       - run: python tools/stage_android.py
       - run: python tools/a4_run_android_build.py
       - name: Checksum complete downloaded bytes even if native build failed
-        if: always() && env.NTE_RELEASE_BUILD != '1' && steps.android-cache.outcome == 'success' && steps.cache-verify.outcome == 'success'
+        if: always() && env.NTE_TEST_BUILD == '1' && steps.android-cache.outcome == 'success' && steps.cache-verify.outcome == 'success'
         id: cache-checksums
         env:
           NTE_CACHE_SCOPE: ${{ steps.android-cache.outputs.cache-primary-key }}
         run: python .github/scripts/a10_cache_integrity.py record
       - name: Save only this order's checksummed downloads
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830
-        if: always() && env.NTE_RELEASE_BUILD != '1' && steps.cache-checksums.outcome == 'success' && steps.android-cache.outputs.cache-hit != 'true'
+        if: always() && env.NTE_TEST_BUILD == '1' && steps.cache-checksums.outcome == 'success' && steps.android-cache.outputs.cache-hit != 'true'
         with:
           path: |
             ~/.buildozer/android/platform/android-sdk
@@ -150,6 +151,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:
+      NTE_TEST_BUILD: '1'
       NTE_ANDROID_ABI: x86_64
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
@@ -159,6 +161,7 @@ jobs:
       - name: Restore exact cache on a fresh isolated runner
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
         id: android-cache
+        if: env.NTE_TEST_BUILD == '1'
         with:
           path: |
             ~/.buildozer/android/platform/android-sdk
@@ -168,9 +171,10 @@ jobs:
             ~/.gradle/wrapper/dists
             ~/.gradle/caches/modules-2/files-2.1
             build/a10_cache_checksums.json
-          key: nte-2A-10-x86_64-${{ hashFiles('build_recipes/**', 'requirements-android.txt', 'buildozer.spec', 'tools/configure_android_ci.py', 'tools/android_ime_hook.py', '.github/scripts/a10_cache_integrity.py', '.github/scripts/a10_prepare_sdk.py') }}
+          key: nte-2C-1-x86_64-${{ hashFiles('build_recipes/**', 'requirements-android.txt', 'buildozer.spec', 'tools/configure_android_ci.py', 'tools/android_ime_hook.py', '.github/scripts/a10_cache_integrity.py', '.github/scripts/a10_prepare_sdk.py') }}
           fail-on-cache-miss: true
       - name: Prove exact cache hit and all download checksums
+        if: env.NTE_TEST_BUILD == '1'
         env:
           NTE_CACHE_SCOPE: ${{ steps.android-cache.outputs.cache-primary-key }}
           NTE_CACHE_HIT: ${{ steps.android-cache.outputs.cache-hit }}

@@ -111,7 +111,7 @@ class DebugControl:
         from .screen_awake import android_screen_awake
 
         self.screen_awake = android_screen_awake(
-            platform == 'android' and self.metadata.get('test_build') is True,
+            platform == 'android',
             self.screen_awake_event,
         )
         self.export_pool = ThreadPoolExecutor(
@@ -575,8 +575,7 @@ class DebugControl:
         self.popup('Debug – nur auf diesem Gerät', actions, scroll_actions=True)
 
     def toggle_screen_awake(self):
-        self.screen_awake.request(not self.screen_awake.requested)
-        self.menu()
+        self.app.settings_menu.toggle_awake()
 
     def variant_menu(self):
         if self.variants is None or not self.variants.available:

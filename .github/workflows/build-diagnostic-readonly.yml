@@ -1,0 +1,23 @@
+name: phase2c1-build-diagnostic-readonly
+on:
+  push:
+    branches: [v029-phase2a]
+    paths: [tools/build_failure_readonly.py, .github/workflows/build-diagnostic-readonly.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  exact-existing-build-log:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - name: Read existing Gradle failure without changing any run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python tools/build_failure_readonly.py
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: exact-existing-gradle-context
+          path: build/read_only_build_diagnostic

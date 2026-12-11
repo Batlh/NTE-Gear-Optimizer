@@ -168,6 +168,30 @@ try:
 
 except Exception:
     failure = traceback.format_exc()
+    # Preserve the primary assertion. A live app probe alone cannot establish
+    # that the Android foreground window accepted the attempted native swipe.
+    for name, args in [
+        ('failure_windows.txt', ['shell', 'dumpsys', 'window', 'windows']),
+        ('failure_activities.txt', ['shell', 'dumpsys', 'activity', 'activities']),
+        ('failure_input.txt', ['shell', 'dumpsys', 'input']),
+    ]:
+        try:
+            (out / name).write_text(ui.adb(*args), encoding='utf-8', newline='\n')
+        except Exception:
+            (out / (name + '.error')).write_text(
+                traceback.format_exc(), encoding='utf-8', newline='\n'
+            )
+    try:
+        (out / 'failure_probe.json').write_text(
+            json.dumps(ui.state(), ensure_ascii=False), encoding='utf-8', newline='\n'
+        )
+        (out / 'failure_screen.png').write_bytes(
+            subprocess.check_output(['adb', 'exec-out', 'screencap', '-p'])
+        )
+    except Exception:
+        (out / 'failure_capture.error').write_text(
+            traceback.format_exc(), encoding='utf-8', newline='\n'
+        )
 finally:
     result = {
         'status': 'MEASURED' if not failure else 'FAIL',

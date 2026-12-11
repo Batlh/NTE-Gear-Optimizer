@@ -20,7 +20,7 @@ failure = None
 context = 'START'
 
 
-def tap(rect, s, label):
+def tap(rect, s, label, *, perform=True):
     x, y, w, h = ui.screen_rect(rect, s)
     targets.append(
         {
@@ -32,9 +32,11 @@ def tap(rect, s, label):
             'width': 1080,
             'height': 2316,
             'basis': 'MEASURED_AVD_NOT_SAMSUNG_GUARANTEE',
+            'performed': perform,
         }
     )
-    ui.tap(rect, s)
+    if perform:
+        ui.tap(rect, s)
 
 
 def wait(predicate, message, seconds=20):
@@ -350,6 +352,39 @@ try:
             }
         )
         ui.adb('shell', 'input', 'keyevent', '4')
+    context = 'NAMED_COMPARISON_LIST_AND_RECORD_ACTIONS'
+    settings()
+    action('Gespeicherte Vergleiche')
+    s = wait(lambda s: s.get('modal') is not None, 'Saved comparisons list missing')
+    records = s['persistence']['records']
+    chosen = next((r for r in records if r['modified']), records[0])
+    rect, s = ui.reach(
+        lambda s: next(
+            r['rect'] for r in s['modal']['rows'] if r['id'] == chosen['id']
+        ),
+        lambda s: s['modal']['scroll'],
+    )
+    tap(rect, s, 'Gespeicherten Vergleich auswählen')
+    wait(lambda s: s.get('debug') is not None, 'Saved record actions missing')
+    # Measure all new per-record actions in their real visible state, without
+    # claiming that destructive/rename actions were executed by this case.
+    for label in ('Laden', 'Umbenennen', 'Exportieren', 'Löschen', 'Zurück'):
+        rect, s = ui.reach(
+            lambda s: s['debug']['buttons'][label],
+            lambda s: s['debug_scroll'] or s['debug']['bounds'],
+        )
+        tap(rect, s, label, perform=False)
+    action('Laden')
+    s = wait(
+        lambda s: not s.get('debug') and not s.get('modal'),
+        'Named comparison did not load',
+    )
+    if chosen['modified']:
+        assert s['persistence']['current']['modified'] is True
+        assert 'Verändert oder nicht vom Tool erzeugt' in s['persistence']['notice']
+        checks.append({'name': 'ANDROID_NAMED_LOAD_VISIBLE_MARKER', 'status': 'PASS'})
+    else:
+        checks.append({'name': 'ANDROID_NAMED_LOAD', 'status': 'PASS'})
     s = ui.fresh()
     while s['step'] > 0:
         ui.adb('shell', 'input', 'keyevent', '4')

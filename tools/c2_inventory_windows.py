@@ -56,6 +56,17 @@ class InventoryProbe(Parent):
                 assert key, options
                 yield from self.action(key)
             else:
+                # Durable mutation precedes its scheduled UI callback. Wait
+                # for the ordered worker and a UI turn before declaring that
+                # no layer remains; never click through a late result modal.
+                yield from self.wait(
+                    lambda: all(f.done() for f in self.persistence.futures),
+                    'Ordered inventory work still active',
+                    180,
+                )
+                yield 0.15
+                if self.active_selector is not None or self.active_debug is not None:
+                    continue
                 return
         raise AssertionError('Layers did not close')
 
@@ -146,6 +157,13 @@ class InventoryProbe(Parent):
             yield from self.action('Stück speichern')
             yield from self.wait(
                 lambda: len(self.inventory_menu.store.records) == 1, 'Piece not saved'
+            )
+            yield from self.wait(
+                lambda: (
+                    self.active_debug is not None
+                    and 'Aktive Stücke' in self.active_debug[1]
+                ),
+                'Saved piece form completion not shown',
             )
             record = self.inventory_menu.store.records[0]
             assert record['main_stats']['STAT_ATK']['value']['value'] == '84'
@@ -248,6 +266,13 @@ class InventoryProbe(Parent):
             yield from self.wait(
                 lambda: original['id'] in self.inventory_menu.store.archived,
                 'Archive missing',
+            )
+            yield from self.wait(
+                lambda: (
+                    self.active_debug is not None
+                    and 'Aktive Stücke' in self.active_debug[1]
+                ),
+                'Archive completion menu not shown',
             )
             self.evidence.append(
                 {'name': 'WINDOWS_ARCHIVE_NO_DELETE', 'status': 'PASS'}

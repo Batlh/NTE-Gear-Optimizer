@@ -68,6 +68,8 @@ def native_file_dialog(title, path, state):
         api.FindWindowExW.restype = wintypes.HWND
         api.GetParent.restype = wintypes.HWND
         api.GetParent.argtypes = [wintypes.HWND]
+        api.IsWindowVisible.argtypes = [wintypes.HWND]
+        api.GetClassNameW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
         api.GetDlgCtrlID.argtypes = [wintypes.HWND]
         api.GetWindowThreadProcessId.argtypes = [
             wintypes.HWND,
@@ -100,6 +102,7 @@ def native_file_dialog(title, path, state):
         state['dialog_pid'] = owner.value
         assert owner.value == os.getpid(), 'Refuse foreign dialog'
         edits = []
+        children = []
         callback_type = ctypes.WINFUNCTYPE(
             wintypes.BOOL, wintypes.HWND, wintypes.LPARAM
         )
@@ -107,6 +110,14 @@ def native_file_dialog(title, path, state):
         def child(hwnd, _):
             name = ctypes.create_unicode_buffer(256)
             api.GetClassNameW(hwnd, name, 256)
+            if len(children) < 60:
+                children.append(
+                    {
+                        'class': name.value,
+                        'control_id': api.GetDlgCtrlID(hwnd),
+                        'visible': bool(api.IsWindowVisible(hwnd)),
+                    }
+                )
             if name.value == 'Edit' and api.IsWindowVisible(hwnd):
                 edits.append(hwnd)
             return True
@@ -115,7 +126,21 @@ def native_file_dialog(title, path, state):
         api.GetWindowRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
         api.SetForegroundWindow.argtypes = [wintypes.HWND]
         callback = callback_type(child)
-        api.EnumChildWindows(dialog, callback, 0)
+        ready_deadline = time.monotonic() + 15
+        previous = None
+        stable = 0
+        while time.monotonic() < ready_deadline:
+            edits.clear()
+            children.clear()
+            api.EnumChildWindows(dialog, callback, 0)
+            signature = tuple(edits)
+            stable = stable + 1 if signature and signature == previous else 0
+            previous = signature
+            if api.IsWindowVisible(dialog) and signature and stable >= 2:
+                break
+            time.sleep(0.05)
+        state['dialog_visible'] = bool(api.IsWindowVisible(dialog))
+        state['native_children'] = list(children)
         state['native_editors'] = [
             {
                 'hwnd': hwnd,
@@ -124,6 +149,7 @@ def native_file_dialog(title, path, state):
             }
             for hwnd in edits
         ]
+        assert state['dialog_visible'] and stable >= 2, state
         assert len(edits) == 1, (
             'Ambiguous native filename editors',
             state['native_editors'],

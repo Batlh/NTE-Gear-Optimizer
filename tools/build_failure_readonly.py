@@ -15,8 +15,33 @@ result = subprocess.run(
     ['gh', 'api', f'repos/Batlh/NTE-Gear-Optimizer/actions/jobs/{job}/logs'],
     stdout=subprocess.PIPE,
     stderr=subprocess.PIPE,
-    check=True,
+    check=False,
 )
+if result.returncode:
+    message = result.stderr.decode('utf-8', errors='replace')
+    message = re.sub(r'https?://\S+', '[URL omitted]', message)
+    safe = '\n'.join(
+        line
+        for line in message.splitlines()
+        if not re.search(r'password|token|secret|credential|authorization', line, re.I)
+    )
+    (target / 'fetch_failure.json').write_text(
+        json.dumps(
+            {
+                'status': 'FAIL',
+                'job': job,
+                'returncode': result.returncode,
+                'message': safe[:4000],
+                'scope': 'Read-only fetch; no retry or job mutation.',
+            },
+            ensure_ascii=False,
+            indent=2,
+        )
+        + '\n',
+        encoding='utf-8',
+        newline='\n',
+    )
+    raise SystemExit('Read-only log fetch failed; exact sanitized response retained')
 raw = result.stdout
 assert len(raw) <= 32 * 1024 * 1024
 lines = raw.decode('utf-8-sig', errors='replace').splitlines()

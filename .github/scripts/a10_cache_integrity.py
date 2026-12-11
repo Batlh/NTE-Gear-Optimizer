@@ -38,7 +38,7 @@ def main():
     assert os.environ.get('GITHUB_ACTIONS') == 'true'
     assert os.environ.get('NTE_TEST_BUILD') == '1', 'Explicit test build required'
     scope = os.environ['NTE_CACHE_SCOPE']
-    assert scope.startswith('nte-2C-1-')
+    assert scope.startswith('nte-2C-2-')
     abi = os.environ['NTE_ANDROID_ABI']
     assert abi in ('arm64-v8a', 'x86_64')
     path = Path('build/a10_cache_checksums.json')

@@ -187,7 +187,9 @@ def test_non_string_source_ref_is_local(catalog):
 
 @pytest.mark.parametrize('kind', ['module', 'cartridge', 'ark', 'assignment'])
 def test_exact_8192_byte_record_accepted_and_one_extra_byte_rejected(catalog, kind):
-    path = next((FIXTURES / 'inventory_examples').glob('size_max_' + kind + '*.json'))
+    path = next(
+        (FIXTURES / 'inventory_examples').glob('size_max_' + kind.upper() + '*.json')
+    )
     doc = json.loads(path.read_bytes())
     record = (
         next(r for r in doc['records'] if r['record_type'] == kind.upper())

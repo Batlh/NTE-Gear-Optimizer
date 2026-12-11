@@ -206,6 +206,16 @@ class InventoryProbe(Parent):
                 'Conflict not asked',
             )
             yield from self.action('Als eigene Kopie übernehmen')
+            # The worker mutates records before its UI completion callback.
+            # Observe the real summary, then close it, never race a late modal.
+            yield from self.wait(
+                lambda: (
+                    self.active_debug is not None
+                    and 'Abbrechen' in self.active_debug[1]
+                ),
+                'Import completion summary not shown',
+                120,
+            )
             yield from self.wait(
                 lambda: len(self.inventory_menu.store.records) == 2,
                 'Copy import not committed',

@@ -62,7 +62,8 @@ Canonical bytes are the interoperability contract for a future web implementatio
 Android exposes a native semantic Button named Einstellungen, with an
 accessibility click action and a touch-transparent view. Windows uses a standard
 native BUTTON at the same bounds, UI Automation Name/Invoke, WS_EX_LAYERED and
-WS_EX_TRANSPARENT plus HTTRANSPARENT. The canvas remains the ordinary mouse/touch
+WS_EX_TRANSPARENT. Its standard child window procedure is retained; only the
+own parent BN_CLICKED notification is handled. The canvas remains the ordinary mouse/touch
 target. No new framework, OS setting, service or privilege is introduced.
 The semantic targets are checked in isolated native CI; actual screen-reader
 speech and navigation still require a human assistive-technology test.

@@ -23,9 +23,6 @@ def install(app, window, clock):
 
     user = ctypes.WinDLL('user32', use_last_error=True)
     lresult = ctypes.c_ssize_t
-    proc_type = ctypes.WINFUNCTYPE(
-        lresult, wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM
-    )
     enum_type = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
     user.EnumWindows.argtypes = [enum_type, wintypes.LPARAM]
     user.GetWindowThreadProcessId.argtypes = [
@@ -54,16 +51,6 @@ def install(app, window, clock):
         wintypes.DWORD,
         wintypes.BYTE,
         wintypes.DWORD,
-    ]
-    user.SetWindowLongPtrW.restype = lresult
-    user.SetWindowLongPtrW.argtypes = [wintypes.HWND, ctypes.c_int, lresult]
-    user.CallWindowProcW.restype = lresult
-    user.CallWindowProcW.argtypes = [
-        ctypes.c_void_p,
-        wintypes.HWND,
-        wintypes.UINT,
-        wintypes.WPARAM,
-        wintypes.LPARAM,
     ]
     user.GetClientRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
     user.SetWindowPos.argtypes = [
@@ -193,23 +180,9 @@ def install(app, window, clock):
             bridge['hwnd'] = hwnd
             if not user.SetLayeredWindowAttributes(hwnd, 0, 1, 2):
                 raise ctypes.WinError(ctypes.get_last_error())
-            old_proc = [None]
-
-            def messages(hwnd, message, wparam, lparam):
-                if message == 0x0084:
-                    return -1  # HTTRANSPARENT, never eat a mouse click
-                if message == 0x00F5:  # BM_CLICK from UIA InvokePattern
-                    invoke('CHILD_BM_CLICK')
-                    return 0
-                return user.CallWindowProcW(old_proc[0], hwnd, message, wparam, lparam)
-
-            callback = proc_type(messages)
-            old_proc[0] = user.SetWindowLongPtrW(
-                hwnd, -4, ctypes.cast(callback, ctypes.c_void_p).value
-            )
-            if not old_proc[0]:
-                raise ctypes.WinError(ctypes.get_last_error())
-            bridge['callback'] = callback
+            # Keep the standard BUTTON WndProc and default accessibility
+            # provider intact. Mouse hit-through is supplied by its documented
+            # layered/transparent style; only parent BN_CLICKED is intercepted.
 
             def parent_messages(hwnd, message, wparam, lparam, identifier, data):
                 if not bridge['closed'] and settings_command(

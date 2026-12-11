@@ -35,6 +35,26 @@ else:
     raise AssertionError('Fresh visual test session unavailable')
 from a5_header_geometry import verify_rectangles
 
+# Initial CI snapshot may precede the first BoxLayout pass (title width 0).
+# Wait for positive, stable observed rectangles; alignment assertions below
+# remain unchanged and a stable misalignment still fails immediately.
+layout_observations = [s['header']]
+previous_header = None
+for _ in range(20):
+    current_header = s['header']
+    if all(r[2] > 0 and r[3] > 0 for r in current_header.values()):
+        if current_header == previous_header:
+            break
+        previous_header = current_header
+    else:
+        previous_header = None
+    s = ui.fresh()
+    layout_observations.append(s['header'])
+else:
+    raise AssertionError(('Header layout did not settle', layout_observations))
+(ui.out / 'header_layout_observations.json').write_text(
+    json.dumps(layout_observations, indent=2) + '\n', encoding='utf-8', newline='\n'
+)
 header_result = verify_rectangles(s['header'])
 (ui.out / 'header_geometry.json').write_text(
     json.dumps(header_result, indent=2) + '\n', encoding='utf-8', newline='\n'

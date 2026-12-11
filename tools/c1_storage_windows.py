@@ -104,12 +104,17 @@ $condition = New-Object System.Windows.Automation.PropertyCondition([System.Wind
 $root = [System.Windows.Automation.AutomationElement]::RootElement.FindFirst([System.Windows.Automation.TreeScope]::Children, $condition)
 if ($null -eq $root) { throw 'Own app root absent' }
 $name = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, 'Einstellungen')
-$button = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $name)
+$matches = $root.FindAll([System.Windows.Automation.TreeScope]::Descendants, $name)
+$targets = @($matches | ForEach-Object { @{name=$_.Current.Name; control_type=$_.Current.ControlType.ProgrammaticName; hwnd=$_.Current.NativeWindowHandle; class_name=$_.Current.ClassName; framework=$_.Current.FrameworkId} })
+$type = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::Button)
+$both = New-Object System.Windows.Automation.AndCondition($name, $type)
+$button = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $both)
+if ($null -eq $button) { $targets | ConvertTo-Json -Compress; throw 'Named Button target absent' }
 if ($null -eq $button) { throw 'Native Einstellungen target absent' }
 if ($button.Current.IsOffscreen -or -not $button.Current.IsEnabled) { throw 'Settings semantic target not visible/enabled' }
 $pattern = $button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern)
 $pattern.Invoke()
-@{name=$button.Current.Name; control_type=$button.Current.ControlType.ProgrammaticName; offscreen=$button.Current.IsOffscreen; pid=$button.Current.ProcessId; invoke='PASS'} | ConvertTo-Json -Compress
+@{name=$button.Current.Name; control_type=$button.Current.ControlType.ProgrammaticName; offscreen=$button.Current.IsOffscreen; pid=$button.Current.ProcessId; invoke='PASS'; targets=$targets} | ConvertTo-Json -Compress
 """.replace('__PID__', str(os.getpid()))
     result = subprocess.run(
         ['powershell.exe', '-NoProfile', '-NonInteractive', '-Command', script],

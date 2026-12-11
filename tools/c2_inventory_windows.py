@@ -160,8 +160,14 @@ class InventoryProbe(Parent):
             )
             yield from self.wait(
                 lambda: (
-                    self.active_debug is not None
-                    and 'Aktive Stücke' in self.active_debug[1]
+                    (
+                        self.active_selector is not None
+                        and self.active_selector[0] == 'Stück gespeichert – Hinweise'
+                    )
+                    or (
+                        self.active_debug is not None
+                        and 'Archivieren' in self.active_debug[1]
+                    )
                 ),
                 'Saved piece form completion not shown',
             )

@@ -139,6 +139,8 @@ jobs:
             build/certificate_public.txt
             build/android_artifact.json
             build/android_build_tail.txt
+            build/android_build_primary_errors.txt
+            build/android_build_redacted.log.gz
             build/android_build_diagnostic.json
             build/manifest_preflight
             build/android_runtime_dependencies.txt

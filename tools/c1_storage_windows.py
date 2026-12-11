@@ -15,10 +15,29 @@ root = Path(__file__).resolve().parents[1]
 base = root / 'build/c1_storage_windows'
 base.mkdir(parents=True, exist_ok=True)
 if len(sys.argv) == 1:
-    codes = [
-        subprocess.run([sys.executable, __file__, mode], check=False).returncode
-        for mode in ('prepare', 'reopen')
-    ]
+    codes = []
+    for mode in ('prepare', 'reopen'):
+        try:
+            code = subprocess.run(
+                [sys.executable, __file__, mode], check=False, timeout=240
+            ).returncode
+        except subprocess.TimeoutExpired:
+            # Only our isolated CI child is terminated by subprocess.run;
+            # already written failure evidence is kept and CI stays FAIL.
+            (base / ('timeout_' + mode + '.json')).write_text(
+                json.dumps(
+                    {
+                        'status': 'FAIL',
+                        'reason': 'OWN_TEST_PROCESS_TIMEOUT',
+                        'seconds': 240,
+                        'mode': mode,
+                    }
+                ),
+                encoding='utf-8',
+                newline='\n',
+            )
+            code = 124
+        codes.append(code)
     assert codes == [0, 0], codes
     raise SystemExit(0)
 mode = sys.argv[1]
@@ -41,11 +60,25 @@ def keys(text):
 
 
 def native_file_dialog(title, path, state):
+    dialog = None
     try:
         api = ctypes.windll.user32
         api.FindWindowW.restype = wintypes.HWND
         api.GetDlgItem.restype = wintypes.HWND
         api.FindWindowExW.restype = wintypes.HWND
+        api.GetParent.restype = wintypes.HWND
+        api.GetParent.argtypes = [wintypes.HWND]
+        api.GetDlgCtrlID.argtypes = [wintypes.HWND]
+        api.GetWindowThreadProcessId.argtypes = [
+            wintypes.HWND,
+            ctypes.POINTER(wintypes.DWORD),
+        ]
+        api.PostMessageW.argtypes = [
+            wintypes.HWND,
+            wintypes.UINT,
+            wintypes.WPARAM,
+            wintypes.LPARAM,
+        ]
         api.FindWindowW.argtypes = [wintypes.LPCWSTR, wintypes.LPCWSTR]
         api.GetDlgItem.argtypes = [wintypes.HWND, ctypes.c_int]
         api.SendMessageW.argtypes = [
@@ -62,6 +95,10 @@ def native_file_dialog(title, path, state):
                 break
             time.sleep(0.05)
         assert dialog, 'Real native dialog not found: ' + title
+        owner = wintypes.DWORD()
+        api.GetWindowThreadProcessId(dialog, ctypes.byref(owner))
+        state['dialog_pid'] = owner.value
+        assert owner.value == os.getpid(), 'Refuse foreign dialog'
         edits = []
         callback_type = ctypes.WINFUNCTYPE(
             wintypes.BOOL, wintypes.HWND, wintypes.LPARAM
@@ -79,7 +116,18 @@ def native_file_dialog(title, path, state):
         api.SetForegroundWindow.argtypes = [wintypes.HWND]
         callback = callback_type(child)
         api.EnumChildWindows(dialog, callback, 0)
-        assert len(edits) == 1, ('Ambiguous native filename editors', len(edits))
+        state['native_editors'] = [
+            {
+                'hwnd': hwnd,
+                'control_id': api.GetDlgCtrlID(hwnd),
+                'parent_control_id': api.GetDlgCtrlID(api.GetParent(hwnd)),
+            }
+            for hwnd in edits
+        ]
+        assert len(edits) == 1, (
+            'Ambiguous native filename editors',
+            state['native_editors'],
+        )
         text = ctypes.create_unicode_buffer(str(path.resolve()))
         api.SendMessageW(edits[0], 0x000C, 0, ctypes.cast(text, ctypes.c_void_p).value)
         button = api.GetDlgItem(dialog, 1)
@@ -97,6 +145,15 @@ def native_file_dialog(title, path, state):
         import traceback
 
         state['error'] = traceback.format_exc()
+        if dialog:
+            try:
+                owner = wintypes.DWORD()
+                api.GetWindowThreadProcessId(dialog, ctypes.byref(owner))
+                if owner.value == os.getpid():
+                    api.PostMessageW(dialog, 0x0010, 0, 0)
+                    state['own_failed_dialog_close_requested'] = True
+            except Exception as cleanup_error:
+                state['cleanup_error'] = str(cleanup_error)
 
 
 def invoke_settings_uia(state, hwnd):

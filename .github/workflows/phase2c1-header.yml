@@ -2,7 +2,7 @@ name: phase2c1-header-counterprobe
 on:
   push:
     branches: [v029-phase2a]
-    paths: [.github/workflows/phase2c1-header.yml]
+    paths: [.github/workflows/phase2c1-header.yml, src/nte_gear_optimizer_app/texts.py]
 permissions:
   contents: read
   actions: read

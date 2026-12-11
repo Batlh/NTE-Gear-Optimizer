@@ -113,9 +113,7 @@ FIELD_LABELS.update(
     }
 )
 
-SESSION = (
-    'Eingaben werden beim Neustart geleert. Das lokale Debugprotokoll bleibt erhalten.'
-)
+SESSION = 'Eingaben und Einstellungen werden lokal gespeichert. Das Debugprotokoll bleibt auf diesem Gerät.'
 
 GROUP_NAMES = {
     'scale': 'Skalierung',

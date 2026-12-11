@@ -7,6 +7,7 @@ values. No user-file persistence or runtime network access is introduced.
 
 import json
 from .probe_protocol import encode_probe
+from .selector_probe_bounds import selector_probe_view
 from pathlib import Path
 
 
@@ -595,7 +596,12 @@ def install_probe(app):
                 'scroll_distance': scroll.scroll_distance,
                 'touch_active': scroll._touch is not None,
                 'cancel': rect(cancel),
-                'rows': app.selector_probe_rows(rect),
+                **selector_probe_view(
+                    len(scroll.entries),
+                    lambda: app.selector_probe_rows(rect),
+                    app.selector_rows,
+                    rect,
+                ),
             }
         for line in encode_probe(state, sequence):
             print(line, flush=True)

@@ -92,11 +92,16 @@ def invoke_button(hwnd, observation):
             name=property_value(30005),
             control_type_id=property_value(30003),
             pid=property_value(30002),
+            offscreen=property_value(30022),
+            enabled=property_value(30010),
             provider=property_value(30107),
         )
         assert observation['name'] == 'Einstellungen', observation
         assert observation['control_type_id'] == 50000, observation
         assert observation['pid'] == os.getpid(), observation
+        assert observation['offscreen'] is False and observation['enabled'] is True, (
+            observation
+        )
         invoke_iid = guid('fb377fbe-8ea6-46d5-9c73-6499642d3059')
         checked(
             method(element, 14, C.c_int32, ptr, C.POINTER(ptr))(

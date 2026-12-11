@@ -357,3 +357,22 @@ def test_native_warmup_edge_keeps_unverified_and_rejects_interior():
         with pytest.raises(AssertionError):
             classify(row, pos, target, prior)
     assert classify({'status': 'MEASURED_GL_FLIP_PROXY'}, 0.5, 0, 0) is True
+
+
+def test_native_settings_returns_keyboard_to_own_host_before_modal():
+    from nte_gear_optimizer_app.settings_accessibility_windows import activate_settings
+
+    events = []
+
+    def set_focus(hwnd):
+        events.append(('focus', hwnd))
+
+    def menu():
+        events.append(('menu',))
+
+    activate_settings({'closed': False, 'parent': 123}, set_focus, menu)
+    assert events == [('focus', 123), ('menu',)]
+    for bridge in [{'closed': True, 'parent': 123}, {'closed': False, 'parent': None}]:
+        events.clear()
+        activate_settings(bridge, set_focus, menu)
+        assert events == []

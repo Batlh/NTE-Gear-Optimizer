@@ -247,6 +247,19 @@ class StorageProbe(Base):
             name = self.settings_menu.name_input
             self.click(name)
             yield from self.wait_click(lambda: name.focus, 'comparison name focused')
+            api = ctypes.windll.user32
+            api.GetFocus.restype = wintypes.HWND
+            focused = api.GetFocus()
+            self.evidence.append(
+                {
+                    'name': 'WINDOWS_NATIVE_KEYBOARD_OWNER',
+                    'hwnd': focused,
+                    'expected_sdl_parent': self.settings_accessibility['parent'],
+                }
+            )
+            assert focused == self.settings_accessibility['parent'], (
+                'Keyboard retained by native proxy instead of SDL host'
+            )
             keys('ciwin')
             yield from self.wait(lambda: name.text == 'ciwin', 'Name input missing')
             yield from self.action('Speichern')

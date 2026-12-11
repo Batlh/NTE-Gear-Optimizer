@@ -16,6 +16,15 @@ def settings_command(message, wparam, lparam, child):
     )
 
 
+def activate_settings(bridge, set_focus, open_menu):
+    # Native BUTTON invocation can own Win32 keyboard focus. Kivy modal input
+    # belongs to the same process's SDL host, never to the transparent proxy.
+    if bridge['closed'] or not bridge['parent']:
+        return
+    set_focus(bridge['parent'])
+    open_menu()
+
+
 def install(app, window, clock):
     import ctypes
     from ctypes import wintypes
@@ -63,6 +72,8 @@ def install(app, window, clock):
         wintypes.UINT,
     ]
     user.DestroyWindow.argtypes = [wintypes.HWND]
+    user.SetFocus.argtypes = [wintypes.HWND]
+    user.SetFocus.restype = wintypes.HWND
     bridge = {
         'status': 'PENDING',
         'hwnd': None,
@@ -102,7 +113,10 @@ def install(app, window, clock):
     def invoke(kind):
         bridge['invocations'].append(kind)
         bridge['invocations'] = bridge['invocations'][-16:]
-        clock.schedule_once(lambda _: app.settings_menu.menu(), 0)
+        clock.schedule_once(
+            lambda _: activate_settings(bridge, user.SetFocus, app.settings_menu.menu),
+            0,
+        )
 
     def close():
         if bridge['closed']:

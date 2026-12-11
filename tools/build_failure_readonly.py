@@ -12,7 +12,12 @@ job = 149645798291
 target = Path('build/read_only_build_diagnostic')
 target.mkdir(parents=True, exist_ok=True)
 result = subprocess.run(
-    ['gh', 'api', f'repos/Batlh/NTE-Gear-Optimizer/actions/jobs/{job}/logs'],
+    [
+        'gh',
+        'api',
+        '--allow-escape-sequences',
+        f'repos/Batlh/NTE-Gear-Optimizer/actions/jobs/{job}/logs',
+    ],
     stdout=subprocess.PIPE,
     stderr=subprocess.PIPE,
     check=False,
@@ -44,7 +49,13 @@ if result.returncode:
     raise SystemExit('Read-only log fetch failed; exact sanitized response retained')
 raw = result.stdout
 assert len(raw) <= 32 * 1024 * 1024
-lines = raw.decode('utf-8-sig', errors='replace').splitlines()
+decoded = raw.decode('utf-8-sig', errors='replace')
+decoded = re.sub(r'\x1b\[[0-?]*[ -/]*[@-~]', '', decoded)
+decoded = re.sub(r'\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)', '', decoded)
+decoded = ''.join(
+    ch for ch in decoded if ch in '\n\t' or (ord(ch) >= 32 and ord(ch) != 127)
+)
+lines = decoded.splitlines()
 wanted = set()
 for index, line in enumerate(lines):
     if re.search(

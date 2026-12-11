@@ -59,6 +59,61 @@ def keys(text):
         ctypes.windll.user32.keybd_event(key, 0, 2, 0)
 
 
+def unicode_keys(text):
+    # Win64 INPUT/KEYBDINPUT, KEYEVENTF_UNICODE. This is actual CI OS input,
+    # not a model/property override and not a local-user desktop operation.
+    class Keyboard(ctypes.Structure):
+        _fields_ = [
+            ('vk', wintypes.WORD),
+            ('scan', wintypes.WORD),
+            ('flags', wintypes.DWORD),
+            ('time', wintypes.DWORD),
+            ('extra', ctypes.c_size_t),
+        ]
+
+    class Union(ctypes.Union):
+        _fields_ = [('keyboard', Keyboard), ('mouse_size', ctypes.c_byte * 32)]
+
+    class Input(ctypes.Structure):
+        _fields_ = [('kind', wintypes.DWORD), ('data', Union)]
+
+    assert ctypes.sizeof(Input) == 40
+    api = ctypes.windll.user32
+    api.SendInput.argtypes = [wintypes.UINT, ctypes.POINTER(Input), ctypes.c_int]
+    api.SendInput.restype = wintypes.UINT
+    units = text.encode('utf-16-le')
+    for offset in range(0, len(units), 2):
+        unit = int.from_bytes(units[offset : offset + 2], 'little')
+        events = (Input * 2)()
+        for index, flags in enumerate((4, 6)):
+            events[index].kind = 1
+            events[index].data.keyboard = Keyboard(0, unit, flags, 0, 0)
+        assert api.SendInput(2, events, ctypes.sizeof(Input)) == 2
+
+
+def native_focus(api, hwnd):
+    class Gui(ctypes.Structure):
+        _fields_ = [
+            ('size', wintypes.DWORD),
+            ('flags', wintypes.DWORD),
+            ('active', wintypes.HWND),
+            ('focus', wintypes.HWND),
+            ('capture', wintypes.HWND),
+            ('menu', wintypes.HWND),
+            ('move', wintypes.HWND),
+            ('caret', wintypes.HWND),
+            ('rect', wintypes.RECT),
+        ]
+
+    api.GetGUIThreadInfo.argtypes = [wintypes.DWORD, ctypes.POINTER(Gui)]
+    thread = api.GetWindowThreadProcessId(hwnd, None)
+    info = Gui()
+    info.size = ctypes.sizeof(Gui)
+    assert info.size == 72
+    assert api.GetGUIThreadInfo(thread, ctypes.byref(info))
+    return info.focus
+
+
 def native_file_dialog(title, path, state):
     dialog = None
     try:
@@ -154,8 +209,42 @@ def native_file_dialog(title, path, state):
             'Ambiguous native filename editors',
             state['native_editors'],
         )
-        text = ctypes.create_unicode_buffer(str(path.resolve()))
-        api.SendMessageW(edits[0], 0x000C, 0, ctypes.cast(text, ctypes.c_void_p).value)
+        api.GetWindowTextW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
+
+        def editor_text():
+            buffer = ctypes.create_unicode_buffer(32768)
+            api.GetWindowTextW(edits[0], buffer, len(buffer))
+            return buffer.value
+
+        state['filename_before'] = editor_text()
+        state['expected_path'] = str(path.resolve())
+        editor_rect = wintypes.RECT()
+        assert api.GetWindowRect(edits[0], ctypes.byref(editor_rect))
+        api.SetForegroundWindow(dialog)
+        api.SetCursorPos(
+            (editor_rect.left + editor_rect.right) // 2,
+            (editor_rect.top + editor_rect.bottom) // 2,
+        )
+        api.mouse_event(0x0002, 0, 0, 0, 0)
+        api.mouse_event(0x0004, 0, 0, 0, 0)
+        focus_deadline = time.monotonic() + 5
+        while native_focus(api, dialog) != edits[0]:
+            assert time.monotonic() < focus_deadline, 'Filename editor not focused'
+            time.sleep(0.02)
+        state['focused_editor'] = native_focus(api, dialog)
+        api.keybd_event(17, 0, 0, 0)
+        api.keybd_event(65, 0, 0, 0)
+        api.keybd_event(65, 0, 2, 0)
+        api.keybd_event(17, 0, 2, 0)
+        unicode_keys(state['expected_path'])
+        typed_deadline = time.monotonic() + 5
+        while editor_text() != state['expected_path']:
+            assert time.monotonic() < typed_deadline, (
+                'Filename actual input mismatch',
+                editor_text(),
+            )
+            time.sleep(0.02)
+        state['filename_after'] = editor_text()
         button = api.GetDlgItem(dialog, 1)
         assert button
         rect = wintypes.RECT()
@@ -166,7 +255,7 @@ def native_file_dialog(title, path, state):
         api.mouse_event(0x0002, 0, 0, 0, 0)
         time.sleep(0.08)
         api.mouse_event(0x0004, 0, 0, 0, 0)
-        state['native_dialog'] = 'PASS'
+        state['native_dialog'] = 'ACTION_SENT_AWAITING_PRODUCT_RESULT'
     except Exception:
         import traceback
 
@@ -199,6 +288,9 @@ class StorageProbe(Base):
         bridge = getattr(self, 'settings_accessibility', None) or {}
         diagnostics = {
             'semantic_probe': getattr(self, 'semantic_probe', None),
+            'file_dialog_runs': [
+                dict(row) for row in getattr(self, 'file_dialog_runs', [])
+            ],
             'bridge': {
                 k: bridge.get(k)
                 for k in ('status', 'hwnd', 'parent', 'closed', 'invocations')
@@ -257,6 +349,7 @@ class StorageProbe(Base):
         )
 
     def scenarios(self):
+        self.file_dialog_runs = []
         if mode == 'prepare':
             assert self.vm.ark_level == ''
             field = self.inputs[('level', 'ArkLevel')]
@@ -363,6 +456,7 @@ class StorageProbe(Base):
             yield 0.4
             export_path = base / 'NTE_Vergleiche_CI.json'
             dialog = {}
+            self.file_dialog_runs.append(dialog)
             threading.Thread(
                 target=native_file_dialog,
                 args=('Vergleiche exportieren', export_path, dialog),
@@ -395,6 +489,7 @@ class StorageProbe(Base):
             self.click(self.settings_button)
             yield 0.4
             dialog = {}
+            self.file_dialog_runs.append(dialog)
             threading.Thread(
                 target=native_file_dialog,
                 args=('Vergleiche importieren', tampered, dialog),
@@ -436,6 +531,7 @@ class StorageProbe(Base):
             self.click(self.settings_button)
             yield 0.4
             dialog = {}
+            self.file_dialog_runs.append(dialog)
             threading.Thread(
                 target=native_file_dialog,
                 args=('Vergleiche importieren', bulk_path, dialog),

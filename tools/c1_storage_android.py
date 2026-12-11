@@ -84,19 +84,38 @@ def launch():
     return wait(lambda s: 'persistence' in s, 'App storage probe did not start', 90)
 
 
-def flag():
-    # Read actual native Window, independent of the requested checkbox.
-    windows = ui.adb('shell', 'dumpsys', 'window', 'windows')
-    import re
+# Reuse the already validated 2A-10 native Window parser, including symbolic
+# flags and bounded read-only WMS propagation waits. Do not retry the action.
+import ast
 
-    chunks = re.split(r'Window #\d+ ', windows)
-    app = [c for c in chunks if PKG in c and 'fl=' in c]
-    flags = []
-    for c in app:
-        m = re.search(r'\bfl=([0-9a-fA-F]+)', c)
-        if m:
-            flags.append(int(m.group(1), 16))
-    return any(f & 0x80 for f in flags)
+_flag_tree = ast.parse(
+    Path(__file__).with_name('a10_controls_android.py').read_text(encoding='utf-8')
+)
+_flag_method = next(
+    n
+    for n in _flag_tree.body
+    if isinstance(n, ast.FunctionDef) and n.name == 'screen_flag'
+)
+_flag_scope = {
+    'ui': ui,
+    'PKG': PKG,
+    'time': time,
+    'json': json,
+    're': __import__('re'),
+    'checks': checks,
+}
+exec(
+    compile(
+        ast.Module(body=[_flag_method], type_ignores=[]),
+        '<existing native Window flag proof>',
+        'exec',
+    ),
+    _flag_scope,
+)
+
+
+def flag(name):
+    _flag_scope['screen_flag'](name, True)
 
 
 def document(filename):
@@ -157,6 +176,27 @@ try:
     subprocess.run([os.sys.executable, 'tools/a10_install_emulator.py'], check=True)
     ui.adb('logcat', '-c')
     s = launch()
+    ui.adb('shell', 'uiautomator', 'dump', '/sdcard/c1_accessibility.xml')
+    accessibility_xml = ui.adb('shell', 'cat', '/sdcard/c1_accessibility.xml')
+    (ui.out / 'settings_accessibility.xml').write_text(
+        accessibility_xml, encoding='utf-8', newline='\n'
+    )
+    semantic = [
+        n
+        for n in ET.fromstring(accessibility_xml).iter('node')
+        if n.get('content-desc') == 'Einstellungen'
+    ]
+    assert len(semantic) == 1, (
+        'Native settings accessibility target missing or duplicated'
+    )
+    assert semantic[0].get('clickable') == 'true'
+    checks.append(
+        {
+            'name': 'ANDROID_SETTINGS_SEMANTIC_TARGET',
+            'status': 'PASS',
+            'node': semantic[0].attrib,
+        }
+    )
     assert not s['screen_awake']['requested']
     context = 'AFTER_DAMAGE_SCALE_POSITION'
     ui.choose('Charakter', 'ADLER')
@@ -185,6 +225,7 @@ try:
         lambda s: (
             s['comparison_inputs']['current'].get('ScaleDirect') == '2560'
             and not s['persistence']['pending']
+            and s['persistence']['writes_in_flight'] == 0
         ),
         'Input not committed',
     )
@@ -204,14 +245,14 @@ try:
         lambda s: s['screen_awake']['requested'] and s['screen_awake']['applied'],
         'Flag not applied',
     )
-    assert flag()
+    flag('enabled_before_restart')
     action('Schließen')
     ui.adb('shell', 'am', 'force-stop', PKG)
     ui.adb('logcat', '-c')
     s = launch()
     assert s['screen_awake']['requested']
     wait(lambda s: s['screen_awake']['applied'], 'Flag not restored')
-    assert flag()
+    flag('restored_after_restart')
     checks.append({'name': 'SETTING_RESTART_NATIVE_FLAG', 'status': 'PASS'})
     context = 'NAMED_COMPARISON_SAVE'
     settings()
@@ -260,6 +301,7 @@ try:
     checks.append({'name': 'ANDROID_JSON_DOWNLOAD_EXPORT', 'status': 'PASS'})
     # Only mutate the exported user-value copy; keep the original checksum.
     doc['records'][0]['state']['current']['ScaleDirect'] = '2561'
+    doc['records'][0]['name'] = 'Änderung – ü ß 🥝'
     tampered = ui.out / 'NTE_2C1_modified.json'
     tampered.write_text(
         json.dumps(doc, ensure_ascii=False), encoding='utf-8', newline='\n'
@@ -308,9 +350,13 @@ try:
         ui.adb('shell', 'input', 'keyevent', '4')
         s = ui.fresh()
     ui.adb('shell', 'input', 'keyevent', '4')
-    time.sleep(0.25)
-    s = ui.state()
-    assert 'Nochmal drücken' in s['persistence']['notice']
+    deadline = time.monotonic() + 1.4
+    while True:
+        s = ui.state()
+        if 'Nochmal drücken' in s['persistence']['notice']:
+            break
+        assert time.monotonic() < deadline, 'First root Back notice missing'
+        time.sleep(0.05)
     ui.adb('shell', 'input', 'keyevent', '4')
     time.sleep(1)
     from a10_activity_evidence import home_focus_evidence

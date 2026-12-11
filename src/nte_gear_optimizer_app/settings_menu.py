@@ -15,23 +15,34 @@ class SettingsMenu:
         self.name_input = None
         self.document_callback = None
         self.document_busy = False
+        self.messages = []
 
     @property
     def p(self):
         return self.app.persistence
 
     def notice(self, text):
-        self.app.persistence_notice.text = text
+        if len(text) > 600:
+            self.messages.extend(
+                line for line in text.splitlines() if line not in self.messages
+            )
+            visible = text[:600] + ' … Weitere Hinweise in Einstellungen → Hinweise.'
+        else:
+            visible = text
+        self.app.persistence_notice.text = visible
         self.app.debug.journal.emit('storage_notice', message=text)
 
     def refresh_notice(self):
         rows = self.p.status()
-        self.app.persistence_notice.text = '\n'.join(rows)
+        self.notice('\n'.join(rows))
 
     def popup(self, title, actions):
         return self.app.debug.popup(title, actions, scroll_actions=True)
 
     def menu(self):
+        # A semantic invocation must obey the same modal boundary as a tap.
+        if self.app.active_selector is not None or self.app.active_debug is not None:
+            return
         self.p.completed_change()
         actions = []
         # Desktop has no foreground Android Window flag: hide the no-op.
@@ -49,6 +60,17 @@ class SettingsMenu:
             ('Vergleiche importieren', self.import_dialog),
             ('Schließen', lambda: None),
         ]
+        if self.messages or self.p.store.notices:
+            actions.insert(
+                -1,
+                (
+                    'Hinweise',
+                    lambda: self.show_messages(
+                        'Speicherhinweise',
+                        list(dict.fromkeys(self.messages + self.p.store.notices)),
+                    ),
+                ),
+            )
         metadata = self.app.debug.metadata
         catalog = self.app.vm.catalog
         version = metadata.get('app_version', '0.29.0 2C-1 (Entwicklung)')
@@ -314,7 +336,9 @@ class SettingsMenu:
             uri = str(data.getData().toString())
             reader = autoclass('io.github.batlh.nte_gear_optimizer.NteDocumentReader')
             self.p.submit(
-                lambda: bytes(reader.read(activity, uri, MAX_BYTES)),
+                lambda: bytes(
+                    value & 255 for value in reader.read(activity, uri, MAX_BYTES)
+                ),
                 self.import_payload,
             )
 
@@ -335,6 +359,21 @@ class SettingsMenu:
 
         launch()
 
+    def show_messages(self, title, messages):
+        entries = [
+            (str(i + 1) + '. ' + message[:200], str(i))
+            for i, message in enumerate(messages)
+        ]
+        self.app.selector_specs[title] = (entries, None)
+        self.app.open_selector(
+            title,
+            entries,
+            lambda identifier: self.popup(
+                messages[int(identifier)][:2000],
+                [('Zurück', lambda: self.show_messages(title, messages))],
+            ),
+        )
+
     def import_payload(self, payload):
         if payload is None:
             return
@@ -350,9 +389,16 @@ class SettingsMenu:
             )
             details = [r['reason'] for r in result['rejected']] + result['notices']
             self.notice(text)
-            self.popup(
-                text + ('\n' + '\n'.join(details) if details else ''),
-                [('Schließen', lambda: None)],
-            )
+            actions = [('Schließen', lambda: None)]
+            if details:
+                self.messages.extend(details)
+                actions.insert(
+                    0,
+                    (
+                        'Gründe und Hinweise anzeigen',
+                        lambda: self.show_messages('Importhinweise', details),
+                    ),
+                )
+            self.popup(text, actions)
 
         self.p.submit(lambda: self.p.store.import_file(payload), done)

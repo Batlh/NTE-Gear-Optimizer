@@ -449,6 +449,9 @@ try:
     # Fresh real-input scenario for the delivered design's positive result.
     # No state injection: selecting, typing and zero buttons use adb touches.
     ui.adb('shell', 'am', 'force-stop', 'io.github.batlh.nte_gear_optimizer')
+    from c1_fixture_state import preserve_fixture_state
+
+    preserve_fixture_state(ui, 'a3_android_fields')
     ui.adb(
         'shell',
         'am',

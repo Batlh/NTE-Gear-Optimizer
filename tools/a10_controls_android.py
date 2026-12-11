@@ -153,6 +153,9 @@ try:
     ui.adb('shell', 'wm', 'size', '1080x2316')
     ui.adb('shell', 'wm', 'density', '420')
     ui.adb('shell', 'am', 'force-stop', PKG)
+    from c1_fixture_state import preserve_fixture_state
+
+    preserve_fixture_state(ui, 'a10_controls_android')
     ui.adb('logcat', '-c')
     ui.adb(
         'shell',

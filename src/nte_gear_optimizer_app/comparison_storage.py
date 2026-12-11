@@ -99,7 +99,7 @@ def _numeric(raw, group, field):
             raise ValueError('negative')
         return parsed, {'kind': 'VALUE'}
     except ValueError:
-        return None, {'kind': 'INVALID', 'raw': str(raw)[:MAX_NUMBER_LENGTH]}
+        return None, {'kind': 'INVALID', 'raw': str(raw)}
 
 
 def snapshot(vm):
@@ -133,7 +133,7 @@ def snapshot(vm):
     elif ark_level_hint(level):
         state['ark_level'], statuses['ark_level'] = (
             None,
-            {'kind': 'INVALID', 'raw': level[:MAX_NUMBER_LENGTH]},
+            {'kind': 'INVALID', 'raw': level},
         )
     else:
         state['ark_level'], statuses['ark_level'] = str(int(level)), {'kind': 'VALUE'}
@@ -223,8 +223,11 @@ def validate_state(value, catalog):
     if type(value['step']) is not int or not 0 <= value['step'] <= 3:
         raise StorageError('Schritt ungültig')
     overrides = value['overrides']
-    if not isinstance(overrides, dict) or set(overrides) - OVERRIDE_DOMAINS.keys():
+    if not isinstance(overrides, dict):
         raise StorageError('Overrides ungültig')
+    ignored.extend('overrides.' + k for k in overrides if k not in OVERRIDE_DOMAINS)
+    overrides = {k: v for k, v in overrides.items() if k in OVERRIDE_DOMAINS}
+    value['overrides'] = overrides
     for key, entry in overrides.items():
         # Cycle domain is sourced from the actual core contract below, not UI labels.
         if not isinstance(entry, str) or entry not in OVERRIDE_DOMAINS[key]:
@@ -234,14 +237,19 @@ def validate_state(value, catalog):
         raise StorageError('Eingabestatus ungültig')
     numeric = {}
     for attr, group in [('current', 'current'), ('item_x', 'x'), ('item_y', 'y')]:
-        if not isinstance(value[attr], dict) or set(value[attr]) - set(NUMERIC_FIELDS):
+        if not isinstance(value[attr], dict):
             raise StorageError('Zahlenfelder ungültig')
+        ignored.extend(attr + '.' + k for k in value[attr] if k not in NUMERIC_FIELDS)
+        value[attr] = {k: v for k, v in value[attr].items() if k in NUMERIC_FIELDS}
         for key, n in value[attr].items():
             if group == 'current' and key == 'ScalingPercentPP':
                 raise StorageError('Kein aktueller Teil-Prozentwert')
             numeric[attr + '.' + key] = (n, group, key)
     numeric['white_panel_base'] = (value['white_panel_base'], 'white', 'WhitePanelBase')
     numeric['ark_level'] = (value['ark_level'], 'level', 'ArkLevel')
+    ignored.extend('input_status.' + k for k in statuses if k not in numeric)
+    statuses = {k: v for k, v in statuses.items() if k in numeric}
+    value['input_status'] = statuses
     if set(statuses) != set(numeric):
         raise StorageError('Eingabestatus unvollständig')
     for path, (n, group, field) in numeric.items():
@@ -264,7 +272,7 @@ def validate_state(value, catalog):
             raise StorageError('Fehlender Wert muss null sein: ' + path)
         if status['kind'] == 'INVALID':
             raw = status.get('raw')
-            if not isinstance(raw, str) or len(raw) > MAX_NUMBER_LENGTH:
+            if not isinstance(raw, str) or len(raw) > MAX_BYTES:
                 raise StorageError('Ungültiger Eingabetext')
             parsed, raw_status = _numeric(raw, group, field)
             invalid = (
@@ -274,7 +282,11 @@ def validate_state(value, catalog):
             )
             if not invalid:
                 raise StorageError('Falscher INVALID-Status')
-        statuses[path] = {k: status[k] for k in ('kind', 'raw') if k in status}
+        allowed = ('kind', 'raw') if status['kind'] == 'INVALID' else ('kind',)
+        ignored.extend(
+            'input_status.' + path + '.' + k for k in status if k not in allowed
+        )
+        statuses[path] = {k: status[k] for k in allowed if k in status}
     return value, ignored
 
 
@@ -302,6 +314,9 @@ def clean_name(name):
 
 
 def validate_record(record, catalog):
+    ensure_utf8_strings(record)
+    if has_noncanonical_number(record):
+        raise StorageError('JSON-Zahl ungültig; Dezimalstring erforderlich')
     if not isinstance(record, dict):
         raise StorageError('Datensatz ist kein Objekt')
     version = record.get('format_version')
@@ -321,7 +336,9 @@ def validate_record(record, catalog):
     }
     if not required <= record.keys():
         raise StorageError('Datensatz unvollständig')
-    modified = record['checksum'] != checksum(record)
+    if not isinstance(record['checksum'], str) or len(record['checksum']) > 256:
+        raise StorageError('Prüfsumme muss Text sein')
+    modified = record['checksum'].lower() != checksum(record)
     if type(record['modified']) is not bool:
         raise StorageError('Markierung ungültig')
     if not isinstance(record['id'], str) or not re.fullmatch(
@@ -361,8 +378,50 @@ def envelope(records, stamp, app_version, *, current=None):
     }
 
 
-def _no_float(_):
-    raise StorageError('Fließkommazahlen nicht erlaubt; Dezimalstrings verwenden')
+class NonCanonicalNumber:
+    """Retain an invalid JSON numeric token, without creating a float.
+
+    Validation rejects only its containing record. Other valid comparisons
+    in the same file remain importable (Arbeitsweise 13).
+    """
+
+    def __init__(self, token):
+        self.token = token
+
+
+def _no_float(token):
+    return NonCanonicalNumber(token)
+
+
+def has_noncanonical_number(value):
+    if isinstance(value, NonCanonicalNumber):
+        return True
+    if isinstance(value, dict):
+        return any(has_noncanonical_number(v) for v in value.values())
+    if isinstance(value, list):
+        return any(has_noncanonical_number(v) for v in value)
+    return False
+
+
+def ensure_utf8_strings(value):
+    if isinstance(value, str):
+        try:
+            value.encode('utf-8')
+        except UnicodeError:
+            raise StorageError('Ungültiger Unicode-Text im Datensatz') from None
+    elif isinstance(value, dict):
+        for key, child in value.items():
+            ensure_utf8_strings(key)
+            ensure_utf8_strings(child)
+    elif isinstance(value, list):
+        for child in value:
+            ensure_utf8_strings(child)
+
+
+def bounded_integer(token):
+    # Header versions and steps are small integers. Oversized numeric tokens
+    # are invalid in a comparison and never materialize an unbounded int.
+    return int(token) if len(token) <= 10 else NonCanonicalNumber(token)
 
 
 def _unique_pairs(pairs):
@@ -381,6 +440,7 @@ def decode(payload):
         value = json.loads(
             payload.decode('utf-8'),
             parse_float=_no_float,
+            parse_int=bounded_integer,
             parse_constant=_no_float,
             object_pairs_hook=_unique_pairs,
         )
@@ -525,6 +585,11 @@ class ComparisonStore:
                     result = validator(read_limited(backup))
                     self.notices.append('Sicherung geladen: ' + backup.name)
                     return result
+                except FutureFormat as error:
+                    self.read_only.add(path)
+                    self.notices.append(
+                        'Neuere Sicherung bleibt unverändert: ' + str(error)
+                    )
                 except (StorageError, OSError) as error:
                     self.notices.append('Sicherung nicht geladen: ' + str(error))
             self.notices.append('Leer gestartet; beschädigte Datei bleibt erhalten')
@@ -561,10 +626,12 @@ class ComparisonStore:
             if doc.get('current') is not None:
                 try:
                     self.current, _ = validate_record(doc['current'], self.catalog)
-                    if self.current['data_stamp'] != data_stamp(self.catalog):
-                        self.notices.append(
-                            'Letzter Stand: anderer Datenstand – vorläufig'
-                        )
+                except FutureFormat as error:
+                    self.read_only.add(self.path)
+                    self.notices.append(
+                        'Neuere Version des letzten Stands; Speicherdatei unverändert: '
+                        + str(error)
+                    )
                 except StorageError as error:
                     self.notices.append('Letzter Stand nicht geladen: ' + str(error))
 
@@ -578,6 +645,18 @@ class ComparisonStore:
         if prefs:
             self.keep_screen_on = prefs['keep_screen_on']
         return self
+
+    def commit(self, *, records=None, current=None, replace_current=False):
+        previous_records, previous_current = self.records, self.current
+        if records is not None:
+            self.records = records
+        if replace_current:
+            self.current = current
+        try:
+            self.save()
+        except Exception:
+            self.records, self.current = previous_records, previous_current
+            raise
 
     def save(self):
         if self.path in self.read_only:
@@ -614,8 +693,7 @@ class ComparisonStore:
             record['data_stamp'] = previous['data_stamp']
         if previous and record['state'] == previous['state'] and not edited:
             record = previous
-        self.current = seal(record)
-        self.save()
+        self.commit(current=seal(record), replace_current=True)
 
     def save_named(self, vm, name, *, overwrite=False, edited=False):
         name = clean_name(name)
@@ -635,22 +713,23 @@ class ComparisonStore:
             record['modified'] = origin['modified']
             record['data_stamp'] = origin['data_stamp']
         record = seal(record)
-        self.records = [r for r in self.records if r['id'] != record['id']] + [record]
-        self.save()
+        self.commit(
+            records=[r for r in self.records if r['id'] != record['id']] + [record]
+        )
         return record
 
     def rename(self, identifier, name):
         name = clean_name(name)
         if any(r['name'] == name and r['id'] != identifier for r in self.records):
             raise StorageError('Name vorhanden')
-        record = next(r for r in self.records if r['id'] == identifier)
+        records = deepcopy(self.records)
+        record = next(r for r in records if r['id'] == identifier)
         record['name'] = name
         record['checksum'] = checksum(record)
-        self.save()
+        self.commit(records=records)
 
     def delete(self, identifier):
-        self.records = [r for r in self.records if r['id'] != identifier]
-        self.save()
+        self.commit(records=[r for r in self.records if r['id'] != identifier])
 
     def export(self, identifier=None):
         records = [
@@ -662,6 +741,5 @@ class ComparisonStore:
         result = import_records(payload, self.catalog, self.records)
         if len(self.records) + len(result['records']) > MAX_RECORDS:
             raise StorageError('Maximal 1000 Vergleiche')
-        self.records.extend(result['records'])
-        self.save()
+        self.commit(records=self.records + result['records'])
         return result

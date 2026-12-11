@@ -130,3 +130,182 @@ def test_real_selection_flush_mutate_render_save_order():
         else:
             ns[name](fake, 'ProfileType', 'DAMAGE')
         assert events == ['flush', 'mutate', 'render', 'save']
+
+
+def test_settings_semantics_do_not_intercept_ordinary_touches():
+    root = Path(__file__).resolve().parents[1]
+    java = (
+        root
+        / 'android/java/io/github/batlh/nte_gear_optimizer/NteAccessibilityTarget.java'
+    ).read_text(encoding='utf-8')
+    assert 'setContentDescription("Einstellungen")' in java
+    assert (
+        'info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK)' in java
+    )
+    assert 'dispatchTouchEvent(MotionEvent event)' in java
+    block = java.split('dispatchTouchEvent(MotionEvent event)', 1)[1].split('}', 1)[0]
+    assert 'return false;' in block
+    assert 'action.run(); return true;' in java
+
+
+def test_closed_controller_never_schedules_new_writes(tmp_path):
+    vm = ComparisonViewModel(load_extended_catalog())
+    clock = Clock()
+    c = PersistenceController(
+        tmp_path, vm, 'test', clock, lambda: False, lambda *a, **k: None, lambda _: None
+    )
+    c.stop()
+    before = len(clock.events)
+    vm.current['UniversalPP'] = '1'
+    c.completed_change()
+    assert len(clock.events) == before and c.pending is None
+
+
+def test_many_notices_keep_status_visible_and_reasons_reachable():
+    root = Path(__file__).resolve().parents[1]
+    tree = ast.parse(
+        (root / 'src/nte_gear_optimizer_app/settings_menu.py').read_text(
+            encoding='utf-8'
+        )
+    )
+    cls = next(
+        n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == 'SettingsMenu'
+    )
+    notice = next(
+        n for n in cls.body if isinstance(n, ast.FunctionDef) and n.name == 'notice'
+    )
+    ns = {}
+    exec(
+        compile(ast.Module(body=[notice], type_ignores=[]), '<actual notice>', 'exec'),
+        ns,
+    )
+    fake = SimpleNamespace(
+        messages=[],
+        app=SimpleNamespace(
+            persistence_notice=SimpleNamespace(text=''),
+            debug=SimpleNamespace(journal=SimpleNamespace(emit=lambda *a, **k: None)),
+        ),
+    )
+    text = 'Verändert oder nicht vom Tool erzeugt\n' + '\n'.join(
+        'Hinweis ' + str(i) for i in range(200)
+    )
+    ns['notice'](fake, text)
+    assert fake.app.persistence_notice.text.startswith(
+        'Verändert oder nicht vom Tool erzeugt'
+    )
+    assert len(fake.app.persistence_notice.text) < 700
+    assert len(fake.messages) == 201
+
+
+def test_actual_widget_sync_preserves_unknown_input_state():
+    from types import MethodType
+    from nte_gear_optimizer_app.comparison_storage import snapshot
+
+    root = Path(__file__).resolve().parents[1]
+    tree = ast.parse(
+        (root / 'src/nte_gear_optimizer_app/app.py').read_text(encoding='utf-8')
+    )
+    cls = next(
+        n
+        for n in tree.body
+        if isinstance(n, ast.ClassDef) and n.name == 'ComparisonApp'
+    )
+    names = {
+        'sync_widget_text',
+        'sync_input_values',
+        'input_changed',
+        'set_white_input',
+        'set_ark_level_input',
+    }
+    methods = [
+        n for n in cls.body if isinstance(n, ast.FunctionDef) and n.name in names
+    ]
+    ns = {}
+    exec(
+        compile(
+            ast.Module(body=methods, type_ignores=[]),
+            '<actual restored bindings>',
+            'exec',
+        ),
+        ns,
+    )
+    vm = ComparisonViewModel(load_extended_catalog())
+    vm.current = {'UniversalPP': None}
+    vm.white_panel_base = None
+    vm.ark_level = ''
+    vm._storage_unknown_level = True
+    fake = SimpleNamespace(
+        vm=vm,
+        inputs={},
+        syncing_input_values=False,
+        update_white_visibility=lambda: None,
+    )
+    for name in names:
+        setattr(fake, name, MethodType(ns[name], fake))
+
+    class Widget:
+        def __init__(self, callback):
+            self._text = '99'
+            self.callback = callback
+
+        @property
+        def text(self):
+            return self._text
+
+        @text.setter
+        def text(self, value):
+            self._text = value
+            self.callback(value)
+
+    fake.inputs = {
+        ('current', 'UniversalPP'): Widget(
+            lambda v: fake.input_changed('current', 'UniversalPP', v)
+        ),
+        ('white', 'WhitePanelBase'): Widget(fake.set_white_input),
+        ('level', 'ArkLevel'): Widget(fake.set_ark_level_input),
+    }
+    before = snapshot(vm)
+    fake.sync_input_values()
+    assert snapshot(vm) == before
+    assert all(w.text == '' for w in fake.inputs.values())
+    assert not fake.syncing_input_values
+    fake.inputs[('current', 'UniversalPP')].text = '1'
+    assert vm.current['UniversalPP'] == '1'
+
+
+def test_restart_tests_do_not_reset_or_inject_app_state():
+    root = Path(__file__).resolve().parents[1]
+    restart = (root / 'tools/c1_storage_android.py').read_text(encoding='utf-8')
+    assert 'preserve_fixture_state' not in restart
+    assert 'pm clear' not in restart and 'nte_ci_storage_namespace' not in restart
+    fixture = (root / 'tools/c1_fixture_state.py').read_text(encoding='utf-8')
+    assert "'emulator-'" in fixture and 'ro.kernel.qemu' in fixture
+    assert "'mv'" in fixture and 'assert before == after' in fixture
+    assert 'unlink' not in fixture and 'rm ' not in fixture
+
+
+def test_native_semantic_invocation_respects_modal_boundary():
+    root = Path(__file__).resolve().parents[1]
+    tree = ast.parse(
+        (root / 'src/nte_gear_optimizer_app/settings_menu.py').read_text(
+            encoding='utf-8'
+        )
+    )
+    cls = next(
+        n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == 'SettingsMenu'
+    )
+    method = next(
+        n for n in cls.body if isinstance(n, ast.FunctionDef) and n.name == 'menu'
+    )
+    ns = {}
+    exec(
+        compile(
+            ast.Module(body=[method], type_ignores=[]), '<actual modal guard>', 'exec'
+        ),
+        ns,
+    )
+    for selector, dialog in [(object(), None), (None, object())]:
+        fake = SimpleNamespace(
+            app=SimpleNamespace(active_selector=selector, active_debug=dialog)
+        )
+        assert ns['menu'](fake) is None

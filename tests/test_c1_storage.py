@@ -162,12 +162,8 @@ def test_domain_errors_per_record(vm, bad):
         r['state']['character_id'] = None
     if bad == 'status':
         r['state']['input_status']['item_x.ScaleDirect'] = []
-    if bad == 'float':
-        with pytest.raises(S.StorageError):
-            S.import_records(payload(vm, [r]), vm.catalog)
-    else:
-        result = S.import_records(payload(vm, [r]), vm.catalog)
-        assert len(result['rejected']) == 1
+    result = S.import_records(payload(vm, [r]), vm.catalog)
+    assert len(result['rejected']) == 1
 
 
 def test_tamper_marker_survives_rename_autosave_export_save_as(tmp_path, vm):
@@ -313,3 +309,141 @@ def test_json_depth_and_file_size_are_bounded(vm):
 def test_positive_cycle_domain_is_actual_core_domain(vm):
     vm.overrides['CycleType'] = 'BLOSSOM'
     assert not S.import_records(payload(vm, [record(vm)]), vm.catalog)['rejected']
+
+
+def test_future_current_record_preserves_whole_local_file(tmp_path, vm):
+    a = store(tmp_path, vm)
+    r = record(vm)
+    r['format_version'] = 999
+    original = S.canonical(
+        S.envelope([], S.data_stamp(vm.catalog), 'test', current=S.seal(r))
+    )
+    a.path.write_bytes(original)
+    a.load()
+    with pytest.raises(S.FutureFormat):
+        a.save_current(vm)
+    assert a.path.read_bytes() == original
+
+
+def test_failed_named_commit_rolls_back_memory(tmp_path, vm, monkeypatch):
+    a = store(tmp_path, vm)
+    a.save_named(vm, 'alt')
+    before = deepcopy(a.records)
+
+    def fail(*args):
+        raise OSError('disk unavailable')
+
+    monkeypatch.setattr(S, 'atomic_write', fail)
+    with pytest.raises(OSError):
+        a.save_named(vm, 'neu')
+    assert a.records == before
+
+
+def test_float_rejects_only_affected_record(vm):
+    bad = record(vm)
+    bad['state']['item_x']['ScaleDirect'] = 1.5
+    result = S.import_records(payload(vm, [bad, record(vm)]), vm.catalog)
+    assert len(result['rejected']) == 1
+    assert len(result['records']) == 1
+
+
+def test_long_invalid_local_draft_not_silently_truncated(vm):
+    vm.item_x['ScaleDirect'] = '8' * 200
+    state = S.snapshot(vm)
+    target = ComparisonViewModel(vm.catalog)
+    S.restore(target, state)
+    assert target.item_x['ScaleDirect'] == vm.item_x['ScaleDirect']
+
+
+def test_invalid_float_neighbor_in_local_file_keeps_valid_records(tmp_path, vm):
+    a = store(tmp_path, vm)
+    bad = record(vm)
+    bad['state']['item_x']['ScaleDirect'] = 1.5
+    a.path.write_bytes(payload(vm, [bad, record(vm)]))
+    a.load()
+    assert len(a.records) == 1 and a.notices
+
+
+def test_unknown_nested_fields_are_reported_discarded(vm):
+    r = record(vm)
+    r['state']['overrides']['future'] = 'ignored'
+    r['state']['current']['FutureStat'] = '10'
+    r['state']['input_status']['current.FutureStat'] = {'kind': 'VALUE'}
+    r['state']['input_status']['current.ScaleDirect']['future'] = 'ignored'
+    r = S.seal(r)
+    result = S.import_records(payload(vm, [r]), vm.catalog)
+    assert not result['rejected'] and result['notices']
+    state = result['records'][0]['state']
+    assert 'future' not in state['overrides']
+    assert 'FutureStat' not in state['current']
+    assert state['input_status']['current.ScaleDirect'] == {'kind': 'VALUE'}
+
+
+@pytest.mark.parametrize('operation', ['current', 'rename', 'delete', 'import'])
+def test_failed_operation_rolls_back_all_in_memory_state(
+    tmp_path, vm, monkeypatch, operation
+):
+    a = store(tmp_path, vm)
+    record_a = a.save_named(vm, 'old')
+    a.save_current(vm)
+    before = deepcopy((a.records, a.current))
+
+    def fail(*args):
+        raise OSError('disk unavailable')
+
+    monkeypatch.setattr(S, 'atomic_write', fail)
+    with pytest.raises(OSError):
+        if operation == 'current':
+            vm.current['UniversalPP'] = '99'
+            a.save_current(vm, edited=True)
+        elif operation == 'rename':
+            a.rename(record_a['id'], 'new')
+        elif operation == 'delete':
+            a.delete(record_a['id'])
+        else:
+            a.import_file(payload(vm, [record(vm)]))
+    assert (a.records, a.current) == before
+
+
+def test_future_backup_is_never_overwritten_after_corrupt_primary(tmp_path, vm):
+    a = store(tmp_path, vm)
+    a.save_named(vm, 'old')
+    doc = S.envelope([], S.data_stamp(vm.catalog), 'future')
+    doc['format_version'] = 999
+    backup = S.canonical(doc)
+    a.path.with_suffix('.json.bak').write_bytes(backup)
+    a.path.write_bytes(b'corrupt primary')
+    b = store(tmp_path, vm).load()
+    with pytest.raises(S.FutureFormat):
+        b.save_current(vm)
+    assert b.path.with_suffix('.json.bak').read_bytes() == backup
+    assert any(
+        p.read_bytes() == b'corrupt primary' for p in tmp_path.glob('*.corrupt.*')
+    )
+
+
+def test_unpaired_unicode_rejects_only_bad_record(vm):
+    bad = record(vm)
+    bad['name'] = '\ud800'
+    # Escape it in physical UTF-8 JSON; decoding must not crash canonicalization.
+    raw = json.dumps(
+        S.envelope([bad, record(vm)], S.data_stamp(vm.catalog), 'test'),
+        ensure_ascii=True,
+    ).encode('utf-8')
+    result = S.import_records(raw, vm.catalog)
+    assert len(result['rejected']) == len(result['records']) == 1
+
+
+def test_huge_integer_token_rejects_only_bad_record(vm):
+    doc = S.envelope([record(vm), record(vm)], S.data_stamp(vm.catalog), 'test')
+    doc['records'][0]['state']['step'] = 'HUGE_TOKEN'
+    raw = json.dumps(doc).replace('"HUGE_TOKEN"', '9' * 5000).encode('utf-8')
+    result = S.import_records(raw, vm.catalog)
+    assert len(result['rejected']) == len(result['records']) == 1
+
+
+def test_nontext_checksum_is_schema_error_for_record(vm):
+    bad = record(vm)
+    bad['checksum'] = False
+    result = S.import_records(payload(vm, [bad, record(vm)]), vm.catalog)
+    assert len(result['rejected']) == len(result['records']) == 1

@@ -96,6 +96,36 @@ def native_file_dialog(title, path, state):
         state['error'] = traceback.format_exc()
 
 
+def invoke_settings_uia(state):
+    script = r"""
+Add-Type -AssemblyName UIAutomationClient
+Add-Type -AssemblyName UIAutomationTypes
+$condition = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ProcessIdProperty, __PID__)
+$root = [System.Windows.Automation.AutomationElement]::RootElement.FindFirst([System.Windows.Automation.TreeScope]::Children, $condition)
+if ($null -eq $root) { throw 'Own app root absent' }
+$name = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, 'Einstellungen')
+$button = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $name)
+if ($null -eq $button) { throw 'Native Einstellungen target absent' }
+if ($button.Current.IsOffscreen -or -not $button.Current.IsEnabled) { throw 'Settings semantic target not visible/enabled' }
+$pattern = $button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern)
+$pattern.Invoke()
+@{name=$button.Current.Name; control_type=$button.Current.ControlType.ProgrammaticName; offscreen=$button.Current.IsOffscreen; pid=$button.Current.ProcessId; invoke='PASS'} | ConvertTo-Json -Compress
+""".replace('__PID__', str(os.getpid()))
+    result = subprocess.run(
+        ['powershell.exe', '-NoProfile', '-NonInteractive', '-Command', script],
+        capture_output=True,
+        text=True,
+        encoding='utf-8',
+        errors='replace',
+        timeout=20,
+        creationflags=subprocess.CREATE_NO_WINDOW,
+    )
+    if result.returncode:
+        state['error'] = result.stdout + result.stderr
+    else:
+        state['uia'] = json.loads(result.stdout.strip().splitlines()[-1])
+
+
 class StorageProbe(Base):
     @property
     def user_data_dir(self):
@@ -117,8 +147,24 @@ class StorageProbe(Base):
         assert len(matches) == 1, (prefix, list(buttons))
         button = matches[0]
         if self.active_debug_scroll:
-            self.active_debug_scroll.scroll_to(button, padding=10)
-        yield 0.2
+            self.active_debug_scroll.scroll_to(button, padding=10, animate=False)
+        # Observe final geometry before the one mouse move/click. The second
+        # artefact proved a 3 px target movement after scroll_to; do not widen
+        # pointer tolerance or repeat clicks to hide it.
+        previous = None
+        stable = 0
+        deadline = time.monotonic() + 3
+        while stable < 3:
+            center = button.to_window(button.center_x, button.center_y)
+            stable = (
+                stable + 1
+                if previous is not None
+                and max(abs(a - b) for a, b in zip(center, previous)) < 0.1
+                else 0
+            )
+            previous = center
+            assert time.monotonic() < deadline, 'Settings layout did not settle'
+            yield 0.05
         popup = self.active_debug[0]
         self.click(button)
         yield from self.wait_click(
@@ -152,8 +198,28 @@ class StorageProbe(Base):
                     'ark_level': self.vm.ark_level,
                 }
             )
-            self.click(self.settings_button)
-            yield 0.4
+            semantic = {}
+            threading.Thread(
+                target=invoke_settings_uia, args=(semantic,), daemon=True
+            ).start()
+            yield from self.wait(
+                lambda: self.active_debug is not None or 'error' in semantic,
+                'UIA settings invoke not delivered',
+                25,
+            )
+            assert 'error' not in semantic, semantic
+            yield from self.wait(
+                lambda: 'uia' in semantic or 'error' in semantic, 'UIA result absent'
+            )
+            assert 'error' not in semantic, semantic
+            assert semantic['uia']['name'] == 'Einstellungen'
+            self.evidence.append(
+                {
+                    'name': 'WINDOWS_SETTINGS_UIA_NAME_INVOKE',
+                    'status': 'PASS',
+                    'uia': semantic['uia'],
+                }
+            )
             assert not any(
                 k.startswith('Bildschirm anlassen') for k in self.active_debug[1]
             )
@@ -227,10 +293,50 @@ class StorageProbe(Base):
                     'dialog': dialog,
                 }
             )
+            # Import 200 synthetic copies through the same actual system dialog.
+            # Values come mechanically from the just-exported native input.
+            from copy import deepcopy
+            from nte_gear_optimizer_app.comparison_storage import seal
+
+            bulk = json.loads(export_path.read_text(encoding='utf-8'))
+            original = deepcopy(bulk['records'][0])
+            bulk['records'] = []
+            for index in range(200):
+                row = deepcopy(original)
+                row['id'] = 'synthetic-' + str(index)
+                row['name'] = 'Lasttest ' + str(index).zfill(3)
+                bulk['records'].append(seal(row))
+            bulk_path = base / 'NTE_200_synthetic.json'
+            bulk_path.write_text(
+                json.dumps(bulk, ensure_ascii=False), encoding='utf-8', newline='\n'
+            )
+            yield from self.action('Schließen')
+            self.click(self.settings_button)
+            yield 0.4
+            dialog = {}
+            threading.Thread(
+                target=native_file_dialog,
+                args=('Vergleiche importieren', bulk_path, dialog),
+                daemon=True,
+            ).start()
+            yield from self.action('Vergleiche importieren')
+            yield from self.wait(
+                lambda: len(self.persistence.store.records) == 202 or 'error' in dialog,
+                '200-record import not completed',
+                25,
+            )
+            assert 'error' not in dialog, dialog
+            self.evidence.append(
+                {
+                    'name': 'WINDOWS_NATIVE_200_RECORD_IMPORT',
+                    'status': 'PASS',
+                    'records': 202,
+                }
+            )
         else:
             assert self.vm.step == 1 and self.vm.ark_level == '80'
-            assert len(self.persistence.store.records) == 2
-            assert self.persistence.store.records[-1]['modified']
+            assert len(self.persistence.store.records) == 202
+            assert sum(r['modified'] for r in self.persistence.store.records) == 1
             self.evidence.append(
                 {
                     'name': 'WINDOWS_RESTART_RESTORE',
@@ -238,6 +344,42 @@ class StorageProbe(Base):
                     'ark_level': self.vm.ark_level,
                 }
             )
+            self.evidence.append(
+                {
+                    'name': 'WINDOWS_VALIDATED_LOAD_202_TIMING',
+                    'status': 'MEASURED',
+                    'records': 202,
+                    'duration_ms': round(self.persistence.load_ms, 3),
+                    'scope': 'Actual app startup validated-file load; no synthetic delay threshold claim',
+                }
+            )
+            self.click(self.settings_button)
+            yield 0.4
+            yield from self.action('Gespeicherte Vergleiche')
+            yield from self.wait(
+                lambda: self.active_selector is not None, 'Saved list not visible'
+            )
+            yield 0.2
+            rows = self.selector_rows
+            assert len(self.active_selector[2].entries) == 202
+            assert 0 < len(rows) < 40, 'Saved list did not retain bounded rendering'
+            timings = [
+                r
+                for r in self.debug.journal.events()
+                if r.get('event') == 'performance'
+                and r.get('operation') == 'selector_build'
+                and r.get('selector') == 'Gespeicherte Vergleiche (202)'
+            ]
+            assert timings, 'No measured saved-selector build'
+            self.evidence.append(
+                {
+                    'name': 'WINDOWS_SAVED_202_VISIBLE',
+                    'status': 'PASS',
+                    'rendered_rows': len(rows),
+                    'timing': timings[-1],
+                }
+            )
+            self.capture_view(out, 'saved_202')
         yield 0.5
 
 

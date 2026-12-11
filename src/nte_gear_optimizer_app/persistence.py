@@ -10,7 +10,19 @@ class PersistenceController:
     def __init__(self, directory, vm, app_version, clock, busy, emit, notify):
         self.vm, self.clock, self.busy = vm, clock, busy
         self.emit, self.notify = emit, notify
+        from time import perf_counter
+
+        started = perf_counter()
         self.store = ComparisonStore(directory, vm.catalog, app_version).load()
+        self.load_ms = (perf_counter() - started) * 1000
+        self.emit(
+            'performance',
+            operation='storage_load',
+            duration_ms=round(self.load_ms, 3),
+            over_100_ms=self.load_ms > 100,
+            records=len(self.store.records),
+            endpoint='validated_records_loaded',
+        )
         self.pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix='NTE-storage')
         self.pending = None
         self.event = None
@@ -28,14 +40,14 @@ class PersistenceController:
         self.last_state = snapshot(vm)
 
     def status(self):
-        rows = list(self.store.notices)
+        rows = []
         current = self.store.current
         if current:
             if current['modified']:
                 rows.append('Verändert oder nicht vom Tool erzeugt')
             if current['data_stamp'] != data_stamp(self.vm.catalog):
                 rows.append('Anderer Datenstand – Ergebnis vorläufig')
-        return list(dict.fromkeys(rows))
+        return list(dict.fromkeys(rows + self.store.notices))
 
     def submit(self, action, callback=None):
         if self.closed:
@@ -61,6 +73,8 @@ class PersistenceController:
         return future
 
     def completed_change(self):
+        if self.closed:
+            return
         current = snapshot(self.vm)
         if {k: v for k, v in current.items() if k != 'step'} != {
             k: v for k, v in self.last_state.items() if k != 'step'
@@ -94,7 +108,8 @@ class PersistenceController:
             state, edited = self.pending
             self.pending = None
             self.submit(
-                lambda: self.store.save_current(self._model(state), edited=edited)
+                lambda: self.store.save_current(self._model(state), edited=edited),
+                lambda _: self.notify('\n'.join(self.status())),
             )
         if wait:
             # Pause/stop only, outside the render path. Ordered queue finishes

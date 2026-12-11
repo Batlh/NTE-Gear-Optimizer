@@ -36,6 +36,9 @@ def open_arks():
 
 try:
     ui.adb('shell', 'am', 'force-stop', 'io.github.batlh.nte_gear_optimizer')
+    from c1_fixture_state import preserve_fixture_state
+
+    preserve_fixture_state(ui, 'a9_filter_android')
     ui.adb('shell', 'wm', 'size', '1080x2316')
     ui.adb('shell', 'wm', 'density', '420')
     ui.adb(

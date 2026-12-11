@@ -70,6 +70,9 @@ def seed_and_refocus():
 
 try:
     ui.adb('shell', 'am', 'force-stop', PKG)
+    from c1_fixture_state import preserve_fixture_state
+
+    preserve_fixture_state(ui, 'a3_ime_refocus')
     ui.adb(
         'shell',
         'am',

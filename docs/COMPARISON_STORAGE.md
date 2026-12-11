@@ -55,3 +55,19 @@ Pause/stop completes pending writes. No filesystem operation is in the draw path
 
 See tests/test_c1_storage.py and the delivered synthetic example/vector files.
 Canonical bytes are the interoperability contract for a future web implementation.
+
+
+## Settings accessibility target
+
+Android exposes a native semantic Button named Einstellungen, with an
+accessibility click action and a touch-transparent view. Windows uses a standard
+native BUTTON at the same bounds, UI Automation Name/Invoke, WS_EX_LAYERED and
+WS_EX_TRANSPARENT plus HTTRANSPARENT. The canvas remains the ordinary mouse/touch
+target. No new framework, OS setting, service or privilege is introduced.
+The semantic targets are checked in isolated native CI; actual screen-reader
+speech and navigation still require a human assistive-technology test.
+
+Microsoft references:
+- [Layered windows and transparent hit testing](https://learn.microsoft.com/en-us/windows/win32/winmsg/window-features#layered-windows)
+- [Layered child windows and compatibility manifest](https://learn.microsoft.com/en-us/windows/win32/winmsg/using-windows)
+- [Standard buttons expose InvokePattern](https://learn.microsoft.com/en-us/dotnet/api/system.windows.automation.invokepattern)

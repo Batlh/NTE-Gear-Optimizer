@@ -79,6 +79,7 @@ class ComparisonApp(App):
         self.load_fields = {}
         self.load_commas = {}
         self.inputs = {}
+        self.syncing_input_values = False
         self.white_box = None
         self.zero_buttons = []
         self.smoke_index = 0
@@ -451,7 +452,7 @@ class ComparisonApp(App):
             self.inputs[(group, field)] = widget
             self.input_hints[(group, field)] = widget._nte_hint
             if widget.text != (value or ''):
-                widget.text = value or ''
+                self.sync_widget_text(widget, value or '')
             return widget._nte_box
         widget = DesignTextInput(
             keyboard_mode='managed' if KIVY_PLATFORM == 'android' else 'auto',
@@ -485,9 +486,7 @@ class ComparisonApp(App):
             widget.bind(focus=self.keyboard_session.focus_changed)
         widget.bind(focus=self.focus_scroll)
         if group == 'white':
-            widget.bind(
-                text=lambda _, value: setattr(self.vm, 'white_panel_base', value)
-            )
+            widget.bind(text=lambda _, value: self.set_white_input(value))
         elif group == 'level':
             widget.bind(text=lambda _, value: self.set_ark_level_input(value))
         else:
@@ -532,11 +531,19 @@ class ComparisonApp(App):
             self.building_page['controls'][key] = widget
         return box
 
+    def set_white_input(self, value):
+        if not getattr(self, 'syncing_input_values', False):
+            self.vm.white_panel_base = value
+
     def set_ark_level_input(self, value):
+        if getattr(self, 'syncing_input_values', False):
+            return
         self.vm._storage_unknown_level = False
         self.vm.ark_level = value
 
     def input_changed(self, group, field, value):
+        if getattr(self, 'syncing_input_values', False):
+            return
         self.vm.set_value(group, field, value)
         if field == 'ScalingPercentPP':
             self.update_white_visibility()
@@ -720,6 +727,11 @@ class ComparisonApp(App):
                 self.debug.journal.emit,
                 gap=dp(8),
             )
+        from .settings_accessibility import install as install_settings_accessibility
+
+        self.settings_accessibility = install_settings_accessibility(
+            self, Window, Clock, KIVY_PLATFORM
+        )
         return self.root_box
 
     def persist_completed_change(self):
@@ -812,6 +824,14 @@ class ComparisonApp(App):
             )
         return self.page_key()
 
+    def sync_widget_text(self, widget, value):
+        previous = getattr(self, 'syncing_input_values', False)
+        self.syncing_input_values = True
+        try:
+            widget.text = value
+        finally:
+            self.syncing_input_values = previous
+
     def sync_input_values(self, fields=None):
         groups = {
             'current': self.vm.current,
@@ -825,7 +845,7 @@ class ComparisonApp(App):
                 continue
             value = groups[group].get(field) or ''
             if widget.text != value:
-                widget.text = value
+                self.sync_widget_text(widget, value)
         self.update_white_visibility()
 
     @timed('render', frame=True)
@@ -1558,6 +1578,9 @@ class ComparisonApp(App):
 
     def on_stop(self):
         self.result_warmup.cancel('STOPPED')
+        accessibility = getattr(self, 'settings_accessibility', None)
+        if accessibility and accessibility.get('close'):
+            accessibility['close']()
         if self.persistence is not None:
             self.persistence.completed_change()
             self.persistence.stop()
@@ -1586,6 +1609,11 @@ class ComparisonApp(App):
         out = Path(os.environ['NTE_TEST_OUTPUT'])
         out.mkdir(parents=True, exist_ok=True)
         if self.smoke_index == 0:
+            if KIVY_PLATFORM == 'win':
+                assert (
+                    self.settings_accessibility['status']
+                    == 'REGISTERED_WINDOWS_UIA_TARGET'
+                ), self.settings_accessibility
             self.vm.choose_character('ELYMS')
             self.vm.choose_ark('ARK_ECHOES_ON_HOLD')
             self.vm.ark_level = '80'

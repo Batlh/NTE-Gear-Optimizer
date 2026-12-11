@@ -101,6 +101,9 @@ try:
         # A fresh Python/GL process in each condition; no warm retained page
         # from OFF is reused to make the diagnostic condition pass.
         ui.adb('shell', 'am', 'force-stop', PKG)
+        from c1_fixture_state import preserve_fixture_state
+
+        preserve_fixture_state(ui, 'a10_warmup_android')
         ui.adb('logcat', '-c')
         ui.adb(
             'shell',

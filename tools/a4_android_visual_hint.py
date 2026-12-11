@@ -7,6 +7,9 @@ if ui.os.environ.get('NTE_VISUAL_DIAGNOSTIC_ONLY') == '1':
     probe = json.loads(ui.Path('build/a3_probe_apk.json').read_text(encoding='utf-8'))
     ui.adb('install', '-r', probe['apk'])
 ui.adb('shell', 'am', 'force-stop', 'io.github.batlh.nte_gear_optimizer')
+from c1_fixture_state import preserve_fixture_state
+
+preserve_fixture_state(ui, 'a4_android_visual_hint')
 ui.adb(
     'shell',
     'am',

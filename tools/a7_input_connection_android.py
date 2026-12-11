@@ -64,6 +64,9 @@ def focus(key):
 
 try:
     ui.adb('shell', 'am', 'force-stop', PKG)
+    from c1_fixture_state import preserve_fixture_state
+
+    preserve_fixture_state(ui, 'a7_input_connection_android')
     ui.adb(
         'shell',
         'am',

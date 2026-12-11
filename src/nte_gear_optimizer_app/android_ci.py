@@ -355,6 +355,7 @@ def install_probe(app):
                 ],
                 'current': app.persistence.store.current,
                 'pending': app.persistence.pending is not None,
+                'writes_in_flight': sum(not f.done() for f in app.persistence.futures),
                 'name_input': {
                     'rect': rect(app.settings_menu.name_input),
                     'text': app.settings_menu.name_input.text,

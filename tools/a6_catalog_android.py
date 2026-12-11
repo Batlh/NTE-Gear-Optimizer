@@ -151,6 +151,9 @@ def list_to_last(s, expected_count, kind):
 
 try:
     ui.adb('shell', 'am', 'force-stop', 'io.github.batlh.nte_gear_optimizer')
+    from c1_fixture_state import preserve_fixture_state
+
+    preserve_fixture_state(ui, 'a6_catalog_android')
     ui.adb('logcat', '-c')
     ui.adb(
         'shell',

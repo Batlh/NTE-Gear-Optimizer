@@ -335,6 +335,9 @@ try:
 
     locale_setup = prepare_locale()
     ui.adb('shell', 'am', 'force-stop', PKG)
+    from c1_fixture_state import preserve_fixture_state
+
+    preserve_fixture_state(ui, 'a7_variants_android')
     ui.adb('logcat', '-c')
     ui.adb(
         'shell',

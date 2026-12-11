@@ -131,6 +131,9 @@ try:
 
     locale_setup = prepare_locale()
     ui.adb('shell', 'am', 'force-stop', 'io.github.batlh.nte_gear_optimizer')
+    from c1_fixture_state import preserve_fixture_state
+
+    preserve_fixture_state(ui, 'a7_numbers_android')
     ui.adb('logcat', '-c')
     ui.adb(
         'shell',

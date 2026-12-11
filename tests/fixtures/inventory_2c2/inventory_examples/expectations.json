@@ -1,0 +1,247 @@
+[
+  {
+    "file": "inventory_examples/01_module.json",
+    "schema_expected": true,
+    "expected": "ANNEHMEN",
+    "diagnostic": "",
+    "note": ""
+  },
+  {
+    "file": "inventory_examples/02_cartridge.json",
+    "schema_expected": true,
+    "expected": "ANNEHMEN",
+    "diagnostic": "",
+    "note": ""
+  },
+  {
+    "file": "inventory_examples/03_ark.json",
+    "schema_expected": true,
+    "expected": "ANNEHMEN",
+    "diagnostic": "",
+    "note": ""
+  },
+  {
+    "file": "inventory_examples/04_cross_build_reuse.json",
+    "schema_expected": true,
+    "expected": "ANNEHMEN",
+    "diagnostic": "",
+    "note": "Zwei Pläne erlaubt; Build-IDs werden im Probe-Kontext als vorhanden gesetzt."
+  },
+  {
+    "file": "inventory_examples/05_equipped_and_planned.json",
+    "schema_expected": true,
+    "expected": "ANNEHMEN",
+    "diagnostic": "",
+    "note": "Tatsächliche Ausrüstung und paralleler Plan unabhängig."
+  },
+  {
+    "file": "inventory_examples/06_unknown_values.json",
+    "schema_expected": true,
+    "expected": "ANNEHMEN_MIT_HINWEIS",
+    "diagnostic": "INV-V04",
+    "note": ""
+  },
+  {
+    "file": "inventory_examples/07_locked_slots_retained.json",
+    "schema_expected": true,
+    "expected": "ANNEHMEN",
+    "diagnostic": "",
+    "note": "Alle vier Werte gespeichert, kein aktiver Slot."
+  },
+  {
+    "file": "inventory_examples/08_three_substats.json",
+    "schema_expected": false,
+    "expected": "ABWEISEN_LOKAL",
+    "diagnostic": "INV-V03",
+    "note": ""
+  },
+  {
+    "file": "inventory_examples/09_duplicate_slot.json",
+    "schema_expected": false,
+    "expected": "ABWEISEN_LOKAL",
+    "diagnostic": "INV-V03",
+    "note": ""
+  },
+  {
+    "file": "inventory_examples/10_duplicate_stat_id.json",
+    "schema_expected": true,
+    "expected": "ANNEHMEN_MIT_HINWEIS",
+    "diagnostic": "INV-V05",
+    "note": ""
+  },
+  {
+    "file": "inventory_examples/11_negative_value.json",
+    "schema_expected": false,
+    "expected": "ABWEISEN_LOKAL",
+    "diagnostic": "INV-V01",
+    "note": ""
+  },
+  {
+    "file": "inventory_examples/12_missing_module_hp.json",
+    "schema_expected": false,
+    "expected": "ABWEISEN_LOKAL",
+    "diagnostic": "INV-M01",
+    "note": ""
+  },
+  {
+    "file": "inventory_examples/13_wrong_cartridge_main.json",
+    "schema_expected": true,
+    "expected": "ABWEISEN_LOKAL",
+    "diagnostic": "INV-C01",
+    "note": ""
+  },
+  {
+    "file": "inventory_examples/14_ark_below_floor.json",
+    "schema_expected": true,
+    "expected": "ABWEISEN_LOKAL",
+    "diagnostic": "INV-A02",
+    "note": ""
+  },
+  {
+    "file": "inventory_examples/15_ark_above_cap.json",
+    "schema_expected": true,
+    "expected": "ABWEISEN_LOKAL",
+    "diagnostic": "INV-A02",
+    "note": ""
+  },
+  {
+    "file": "inventory_examples/16_ark_floor_exact.json",
+    "schema_expected": true,
+    "expected": "ANNEHMEN_MIT_HINWEIS",
+    "diagnostic": "INV-V04",
+    "note": ""
+  },
+  {
+    "file": "inventory_examples/17_mixing_6.json",
+    "schema_expected": false,
+    "expected": "ABWEISEN_LOKAL",
+    "diagnostic": "INV-A01",
+    "note": ""
+  },
+  {
+    "file": "inventory_examples/18_duplicate_equipped.json",
+    "schema_expected": true,
+    "expected": "ZUORDNUNGEN_ABWEISEN_STUECK_BEHALTEN",
+    "diagnostic": "INV-R01",
+    "note": ""
+  },
+  {
+    "file": "inventory_examples/19_same_build_twice.json",
+    "schema_expected": true,
+    "expected": "ZUORDNUNGEN_ABWEISEN_STUECK_BEHALTEN",
+    "diagnostic": "INV-R02",
+    "note": ""
+  },
+  {
+    "file": "inventory_examples/20_orphan_reference.json",
+    "schema_expected": true,
+    "expected": "ZUORDNUNG_ZURUECKSTELLEN",
+    "diagnostic": "INV-R03",
+    "note": ""
+  },
+  {
+    "file": "inventory_examples/21_changed_module.json",
+    "schema_expected": true,
+    "expected": "ANNEHMEN_MARKIERT",
+    "diagnostic": "INV-T01",
+    "note": ""
+  },
+  {
+    "file": "inventory_examples/22_changed_cartridge.json",
+    "schema_expected": true,
+    "expected": "ANNEHMEN_MARKIERT",
+    "diagnostic": "INV-T01",
+    "note": ""
+  },
+  {
+    "file": "inventory_examples/23_changed_ark.json",
+    "schema_expected": true,
+    "expected": "ANNEHMEN_MARKIERT",
+    "diagnostic": "INV-T01",
+    "note": ""
+  },
+  {
+    "file": "inventory_examples/24_unverified_table_difference.json",
+    "schema_expected": true,
+    "expected": "ANNEHMEN_MIT_HINWEIS",
+    "diagnostic": "INV-V08",
+    "note": ""
+  },
+  {
+    "file": "inventory_examples/25_unproven_roll_bound.json",
+    "schema_expected": true,
+    "expected": "ANNEHMEN_MIT_HINWEIS",
+    "diagnostic": "INV-V06",
+    "note": "Absichtlich außerhalb Einzelbeobachtungen, kein behaupteter möglicher Spielroll."
+  },
+  {
+    "file": "inventory_examples/26_unproven_rarity_cap.json",
+    "schema_expected": true,
+    "expected": "ANNEHMEN_MIT_HINWEIS",
+    "diagnostic": "INV-V10",
+    "note": "Kein behaupteter Spielcap; fehlende Cap-Evidenz darf keine neue harte Schranke erzeugen."
+  },
+  {
+    "file": "inventory_examples/27_awakening_count.json",
+    "schema_expected": true,
+    "expected": "ZUORDNUNG_ABWEISEN_STUECK_BEHALTEN",
+    "diagnostic": "INV-R05",
+    "note": ""
+  },
+  {
+    "file": "inventory_examples/28_unknown_master_id.json",
+    "schema_expected": true,
+    "expected": "ABWEISEN_LOKAL",
+    "diagnostic": "INV-R07",
+    "note": ""
+  },
+  {
+    "file": "inventory_examples/29_wrong_module_unit.json",
+    "schema_expected": false,
+    "expected": "ABWEISEN_LOKAL",
+    "diagnostic": "INV-M01",
+    "note": ""
+  },
+  {
+    "file": "inventory_examples/30_float_value.json",
+    "schema_expected": false,
+    "expected": "ABWEISEN_LOKAL",
+    "diagnostic": "INV-V01",
+    "note": ""
+  },
+  {
+    "file": "inventory_examples/31_ark_type_mismatch.json",
+    "schema_expected": true,
+    "expected": "ANNEHMEN_MIT_HINWEIS",
+    "diagnostic": "INV-A05",
+    "note": "H01: PLANNED-Zuordnung bleibt erhalten; sichtbar Ark-Typ passt laut Daten nicht. Kein abhängiger Importabbruch."
+  },
+  {
+    "file": "inventory_examples/32_missing_provenance_reference.json",
+    "schema_expected": true,
+    "expected": "ABWEISEN_LOKAL",
+    "diagnostic": "INV-S03",
+    "note": ""
+  },
+  {
+    "file": "inventory_examples/33_unknown_additional_field.json",
+    "schema_expected": true,
+    "expected": "ANNEHMEN_MIT_HINWEIS",
+    "diagnostic": "INV-S02",
+    "note": "Roh-Hash enthält Zusatzfeld, anschließend ignorieren."
+  },
+  {
+    "file": "inventory_examples/34_changed_marker_persists.json",
+    "schema_expected": true,
+    "expected": "ANNEHMEN_MARKIERT",
+    "diagnostic": "INV-T02",
+    "note": ""
+  },
+  {
+    "file": "inventory_examples/35_ark_type_mismatch_equipped.json",
+    "schema_expected": true,
+    "expected": "ANNEHMEN_MIT_HINWEIS",
+    "diagnostic": "INV-A05",
+    "note": "H01: EQUIPPED bleibt genau wie PLANNED erhalten; sichtbare Typwarnung."
+  }
+]

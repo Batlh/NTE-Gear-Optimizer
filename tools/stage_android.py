@@ -29,7 +29,7 @@ shutil.copyfile(root / 'data/SOURCES.md', target / 'DATA_SOURCES.md')
 import json, subprocess, hashlib
 
 info = {
-    'app_version': '0.29.0 Phase 2C-1 (Test)',
+    'app_version': '0.29.0 Phase 2C-2 (Test)',
     'test_build': True,
     'emulator_test_only': __import__('os').environ.get('NTE_ANDROID_ABI') == 'x86_64',
     'commit': subprocess.check_output(['git', 'rev-parse', 'HEAD']).decode().strip(),

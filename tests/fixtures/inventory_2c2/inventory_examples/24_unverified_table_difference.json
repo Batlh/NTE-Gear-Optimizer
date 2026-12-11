@@ -1,0 +1,230 @@
+{
+  "format_version": 1,
+  "content_type": "NTE_INVENTORY",
+  "app_version": "0.29-SYNTHETIC-EXAMPLE",
+  "records": [
+    {
+      "format_version": 1,
+      "record_type": "MODULE",
+      "checksum": "20ed050bf12164e23becde5f71b0c7da3a35348d469a751a9e8c36c58f5fd368",
+      "sources": {
+        "EXAMPLE": {
+          "kind": "SYNTHETIC",
+          "reference": "inventory_examples/README.md",
+          "sha256": null,
+          "locator": "synthetischer Testfall, kein Drop/Spielbeleg",
+          "source_patch": null,
+          "observed_at_utc": null,
+          "status": "SYNTHETIC_NOT_RELEASE_DATA"
+        }
+      },
+      "rarity": {
+        "state": "KNOWN",
+        "value": "S",
+        "source_refs": [
+          "EXAMPLE"
+        ],
+        "reason": null
+      },
+      "module_type": {
+        "state": "KNOWN",
+        "value": "IV",
+        "source_refs": [
+          "EXAMPLE"
+        ],
+        "reason": null
+      },
+      "native_shape_id": {
+        "state": "KNOWN",
+        "value": "SHAPE_HORIZONTAL_4",
+        "source_refs": [
+          "EXAMPLE"
+        ],
+        "reason": null
+      },
+      "enhancement_level": {
+        "state": "KNOWN",
+        "value": 20,
+        "source_refs": [
+          "EXAMPLE"
+        ],
+        "reason": null
+      },
+      "main_stats": {
+        "STAT_ATK": {
+          "stat_id": {
+            "state": "KNOWN",
+            "value": "STAT_ATK",
+            "source_refs": [
+              "EXAMPLE"
+            ],
+            "reason": null
+          },
+          "value": {
+            "state": "KNOWN",
+            "value": "85",
+            "source_refs": [
+              "EXAMPLE"
+            ],
+            "reason": null
+          },
+          "unit": {
+            "state": "KNOWN",
+            "value": "FLAT",
+            "source_refs": [
+              "EXAMPLE"
+            ],
+            "reason": null
+          }
+        },
+        "STAT_HP": {
+          "stat_id": {
+            "state": "KNOWN",
+            "value": "STAT_HP",
+            "source_refs": [
+              "EXAMPLE"
+            ],
+            "reason": null
+          },
+          "value": {
+            "state": "KNOWN",
+            "value": "1120",
+            "source_refs": [
+              "EXAMPLE"
+            ],
+            "reason": null
+          },
+          "unit": {
+            "state": "KNOWN",
+            "value": "FLAT",
+            "source_refs": [
+              "EXAMPLE"
+            ],
+            "reason": null
+          }
+        }
+      },
+      "substats": [
+        {
+          "slot": 1,
+          "stat_id": {
+            "state": "KNOWN",
+            "value": "STAT_ATK",
+            "source_refs": [
+              "EXAMPLE"
+            ],
+            "reason": null
+          },
+          "value": {
+            "state": "KNOWN",
+            "value": "32",
+            "source_refs": [
+              "EXAMPLE"
+            ],
+            "reason": null
+          },
+          "unit": {
+            "state": "KNOWN",
+            "value": "FLAT",
+            "source_refs": [
+              "EXAMPLE"
+            ],
+            "reason": null
+          }
+        },
+        {
+          "slot": 2,
+          "stat_id": {
+            "state": "KNOWN",
+            "value": "STAT_HP",
+            "source_refs": [
+              "EXAMPLE"
+            ],
+            "reason": null
+          },
+          "value": {
+            "state": "KNOWN",
+            "value": "400",
+            "source_refs": [
+              "EXAMPLE"
+            ],
+            "reason": null
+          },
+          "unit": {
+            "state": "KNOWN",
+            "value": "FLAT",
+            "source_refs": [
+              "EXAMPLE"
+            ],
+            "reason": null
+          }
+        },
+        {
+          "slot": 3,
+          "stat_id": {
+            "state": "KNOWN",
+            "value": "STAT_CRIT_RATE",
+            "source_refs": [
+              "EXAMPLE"
+            ],
+            "reason": null
+          },
+          "value": {
+            "state": "KNOWN",
+            "value": "4",
+            "source_refs": [
+              "EXAMPLE"
+            ],
+            "reason": null
+          },
+          "unit": {
+            "state": "KNOWN",
+            "value": "PERCENT_POINTS",
+            "source_refs": [
+              "EXAMPLE"
+            ],
+            "reason": null
+          }
+        },
+        {
+          "slot": 4,
+          "stat_id": {
+            "state": "KNOWN",
+            "value": "STAT_CRIT_DMG",
+            "source_refs": [
+              "EXAMPLE"
+            ],
+            "reason": null
+          },
+          "value": {
+            "state": "KNOWN",
+            "value": "8",
+            "source_refs": [
+              "EXAMPLE"
+            ],
+            "reason": null
+          },
+          "unit": {
+            "state": "KNOWN",
+            "value": "PERCENT_POINTS",
+            "source_refs": [
+              "EXAMPLE"
+            ],
+            "reason": null
+          }
+        }
+      ],
+      "id": "00000000-0000-4000-8000-000000000001",
+      "updated_utc": "2026-12-11T00:00:00+00:00",
+      "data_stamp": {
+        "package_id": "NTE_PATCH_1.5",
+        "package_sha256": "3E274117D8D842A3BDA679284EFC6A39F50FF50CEBD95E79D6B9D15260552D8B"
+      },
+      "modified": false
+    }
+  ],
+  "data_stamp": {
+    "package_id": "NTE_PATCH_1.5",
+    "package_sha256": "3E274117D8D842A3BDA679284EFC6A39F50FF50CEBD95E79D6B9D15260552D8B"
+  }
+}

@@ -1,0 +1,121 @@
+"""Inventory form descriptors; every editable fact has an unknown option."""
+
+from .inventory_codec import evidence
+
+
+def fields(record, catalog):
+    e = evidence()
+
+    def field(path, label, kind='choice', choices=()):
+        return {'path': path, 'label': label, 'kind': kind, 'choices': list(choices)}
+
+    stats = sorted(
+        set(e['stat_units'])
+        | {r['CanonicalID'] for r in e['registry'] if r['IDType'] == 'STAT'}
+    )
+    result = []
+    kind = record['record_type']
+    if kind != 'ASSIGNMENT':
+        result.append(field('rarity', 'Seltenheit', choices=['B', 'A', 'S']))
+    if kind == 'MODULE':
+        result += [
+            field('module_type', 'Modultyp', choices=['II', 'III', 'IV']),
+            field(
+                'native_shape_id',
+                'Native Form',
+                choices=[
+                    r['CanonicalID']
+                    for r in e['registry']
+                    if r['IDType'] == 'MODULE_SHAPE'
+                ],
+            ),
+        ]
+    if kind == 'CARTRIDGE':
+        result.append(
+            field(
+                'set_id',
+                'Set',
+                choices=sorted(
+                    {r['SetID'] for r in e['legacy_sets'] + e['patch15_sets']}
+                ),
+            )
+        )
+    if kind in ('MODULE', 'CARTRIDGE'):
+        result.append(field('enhancement_level', 'Verstärkungsstufe', 'integer'))
+    if kind == 'ARK':
+        result += [
+            field(
+                'ark_id', 'Ark', choices=sorted({r['ArkID'] for r in catalog['Arks']})
+            ),
+            field('level', 'Stufe', 'integer'),
+            field('ascension_stage', 'Sterne', 'integer'),
+            field('mixing', 'Mixing', 'integer'),
+        ]
+    if kind == 'MODULE':
+        result += [
+            field('main_stats.STAT_ATK.value', 'Hauptwert ANG', 'decimal'),
+            field('main_stats.STAT_HP.value', 'Hauptwert LP', 'decimal'),
+        ]
+    else:
+        for prefix, label in [
+            ('main_stat', 'Hauptwert'),
+            ('secondary_stat', 'Sekundärwert'),
+        ]:
+            if prefix not in record:
+                continue
+            allowed = (
+                e['cartridge_main_ids']
+                if kind == 'CARTRIDGE' and prefix == 'main_stat'
+                else stats
+            )
+            result += [
+                field(prefix + '.stat_id', label + ' – Stat', choices=sorted(allowed)),
+                field(prefix + '.value', label + ' – Wert', 'decimal'),
+            ]
+    for sub in record.get('substats', []):
+        prefix = 'substats.' + str(sub['slot'] - 1)
+        label = 'Nebenwert ' + str(sub['slot'])
+        result += [
+            field(prefix + '.stat_id', label + ' – Stat', choices=stats),
+            field(prefix + '.value', label + ' – Wert', 'decimal'),
+        ]
+    return result
+
+
+def display_choice(path, value, catalog):
+    if path == 'ark_id':
+        row = next((r for r in catalog['Arks'] if r['ArkID'] == value), {})
+        from .legacy_reference import ark_display_name
+
+        return ark_display_name(row) if row else value
+    if path == 'set_id':
+        row = next((r for r in evidence()['legacy_sets'] if r['SetID'] == value), {})
+        return (
+            row.get('SetName', value) + ' · Altstand für 1.5 ungeprüft'
+            if row
+            else 'Paket-Set ' + value + ' · ungeprüft'
+        )
+    labels = {
+        'STAT_ATK': 'ANG',
+        'STAT_HP': 'LP',
+        'STAT_DEF': 'VER',
+        'STAT_ATK_PCT': 'ANG %',
+        'STAT_HP_PCT': 'LP %',
+        'STAT_DEF_PCT': 'VER %',
+        'STAT_CRIT_RATE': 'Krit-Rate',
+        'STAT_CRIT_DMG': 'Krit-Schaden',
+        'STAT_UNIVERSAL_DMG': 'Allgemeiner Schaden',
+        'STAT_HEALING': 'Heilungsbonus',
+        'STAT_BREAK': 'Bruchstärke (Paket)',
+        'STAT_BREAK_INTENSITY': 'Bruchstärke (Altbestand)',
+        'STAT_CYCLE': 'Zyklusstärke (Paket)',
+        'STAT_CYCLE_INTENSITY': 'Zyklusstärke (Altbestand)',
+        'STAT_ANIMA_DMG': 'Anima-Schaden',
+        'STAT_CHAOS_DMG': 'Chaos-Schaden',
+        'STAT_COSMOS_DMG': 'Cosmos-Schaden',
+        'STAT_INCANTATION_DMG': 'Incantation-Schaden',
+        'STAT_LAKSHANA_DMG': 'Lakshana-Schaden',
+        'STAT_MENTAL_DMG': 'Mental-Schaden',
+        'STAT_PSYCHE_DMG': 'Psyche-Schaden',
+    }
+    return labels.get(value, value)

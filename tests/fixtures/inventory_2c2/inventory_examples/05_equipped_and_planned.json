@@ -1,0 +1,350 @@
+{
+  "format_version": 1,
+  "content_type": "NTE_INVENTORY",
+  "app_version": "0.29-SYNTHETIC-EXAMPLE",
+  "records": [
+    {
+      "format_version": 1,
+      "record_type": "MODULE",
+      "checksum": "0bac273005fa1ff82f5524bfd2bea07764dddf95cda52ca7105708eb46a5ef88",
+      "sources": {
+        "EXAMPLE": {
+          "kind": "SYNTHETIC",
+          "reference": "inventory_examples/README.md",
+          "sha256": null,
+          "locator": "synthetischer Testfall, kein Drop/Spielbeleg",
+          "source_patch": null,
+          "observed_at_utc": null,
+          "status": "SYNTHETIC_NOT_RELEASE_DATA"
+        }
+      },
+      "rarity": {
+        "state": "KNOWN",
+        "value": "S",
+        "source_refs": [
+          "EXAMPLE"
+        ],
+        "reason": null
+      },
+      "module_type": {
+        "state": "KNOWN",
+        "value": "IV",
+        "source_refs": [
+          "EXAMPLE"
+        ],
+        "reason": null
+      },
+      "native_shape_id": {
+        "state": "KNOWN",
+        "value": "SHAPE_HORIZONTAL_4",
+        "source_refs": [
+          "EXAMPLE"
+        ],
+        "reason": null
+      },
+      "enhancement_level": {
+        "state": "KNOWN",
+        "value": 20,
+        "source_refs": [
+          "EXAMPLE"
+        ],
+        "reason": null
+      },
+      "main_stats": {
+        "STAT_ATK": {
+          "stat_id": {
+            "state": "KNOWN",
+            "value": "STAT_ATK",
+            "source_refs": [
+              "EXAMPLE"
+            ],
+            "reason": null
+          },
+          "value": {
+            "state": "KNOWN",
+            "value": "84",
+            "source_refs": [
+              "EXAMPLE"
+            ],
+            "reason": null
+          },
+          "unit": {
+            "state": "KNOWN",
+            "value": "FLAT",
+            "source_refs": [
+              "EXAMPLE"
+            ],
+            "reason": null
+          }
+        },
+        "STAT_HP": {
+          "stat_id": {
+            "state": "KNOWN",
+            "value": "STAT_HP",
+            "source_refs": [
+              "EXAMPLE"
+            ],
+            "reason": null
+          },
+          "value": {
+            "state": "KNOWN",
+            "value": "1120",
+            "source_refs": [
+              "EXAMPLE"
+            ],
+            "reason": null
+          },
+          "unit": {
+            "state": "KNOWN",
+            "value": "FLAT",
+            "source_refs": [
+              "EXAMPLE"
+            ],
+            "reason": null
+          }
+        }
+      },
+      "substats": [
+        {
+          "slot": 1,
+          "stat_id": {
+            "state": "KNOWN",
+            "value": "STAT_ATK",
+            "source_refs": [
+              "EXAMPLE"
+            ],
+            "reason": null
+          },
+          "value": {
+            "state": "KNOWN",
+            "value": "32",
+            "source_refs": [
+              "EXAMPLE"
+            ],
+            "reason": null
+          },
+          "unit": {
+            "state": "KNOWN",
+            "value": "FLAT",
+            "source_refs": [
+              "EXAMPLE"
+            ],
+            "reason": null
+          }
+        },
+        {
+          "slot": 2,
+          "stat_id": {
+            "state": "KNOWN",
+            "value": "STAT_HP",
+            "source_refs": [
+              "EXAMPLE"
+            ],
+            "reason": null
+          },
+          "value": {
+            "state": "KNOWN",
+            "value": "400",
+            "source_refs": [
+              "EXAMPLE"
+            ],
+            "reason": null
+          },
+          "unit": {
+            "state": "KNOWN",
+            "value": "FLAT",
+            "source_refs": [
+              "EXAMPLE"
+            ],
+            "reason": null
+          }
+        },
+        {
+          "slot": 3,
+          "stat_id": {
+            "state": "KNOWN",
+            "value": "STAT_CRIT_RATE",
+            "source_refs": [
+              "EXAMPLE"
+            ],
+            "reason": null
+          },
+          "value": {
+            "state": "KNOWN",
+            "value": "4",
+            "source_refs": [
+              "EXAMPLE"
+            ],
+            "reason": null
+          },
+          "unit": {
+            "state": "KNOWN",
+            "value": "PERCENT_POINTS",
+            "source_refs": [
+              "EXAMPLE"
+            ],
+            "reason": null
+          }
+        },
+        {
+          "slot": 4,
+          "stat_id": {
+            "state": "KNOWN",
+            "value": "STAT_CRIT_DMG",
+            "source_refs": [
+              "EXAMPLE"
+            ],
+            "reason": null
+          },
+          "value": {
+            "state": "KNOWN",
+            "value": "8",
+            "source_refs": [
+              "EXAMPLE"
+            ],
+            "reason": null
+          },
+          "unit": {
+            "state": "KNOWN",
+            "value": "PERCENT_POINTS",
+            "source_refs": [
+              "EXAMPLE"
+            ],
+            "reason": null
+          }
+        }
+      ],
+      "id": "00000000-0000-4000-8000-000000000001",
+      "updated_utc": "2026-12-11T00:00:00+00:00",
+      "data_stamp": {
+        "package_id": "NTE_PATCH_1.5",
+        "package_sha256": "3E274117D8D842A3BDA679284EFC6A39F50FF50CEBD95E79D6B9D15260552D8B"
+      },
+      "modified": false
+    },
+    {
+      "format_version": 1,
+      "record_type": "ASSIGNMENT",
+      "checksum": "3e6e74c103f86ef6ebc16dc12497d11ac27b123d763e53fc4a74b05cdf152f46",
+      "sources": {
+        "EXAMPLE": {
+          "kind": "SYNTHETIC",
+          "reference": "inventory_examples/README.md",
+          "sha256": null,
+          "locator": "synthetischer Testfall, kein Drop/Spielbeleg",
+          "source_patch": null,
+          "observed_at_utc": null,
+          "status": "SYNTHETIC_NOT_RELEASE_DATA"
+        }
+      },
+      "relationship": "EQUIPPED",
+      "item_id": "00000000-0000-4000-8000-000000000001",
+      "character_id": {
+        "state": "KNOWN",
+        "value": "CHAR_ZERO",
+        "source_refs": [
+          "EXAMPLE"
+        ],
+        "reason": null
+      },
+      "build_id": {
+        "state": "EMPTY",
+        "value": null,
+        "source_refs": [
+          "EXAMPLE"
+        ],
+        "reason": "Keine Buildplanung, tatsächlicher Träger."
+      },
+      "awakening_stage": {
+        "state": "KNOWN",
+        "value": 2,
+        "source_refs": [
+          "EXAMPLE"
+        ],
+        "reason": null
+      },
+      "awakening_selection": {
+        "state": "KNOWN",
+        "value": [
+          "A1",
+          "A6"
+        ],
+        "source_refs": [
+          "EXAMPLE"
+        ],
+        "reason": null
+      },
+      "id": "00000000-0000-4000-8000-000000000011",
+      "updated_utc": "2026-12-11T00:00:00+00:00",
+      "data_stamp": {
+        "package_id": "NTE_PATCH_1.5",
+        "package_sha256": "3E274117D8D842A3BDA679284EFC6A39F50FF50CEBD95E79D6B9D15260552D8B"
+      },
+      "modified": false
+    },
+    {
+      "format_version": 1,
+      "record_type": "ASSIGNMENT",
+      "checksum": "0e48af0d5183445d5cfc4fb5f631ca1817630a864654d83914c73b785e9d9ba0",
+      "sources": {
+        "EXAMPLE": {
+          "kind": "SYNTHETIC",
+          "reference": "inventory_examples/README.md",
+          "sha256": null,
+          "locator": "synthetischer Testfall, kein Drop/Spielbeleg",
+          "source_patch": null,
+          "observed_at_utc": null,
+          "status": "SYNTHETIC_NOT_RELEASE_DATA"
+        }
+      },
+      "relationship": "PLANNED",
+      "item_id": "00000000-0000-4000-8000-000000000001",
+      "character_id": {
+        "state": "KNOWN",
+        "value": "CHAR_ZERO",
+        "source_refs": [
+          "EXAMPLE"
+        ],
+        "reason": null
+      },
+      "build_id": {
+        "state": "KNOWN",
+        "value": "synthetic-build-1",
+        "source_refs": [
+          "EXAMPLE"
+        ],
+        "reason": null
+      },
+      "awakening_stage": {
+        "state": "KNOWN",
+        "value": 2,
+        "source_refs": [
+          "EXAMPLE"
+        ],
+        "reason": null
+      },
+      "awakening_selection": {
+        "state": "KNOWN",
+        "value": [
+          "A1",
+          "A6"
+        ],
+        "source_refs": [
+          "EXAMPLE"
+        ],
+        "reason": null
+      },
+      "id": "00000000-0000-4000-8000-000000000012",
+      "updated_utc": "2026-12-11T00:00:00+00:00",
+      "data_stamp": {
+        "package_id": "NTE_PATCH_1.5",
+        "package_sha256": "3E274117D8D842A3BDA679284EFC6A39F50FF50CEBD95E79D6B9D15260552D8B"
+      },
+      "modified": false
+    }
+  ],
+  "data_stamp": {
+    "package_id": "NTE_PATCH_1.5",
+    "package_sha256": "3E274117D8D842A3BDA679284EFC6A39F50FF50CEBD95E79D6B9D15260552D8B"
+  }
+}

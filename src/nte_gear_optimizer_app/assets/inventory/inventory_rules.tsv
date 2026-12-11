@@ -1,0 +1,42 @@
+RegelID	Feld	Bedingung	Folge	Quelle	Datenstand	Scope	Hinweis
+INV-E01	envelope	Ungültiges UTF-8/JSON, doppelte Objektschlüssel oder ungepaarte Surrogate	ABWEISEN	I3 §2/4 + FORMAT §7	TECHNICAL_V029	FILE	
+INV-E02	format_version	Dateiversion nicht unterstützt	ABWEISEN	I3 §2	TECHNICAL_V029	FILE	
+INV-E03	file	Rohdatei > 16.777.216 Bytes oder Tiefe > 20 oder Datensätze > 2000	ABWEISEN	I9 M02: 16MiB/Tiefe20; GROESSENNACHWEIS.md Alternative zur5000Garantie	M02_ALTERNATIVE_PENDING_REVIEW	FILE	2000 statt5000 vorgeschlagen; reine Ressourcenbegrenzung
+INV-S01	record	Pflichtfeld/Typ/Version/UUID/UTC/Dezimalgrammatik/Fact-Zustand ungültig	ABWEISEN	inventory_schema.json; I3; Z0_01	TECHNICAL_V029	RECORD	
+INV-S02	extra_fields	Unbekannte Zusatzfelder vorhanden: melden und ignorieren nach Roh-Hashprüfung	HINWEIS	I3 §4	TECHNICAL_V029	RECORD	
+INV-S03	source_refs	Fact verweist auf fehlende lokale Quelle	ABWEISEN	I0 Provenienz je Wert; FORMAT §3	TECHNICAL_PROPOSAL	RECORD	
+INV-I01	id	Mehrdeutige doppelte eingehende ID	ABWEISEN	FORMAT §3; I1 §13	TECHNICAL_PROPOSAL	COLLISION_GROUP	Unbeteiligte Datensätze übernehmen
+INV-I02	id	Vorhandene gleiche ID, anderer Inhalt	HINWEIS	I2 PLATTFORM-24; I9 Q-04 entschieden	USER_DECISION_2026_12_11	COLLISION_GROUP	Konfliktentscheidung, kein stilles Überschreiben
+INV-M01	module.main_stats	Nicht beide MAIN STAT_ATK/STAT_HP oder dritter bekannter Hauptwert als Ersatz	ABWEISEN	Z1_02 Module.MainStats	CONTRACT_V028_CARRIED_TO_15	RECORD	
+INV-C01	cartridge.main_stat.stat_id	Bekannte ID nicht als Kassettenhauptwert im maßgeblichen Paketkatalog erlaubt	ABWEISEN	Z1_02; Z0_05	SOURCE_OBSERVED_PATCH_UNVERIFIED	RECORD	UNKNOWN-Fact stattdessen zulässig; keine Ableitung aus Set
+INV-V01	stat.value	Bekannter Wert negativ oder nicht nichtnegativer Dezimalstring	ABWEISEN	Z0_01; Z0_02 item_stats	CONTRACT_V029	RECORD	
+INV-V02	stat.unit	Bekannte Einheit widerspricht bekannter Stat-Domäne	ABWEISEN	Z0_04/05; Z0_02 item_stats	SOURCE_UNIT_MAPPING	RECORD	
+INV-V03	substats	Nicht vier Plätze oder Slotnummern nicht exakt1,2,3,4	ABWEISEN	I0; Z1_08	USER_DECISION_AND_LEGACY_CONTRACT	RECORD	
+INV-V04	facts	UNKNOWN mit Grund und null: kein Nullersatz, keine erfundene Ableitung	UNKNOWN	I0; Z0_00; FORMAT §3	USER_INPUT	DEPENDENT_OUTPUT	Stück speichern; nur abhängige Nutzung unvollständig
+INV-V05	substats.stat_id	Gleiche Stat-ID in verschiedenen Slots; Verbot nicht belegt	HINWEIS	Z0_04/05 Einzelwerte; FORMAT §5 G-02	DUPLICATE_STAT_ID_UNVERIFIED	RECORD	
+INV-V06	substat.value	Harter Rollbereich oder Raster nicht belegt	UNKNOWN	Z0_04/05; catalogue_evidence hard_substat_bounds=null	NO_PROVEN_HARD_BOUNDS	FIELD	Keine Grenzinterpolation, keine Abweisung aus Einzelwerten
+INV-V07	stat.value	Außerhalb explizit freigegebenem exaktem Typ/Seltenheit/Stat/Patch-Hartbereich	ABWEISEN	Z0_02 item_stats limits; FORMAT §5	CONDITIONAL_NO_NEW_BOUNDS	FIELD	Diese Lieferung enthält keinen neuen harten Substatbereich
+INV-V08	main_stat.value	Eingabewert weicht von ungeprüftem Tabellenpunkt ab	HINWEIS	I0 Frage4; Z0_04/05; I3 anderer Datenstand	SOURCE_VALUE_MISMATCH_UNVERIFIED	FIELD	Eingabe behalten, nicht klemmen
+INV-V09	enhancement_level	Über explizit belegtem und freigegebenem Seltenheitscap	ABWEISEN	I0 Frage3; FORMAT §5	CONDITIONAL_CAP_UNKNOWN_HERE	FIELD	Kein neuer Cap aus Tabellenende abgeleitet
+INV-V10	enhancement_level	Keine belegte Cap-Aussage für diese Seltenheit oder unbekannte Tabellenstufe	UNKNOWN	Z0_12/14; FORMAT §5 G-03	NO_PROVEN_RARITY_SPECIFIC_CAP	FIELD	Nicht allein wegen fehlender Tabelle sperren
+INV-V11	substats.activation	Stufe unter5 mal Slotnummer	HINWEIS	Z1_08	AUTHORIZED_B12_05_CARRIED_TO_15	FIELD	Wert erhalten, Beitrag inaktiv; keine Warnung erforderlich, reine Anzeige
+INV-A01	ark.axes	Bekanntes Level außerhalb1..80, Sterne außerhalb0..6 oder Mixing außerhalb1..5	ABWEISEN	I0; Z1_04/07	USER_DECISION_AND_LEGACY_DOMAIN	RECORD	
+INV-A02	ark.level+ascension_stage	Bekanntes Level unter vorigem Ark-Cap oder über aktuellem Ark-Cap	ABWEISEN	Z1_04 Axes; Z1_07; I0	CONTRACT_V028_CARRIED_TO_15	ARK_AND_DEPENDENTS	0:1..20;1:20..30;2:30..40;3:40..50;4:50..60;5:60..70;6:70..80
+INV-A03	ark.axes	Level/Sterne/Mixing UNKNOWN	UNKNOWN	Z1_04	USER_INPUT	DEPENDENT_OUTPUT	Keine Sterne aus Level schätzen
+INV-A04	ark.values	Exakter Wertpunkt fehlt oder Quelle ohne gesicherte Aufstiegsbasis	UNKNOWN	Z0_08/09; Z1_04 Values	EXACT_POINT_ONLY_NO_INTERPOLATION	FIELD	Beobachteten Nutzerwert erhalten, keine Fremdkurve
+INV-A05	assignment.ark_type	Ark- und Charaktertyp bekannt und ungleich	HINWEIS	I9 H01; I2 PLATTFORM-24; Z0_15/16	GUIDE_X2_USER_SPOTCHECK	ASSIGNMENT	EQUIPPED und PLANNED behalten; sichtbar Ark-Typ passt laut Daten nicht; keine Import-/Ausgabesperre aus Typwarnung
+INV-A06	assignment.ark_type	Typzuordnung unbekannt oder widersprüchlich	UNKNOWN	Z1_05 UnknownType	UNRESOLVED_SOURCE_RELATION	ASSIGNMENT	Kein passendes Element/Guide-Build als Ersatz
+INV-R01	EQUIPPED.item_id	Mehr als eine tatsächliche Trägerschaft derselben UUID	ABWEISEN	I0; Z1_05	USER_DECISION	ASSIGNMENT_GROUP	
+INV-R02	PLANNED.item_id	Doppelte gleiche UUID im selben Build	ABWEISEN	Z1_01 BuildAssignments; FORMAT §6	CONTRACT_V028	ASSIGNMENT_GROUP	Verschiedene Builds dürfen dasselbe Stück planen, ohne Warnung/Sperre
+INV-R03	assignment.item_id	Referenziertes Exemplar fehlt/ungültig	ABWEISEN	I3 IDs; I1 §13	TECHNICAL_V029	ASSIGNMENT	Andere Stücke übernehmen; alte Vergleichssnapshots erhalten
+INV-R04	assignment.build_id	Geplanter Build nicht mitgeliefert und nicht lokal vorhanden	HINWEIS	FORMAT §8	TECHNICAL_PROPOSAL	ASSIGNMENT	Zurückstellen, kein Build erfinden
+INV-R05	awakening	Bekannte Auswahl nicht eindeutige A1..A6 oder Anzahl nicht gleich bekanntem Charakter-Erwachen	ABWEISEN	Z1_03; I2 PLATTFORM-24 Q-02 entschieden	CONTRACT_V028	ASSIGNMENT	Freie Plätze, nicht Prefix A1..An; Ark-Mixing getrennt
+INV-R06	assignment.relationship	EQUIPPED ohne bekannten Charakter oder mit Build; PLANNED ohne bekannten Build	ABWEISEN	FORMAT §6	TECHNICAL_PROPOSAL	ASSIGNMENT	
+INV-R07	master_ids	KNOWN aber unbekannte Ark/Shape/Set/Stat/Charakter-ID	ABWEISEN	I3 §2/4; Z1_09; Paketkataloge	CURRENT_CATALOGUE	RECORD_OR_ASSIGNMENT	UNKNOWN/null unvollständig zulässig; keine Ähnlichkeitssuche
+INV-T01	checksum	Prüfsumme falsch oder roh nicht verifizierbar	HINWEIS	I3 §4; I2 PLATTFORM-23	USER_DECISION	RECORD	Nur strukturell/semantisch gültige Daten laden, dauerhaft markieren
+INV-T02	modified	modified=true ohne tatsächliche Nutzerbearbeitung+Speichern	HINWEIS	I3 §4	USER_DECISION	RECORD	Markierung bleibt bei Autosave/Export; Datenstandwarnung separat bis bestätigter Übernahme
+INV-T03	data_stamp	Anderer bekannter Regelstand: laden und sichtbar vorläufig neu berechnen	HINWEIS	I3 §2; I2 WEB-STORAGE/BP2-11	RULESET_SUPERSEDED_UNVERIFIED	DEPENDENT_OUTPUT	Ungeprüfter Export behält data_stamp; nur bestätigte Aktion auf aktuellen Datenstand übernehmen ändert ihn (I10 L01)
+INV-T04	data_stamp	Unbekannter Regelstand: aufbewahren, abhängige Berechnung nicht verfügbar	UNKNOWN	I0 Frage4 BP2-11; FORMAT §8	RULESET_UNKNOWN	DEPENDENT_OUTPUT	Keine Paket- oder Inventarlöschung
+INV-P01	fingerprint	Transport-/Provenienz-/Prüfsummen-/Puka-/abgeleitete Daten als neue Build-Rohfelder verwendet	ABWEISEN	Z1_11/12; I0 FP05A (unverändert); I9 H01 Importhinweis hat Vorrang vor früherer Typsperre	CONTRACT_UNCHANGED	ADAPTER_CONFORMANCE	Keine Änderung des eingefrorenen Fingerprints, nur Vertragsprüfung
+INV-E04	record.canonical_bytes	Kanonische Datensatzbytes > 8192 inklusive checksum, sources und Zusatzfeldern	ABWEISEN	GROESSENNACHWEIS.md; I9 M02 Alternative	TECHNICAL_PROPOSAL_PENDING_REVIEW	RECORD	Nichts kürzen; Grund anzeigen, Original erhalten; keine Spielwertgrenze
+INV-E05	header.canonical_bytes	Kanonische Kopfbytes > 4096 bei records=[]	ABWEISEN	GROESSENNACHWEIS.md; I9 M02 Alternative	TECHNICAL_PROPOSAL_PENDING_REVIEW	FILE	Nichts kürzen; Grund anzeigen, Original erhalten; keine Spielwertgrenze

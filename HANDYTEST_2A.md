@@ -443,3 +443,38 @@ Teststand, keine Release-Freigabe. Update ohne Deinstallation über 2A-10.
    sind gemessen, Emulatorwerte sind keine Samsung-Koordinatengarantie.
 7. Keine Netzwerk- oder Speicherberechtigungsabfrage. Datendateien bleiben
    im app-eigenen Speicher; Exporte erfolgen nur auf ausdrückliche Aktion.
+
+
+## Phase 2C-2 – Inventar und dauerhaft gespeicherte Vergleiche
+
+Status: Teststand für Review; Samsung-Prüfung noch ausstehend. Die CI ersetzt
+keinen Gerätetest mit nativer Samsung-Bildfrequenz.
+
+1. Über das Zahnrad Module, Kassetten und Arks erfassen. Unbekannte Angaben
+   ausdrücklich unbekannt lassen; Modul-Hauptwerte ANG und LP getrennt prüfen.
+   Punkt ist Dezimalzeichen. Negative Werte erhalten einen Hinweis am Feld.
+2. Nach Speichern App beenden und neu starten: Stück und seine feste Kennung
+   bleiben erhalten. Ausgerüstet/mehrere geplante Vergleiche getrennt anlegen.
+   Erwachen A1–A6 am Charakterkontext, nicht im Ark-Formular bearbeiten.
+3. In Schritt 3 ein Stück in aktuelles Teil und neues Teil übernehmen.
+   Charakter-Gesamtwerte in Schritt 2 bleiben beide Male unverändert.
+   Nicht übernehmbare Werte werden genannt; unbekannt wird niemals still 0.
+4. Stück anschließend bearbeiten: Vergleich zeigt „Inventarstück geändert“;
+   alter Schnappschuss bleibt bis ausdrücklicher neuer Übernahme erhalten.
+   Archivieren zeigt „Stück entfernt“, Werte bleiben; Wiederherstellen testen.
+   Endgültig löschen nur nach Bestätigung mit Liste der betroffenen Vergleiche.
+5. Inventar als JSON exportieren und eine Kopie mit geändertem Wert importieren:
+   je Konflikt ersetzen / eigene Kopie / überspringen wählen. Eine defekte Zeile
+   darf andere Stücke nicht sperren. Vergleichsdatei und Inventardatei nicht
+   verwechseln; klare Fehlermeldung bei falscher Dateiart erwarten.
+6. Über 2000 Datensätze auf mehrere Exporte aufteilen, nie still kürzen.
+   Liste mit mindestens 2000 Stücken öffnen und in beide Richtungen scrollen;
+   Kurzbericht mit Bildfrequenz, verpassten Bildern, p95 und Draw-Spitzen teilen.
+   Ziel am Gerät: native Bildfrequenz, keine Draw-Spitze über 15 ms.
+7. Geänderte Prüfsumme: gültige Stücke als „verändert“ laden, nach Neustart weiter
+   kennzeichnen. Anderer gültiger Datenstempel: mit aktuellem Paket rechnen und
+   „anderer Datenstand – Ergebnis vorläufig“ dauerhaft anzeigen. Normales
+   Bearbeiten entfernt diesen Datenstandhinweis nicht. Nur ausdrücklich
+   bestätigte Übernahme ändert den Stempel. Kein Rechenverbot aus dem Stempel.
+8. Vergleiche im alten Format 2 importieren und im Format 3 mit Dateiart
+   NTE_COMPARISONS exportieren. Bildschirm-anlassen und lesbare Kopfzeile prüfen.

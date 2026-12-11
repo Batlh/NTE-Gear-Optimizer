@@ -130,6 +130,28 @@ class PersistenceController:
             callback,
         )
 
+    def adopt_inventory(self, slot, result, callback):
+        if slot not in ('x', 'y'):
+            raise ValueError('Nur aktuelles/neues Teil freigegeben')
+        self.flush(wait=False)
+        setattr(self.vm, 'item_' + slot, deepcopy(result['inputs']))
+        self.vm.last_result = None
+        state = snapshot(self.vm)
+        self.last_state = deepcopy(state)
+        self.edited = True
+
+        def persist():
+            from .comparison_storage import seal
+
+            self.store.save_current(self._model(state), edited=True)
+            current = deepcopy(self.store.current)
+            refs = current.setdefault('inventory_refs', {})
+            refs[slot] = deepcopy(result['reference'])
+            self.store.commit(current=seal(current), replace_current=True)
+            return current
+
+        return self.submit(persist, callback)
+
     def load_named(self, identifier):
         self.flush()
         record = next(r for r in self.store.records if r['id'] == identifier)

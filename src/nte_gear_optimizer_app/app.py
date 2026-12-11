@@ -570,18 +570,44 @@ class ComparisonApp(App):
                     widget.focus = False
             self.body.remove_widget(self.white_box)
 
+    def screen_awake_event(self, event, **fields):
+        debug = getattr(self, 'debug', None)
+        if debug is not None:
+            debug.screen_awake_event(event, **fields)
+
+    def fit_header_label(self, label, size):
+        from kivy.core.text import Label as CoreLabel
+        from .header_fit import fit_font
+
+        def measure(font):
+            probe = CoreLabel(
+                text=label.text, font_name='NTEText', font_size=font, bold=label.bold
+            )
+            probe.refresh()
+            return probe.texture.size[0]
+
+        label.font_size = fit_font(size[0], sp(label._nte_header_max_sp), measure)
+        label.text_size = size
+
     def build(self):
         Window.softinput_mode = 'below_target'
         Window.clearcolor = rgba('background')
         self.root_box = BoxLayout(orientation='vertical', padding=dp(16), spacing=dp(8))
         from .debug_control import DebugControl
 
+        from .screen_awake import android_screen_awake
+
+        self.screen_awake = android_screen_awake(
+            KIVY_PLATFORM == 'android', self.screen_awake_event
+        )
         self.debug = DebugControl(self)
         from .persistence import PersistenceController
         from .settings_menu import SettingsMenu
         from .back_navigation import ExitConfirmation
 
         self.persistence_notice = self.label('', 13)
+        self.integrity_notice = self.label('', 13)
+        self.integrity_notice.color = rgba('warning_text')
         self.settings_menu = SettingsMenu(self)
         self.persistence = PersistenceController(
             self.user_data_dir,
@@ -592,9 +618,13 @@ class ComparisonApp(App):
             self.debug.journal.emit,
             self.settings_menu.notice,
         )
+        from .inventory_menu import InventoryMenu
+
+        self.inventory_menu = InventoryMenu(self)
+        self.inventory_buttons = {}
         self.exit_confirmation = ExitConfirmation()
         if KIVY_PLATFORM == 'android':
-            self.debug.screen_awake.request(self.persistence.store.keep_screen_on)
+            self.screen_awake.request(self.persistence.store.keep_screen_on)
         for notice in self.persistence.status():
             self.debug.journal.emit('storage_startup_notice', message=notice)
         from .load_mode import LoadMode
@@ -651,11 +681,11 @@ class ComparisonApp(App):
             height=dp(30),
             halign='left',
             valign='middle',
-            shorten=True,
+            shorten=False,
             shorten_from='right',
         )
         subtitle = Label(
-            text=T.SUBTITLE,
+            text='inoffiziell · in Entwicklung',
             font_name='NTEText',
             font_size=sp(14),
             color=rgba('muted'),
@@ -663,10 +693,11 @@ class ComparisonApp(App):
             height=dp(22),
             halign='left',
             valign='middle',
-            shorten=True,
+            shorten=False,
         )
         for label in (title, subtitle):
-            label.bind(size=lambda w, size: setattr(w, 'text_size', size))
+            label.bind(size=self.fit_header_label)
+            label._nte_header_max_sp = 22 if label is title else 14
             titles.add_widget(label)
         header.add_widget(titles)
         self.settings_button = self.button('⚙', self.settings_menu.menu)
@@ -683,6 +714,7 @@ class ComparisonApp(App):
             'subtitle': subtitle,
         }
         self.root_box.add_widget(header)
+        self.root_box.add_widget(self.integrity_notice)
         self.root_box.add_widget(self.persistence_notice)
         self.settings_menu.refresh_notice()
         self.segments = StepSegments()
@@ -742,6 +774,7 @@ class ComparisonApp(App):
         self.dismiss_keyboard()
         before = self.vm.step
         self.vm.back()
+        self.screen_awake.pause()
         if self.debug:
             self.debug.journal.flush_inputs(force=True)
             self.debug.journal.emit(
@@ -754,6 +787,7 @@ class ComparisonApp(App):
         self.dismiss_keyboard()
         before = self.vm.step
         self.vm.next()
+        self.screen_awake.pause()
         if self.debug:
             self.debug.journal.flush_inputs(force=True)
             self.debug.journal.emit(
@@ -1496,6 +1530,20 @@ class ComparisonApp(App):
 
     def values_screen(self, parts=False):
         self.body.add_widget(self.label(T.SWAP_NOTE if parts else T.CURRENT_NOTE))
+        if parts:
+            row = BoxLayout(spacing=dp(8), size_hint_y=None, height=dp(58))
+            for slot, label in [
+                ('x', 'Aktuelles Teil – aus Inventar'),
+                ('y', 'Neues Teil – aus Inventar'),
+            ]:
+                button = self.button(
+                    label,
+                    lambda slot=slot: self.inventory_menu.choose_for_slot(slot),
+                    cache_key='inventory:' + slot,
+                )
+                self.inventory_buttons[slot] = button
+                row.add_widget(button)
+            self.body.add_widget(row)
         for name, fields in self.vm.groups(parts).items():
             self.body.add_widget(self.label(T.GROUP_NAMES[name], 17, bold=True))
             if parts or name != 'scale':
@@ -1553,23 +1601,25 @@ class ComparisonApp(App):
 
     def on_pause(self):
         self.result_warmup.cancel('BACKGROUND')
+        self.inventory_menu.suspend()
         self.dismiss_keyboard()
         self.active_touches.clear()
         if self.persistence is not None:
             self.persistence.completed_change()
             self.persistence.flush()
+        self.screen_awake.pause()
         if self.debug:
             self.debug.journal.flush_inputs(force=True)
             self.debug.journal.emit('app_pause')
-            self.debug.screen_awake.pause()
             if getattr(self.debug, 'variants', None) is not None:
                 self.debug.variants.suspend()
         return True
 
     def on_resume(self):
+        self.screen_awake.resume()
+        self.inventory_menu.resume()
         if self.debug:
             self.debug.journal.emit('app_resume')
-            self.debug.screen_awake.resume()
             self.debug.refresh_state_labels()
             if getattr(self.debug, 'variants', None) is not None:
                 self.debug.variants.resume()
@@ -1578,6 +1628,7 @@ class ComparisonApp(App):
 
     def on_stop(self):
         self.result_warmup.cancel('STOPPED')
+        self.inventory_menu.suspend()
         accessibility = getattr(self, 'settings_accessibility', None)
         if accessibility and accessibility.get('close'):
             accessibility['close']()
@@ -1589,14 +1640,19 @@ class ComparisonApp(App):
         self.dismiss_keyboard()
         if self.numeric_mirror:
             self.numeric_mirror.stop()
+        self.screen_awake.pause()
         if self.debug:
-            self.debug.screen_awake.pause()
             if KIVY_PLATFORM == 'android':
                 Window.unbind(on_key_down=self.android_back)
             self.debug.stop()
 
     def on_start(self):
         from kivy.utils import platform
+
+        if self.persistence.store.current and self.persistence.store.current.get(
+            'inventory_refs'
+        ):
+            self.inventory_menu.ensure(self.settings_menu.refresh_integrity_notice)
 
         if platform == 'android':
             from .android_ci import install_probe

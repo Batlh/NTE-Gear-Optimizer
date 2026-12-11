@@ -1,0 +1,2543 @@
+{
+  "identity": {
+    "revision": 0,
+    "date": "2026-12-11",
+    "status": "RESEARCH_PROPOSAL",
+    "supersedes": null
+  },
+  "warning": "Nur Identitäts-/Quellenauszug, keine neue Release-Freigabe. Quellstatus je Eintrag erhalten. Keine Werteliste definiert einen harten Rollbereich.",
+  "package_payload_sha256": "3e274117d8d842a3bda679284efc6a39f50ff50cebd95e79d6b9d15260552d8b",
+  "package_patch": "1.5",
+  "native_module_main_ids": [
+    "STAT_ATK",
+    "STAT_HP"
+  ],
+  "cartridge_main_ids": [
+    "STAT_ANIMA_DMG",
+    "STAT_ATK_PCT",
+    "STAT_BREAK",
+    "STAT_CHAOS_DMG",
+    "STAT_COSMOS_DMG",
+    "STAT_CRIT_DMG",
+    "STAT_CRIT_RATE",
+    "STAT_CYCLE",
+    "STAT_DEF_PCT",
+    "STAT_HEALING",
+    "STAT_HP_PCT",
+    "STAT_INCANTATION_DMG",
+    "STAT_LAKSHANA_DMG",
+    "STAT_MENTAL_DMG",
+    "STAT_PSYCHE_DMG"
+  ],
+  "observed_substat_ids": [
+    "STAT_ATK",
+    "STAT_ATK_PCT",
+    "STAT_BREAK",
+    "STAT_CRIT_DMG",
+    "STAT_CRIT_RATE",
+    "STAT_CYCLE",
+    "STAT_DEF",
+    "STAT_DEF_PCT",
+    "STAT_HP",
+    "STAT_HP_PCT",
+    "STAT_UNIVERSAL_DMG"
+  ],
+  "stat_units": {
+    "STAT_HP": "FLAT",
+    "STAT_ATK": "FLAT",
+    "STAT_HP_PCT": "PERCENT_POINTS",
+    "STAT_ATK_PCT": "PERCENT_POINTS",
+    "STAT_DEF": "FLAT",
+    "STAT_DEF_PCT": "PERCENT_POINTS",
+    "STAT_CRIT_RATE": "PERCENT_POINTS",
+    "STAT_CRIT_DMG": "PERCENT_POINTS",
+    "STAT_UNIVERSAL_DMG": "PERCENT_POINTS",
+    "STAT_BREAK": "FLAT",
+    "STAT_CYCLE": "FLAT",
+    "STAT_ANIMA_DMG": "PERCENT_POINTS",
+    "STAT_CHAOS_DMG": "PERCENT_POINTS",
+    "STAT_COSMOS_DMG": "PERCENT_POINTS",
+    "STAT_INCANTATION_DMG": "PERCENT_POINTS",
+    "STAT_LAKSHANA_DMG": "PERCENT_POINTS",
+    "STAT_PSYCHE_DMG": "PERCENT_POINTS",
+    "STAT_MENTAL_DMG": "PERCENT_POINTS",
+    "STAT_HEALING": "PERCENT_POINTS"
+  },
+  "registry": [
+    {
+      "CanonicalID": "ARK_A_TIME_WILL_COME",
+      "IDType": "ARK",
+      "Status": "ACTIVE",
+      "Definition": "Canonical ark identifier",
+      "SourceArtifact": "ark_effect_classification_working.tsv"
+    },
+    {
+      "CanonicalID": "ARK_BE_HAPPY",
+      "IDType": "ARK",
+      "Status": "ACTIVE",
+      "Definition": "Canonical ark identifier",
+      "SourceArtifact": "ark_effect_classification_working.tsv"
+    },
+    {
+      "CanonicalID": "ARK_BLOW_UP_THE_CROWD",
+      "IDType": "ARK",
+      "Status": "ACTIVE",
+      "Definition": "Canonical ark identifier",
+      "SourceArtifact": "ark_effect_classification_working.tsv"
+    },
+    {
+      "CanonicalID": "ARK_BLUSHING_MIRAGE",
+      "IDType": "ARK",
+      "Status": "ACTIVE",
+      "Definition": "Canonical ark identifier",
+      "SourceArtifact": "ark_effect_classification_working.tsv"
+    },
+    {
+      "CanonicalID": "ARK_CALL_OF_THE_TWISTED_CITY",
+      "IDType": "ARK",
+      "Status": "ACTIVE",
+      "Definition": "Canonical ark identifier",
+      "SourceArtifact": "ark_effect_classification_working.tsv"
+    },
+    {
+      "CanonicalID": "ARK_CAMELLIA_SOCIETY",
+      "IDType": "ARK",
+      "Status": "ACTIVE",
+      "Definition": "Canonical ark identifier",
+      "SourceArtifact": "ark_effect_classification_working.tsv"
+    },
+    {
+      "CanonicalID": "ARK_CLEAR_SKIES",
+      "IDType": "ARK",
+      "Status": "ACTIVE",
+      "Definition": "Canonical ark identifier",
+      "SourceArtifact": "ark_effect_classification_working.tsv"
+    },
+    {
+      "CanonicalID": "ARK_CONTEMPLATIVE_CAT",
+      "IDType": "ARK",
+      "Status": "ACTIVE",
+      "Definition": "Canonical ark identifier",
+      "SourceArtifact": "ark_effect_classification_working.tsv"
+    },
+    {
+      "CanonicalID": "ARK_COSMOS_DAZE_WILD_REVERIE",
+      "IDType": "ARK",
+      "Status": "ACTIVE",
+      "Definition": "Canonical ark identifier",
+      "SourceArtifact": "ark_effect_classification_working.tsv"
+    },
+    {
+      "CanonicalID": "ARK_DANGEROUS_GAME",
+      "IDType": "ARK",
+      "Status": "ACTIVE",
+      "Definition": "Canonical ark identifier",
+      "SourceArtifact": "ark_effect_classification_working.tsv"
+    },
+    {
+      "CanonicalID": "ARK_DAY_OFF",
+      "IDType": "ARK",
+      "Status": "ACTIVE",
+      "Definition": "Canonical ark identifier",
+      "SourceArtifact": "ark_effect_classification_working.tsv"
+    },
+    {
+      "CanonicalID": "ARK_DRAWN_BLADE",
+      "IDType": "ARK",
+      "Status": "ACTIVE",
+      "Definition": "Canonical ark identifier",
+      "SourceArtifact": "ark_effect_classification_working.tsv"
+    },
+    {
+      "CanonicalID": "ARK_ETERNAL_WALTZ",
+      "IDType": "ARK",
+      "Status": "ACTIVE",
+      "Definition": "Canonical ark identifier",
+      "SourceArtifact": "ark_effect_classification_working.tsv"
+    },
+    {
+      "CanonicalID": "ARK_FAILING_YOU_HEAVY_IN_MY_HEART",
+      "IDType": "ARK",
+      "Status": "ACTIVE",
+      "Definition": "Canonical ark identifier",
+      "SourceArtifact": "ark_effect_classification_working.tsv"
+    },
+    {
+      "CanonicalID": "ARK_FIRST_STEP_TO_SUCCESS",
+      "IDType": "ARK",
+      "Status": "ACTIVE",
+      "Definition": "Canonical ark identifier",
+      "SourceArtifact": "ark_effect_classification_working.tsv"
+    },
+    {
+      "CanonicalID": "ARK_FLUFF_OF_FEARLESSNESS",
+      "IDType": "ARK",
+      "Status": "ACTIVE",
+      "Definition": "Canonical ark identifier",
+      "SourceArtifact": "ark_effect_classification_working.tsv"
+    },
+    {
+      "CanonicalID": "ARK_FLUFF_OF_FEROCITY",
+      "IDType": "ARK",
+      "Status": "ACTIVE",
+      "Definition": "Canonical ark identifier",
+      "SourceArtifact": "ark_effect_classification_working.tsv"
+    },
+    {
+      "CanonicalID": "ARK_FLUFF_OF_FINESSE",
+      "IDType": "ARK",
+      "Status": "ACTIVE",
+      "Definition": "Canonical ark identifier",
+      "SourceArtifact": "ark_effect_classification_working.tsv"
+    },
+    {
+      "CanonicalID": "ARK_FLUFF_OF_FLEETNESS",
+      "IDType": "ARK",
+      "Status": "ACTIVE",
+      "Definition": "Canonical ark identifier",
+      "SourceArtifact": "ark_effect_classification_working.tsv"
+    },
+    {
+      "CanonicalID": "ARK_FLUFF_OF_FORTITUDE",
+      "IDType": "ARK",
+      "Status": "ACTIVE",
+      "Definition": "Canonical ark identifier",
+      "SourceArtifact": "ark_effect_classification_working.tsv"
+    },
+    {
+      "CanonicalID": "ARK_GOOD_BOYS_GRAND_ADVENTURE",
+      "IDType": "ARK",
+      "Status": "ACTIVE",
+      "Definition": "Canonical ark identifier",
+      "SourceArtifact": "ark_effect_classification_working.tsv"
+    },
+    {
+      "CanonicalID": "ARK_HETHEREAUS_KEEPER",
+      "IDType": "ARK",
+      "Status": "ACTIVE",
+      "Definition": "Canonical ark identifier",
+      "SourceArtifact": "ark_effect_classification_working.tsv"
+    },
+    {
+      "CanonicalID": "ARK_MARCHING_BEYOND_TIME",
+      "IDType": "ARK",
+      "Status": "ACTIVE",
+      "Definition": "Canonical ark identifier",
+      "SourceArtifact": "ark_effect_classification_working.tsv"
+    },
+    {
+      "CanonicalID": "ARK_MIND_ROYALE",
+      "IDType": "ARK",
+      "Status": "ACTIVE",
+      "Definition": "Canonical ark identifier",
+      "SourceArtifact": "ark_effect_classification_working.tsv"
+    },
+    {
+      "CanonicalID": "ARK_ORAORA",
+      "IDType": "ARK",
+      "Status": "ACTIVE",
+      "Definition": "Canonical ark identifier",
+      "SourceArtifact": "ark_effect_classification_working.tsv"
+    },
+    {
+      "CanonicalID": "ARK_RAGING_FLAMES",
+      "IDType": "ARK",
+      "Status": "ACTIVE",
+      "Definition": "Canonical ark identifier",
+      "SourceArtifact": "ark_effect_classification_working.tsv"
+    },
+    {
+      "CanonicalID": "ARK_RAVENOUS_BLADE",
+      "IDType": "ARK",
+      "Status": "ACTIVE",
+      "Definition": "Canonical ark identifier",
+      "SourceArtifact": "ark_effect_classification_working.tsv"
+    },
+    {
+      "CanonicalID": "ARK_READY_READY",
+      "IDType": "ARK",
+      "Status": "ACTIVE",
+      "Definition": "Canonical ark identifier",
+      "SourceArtifact": "ark_effect_classification_working.tsv"
+    },
+    {
+      "CanonicalID": "ARK_REALITY_REFUGE",
+      "IDType": "ARK",
+      "Status": "ACTIVE",
+      "Definition": "Canonical ark identifier",
+      "SourceArtifact": "ark_effect_classification_working.tsv"
+    },
+    {
+      "CanonicalID": "ARK_REAL_MUSIC",
+      "IDType": "ARK",
+      "Status": "ACTIVE",
+      "Definition": "Canonical ark identifier",
+      "SourceArtifact": "ark_effect_classification_working.tsv"
+    },
+    {
+      "CanonicalID": "ARK_SHINY_DAYS",
+      "IDType": "ARK",
+      "Status": "ACTIVE",
+      "Definition": "Canonical ark identifier",
+      "SourceArtifact": "ark_effect_classification_working.tsv"
+    },
+    {
+      "CanonicalID": "ARK_SONG_OF_THE_WHALE",
+      "IDType": "ARK",
+      "Status": "ACTIVE",
+      "Definition": "Canonical ark identifier",
+      "SourceArtifact": "ark_effect_classification_working.tsv"
+    },
+    {
+      "CanonicalID": "ARK_STELLAR_VEIL",
+      "IDType": "ARK",
+      "Status": "ACTIVE",
+      "Definition": "Canonical ark identifier",
+      "SourceArtifact": "ark_effect_classification_working.tsv"
+    },
+    {
+      "CanonicalID": "ARK_TEARS_BENEATH_THE_MASK",
+      "IDType": "ARK",
+      "Status": "ACTIVE",
+      "Definition": "Canonical ark identifier",
+      "SourceArtifact": "ark_effect_classification_working.tsv"
+    },
+    {
+      "CanonicalID": "ARK_THE_FOOLS_SPRING",
+      "IDType": "ARK",
+      "Status": "ACTIVE",
+      "Definition": "Canonical ark identifier",
+      "SourceArtifact": "ark_effect_classification_working.tsv"
+    },
+    {
+      "CanonicalID": "ARK_THE_FORGOTTEN",
+      "IDType": "ARK",
+      "Status": "ACTIVE",
+      "Definition": "Canonical ark identifier",
+      "SourceArtifact": "ark_effect_classification_working.tsv"
+    },
+    {
+      "CanonicalID": "ARK_THE_GOOD_THE_BAD_THE_BITTER",
+      "IDType": "ARK",
+      "Status": "ACTIVE",
+      "Definition": "Canonical ark identifier",
+      "SourceArtifact": "ark_effect_classification_working.tsv"
+    },
+    {
+      "CanonicalID": "ARK_THE_GREAT_THIEF",
+      "IDType": "ARK",
+      "Status": "ACTIVE",
+      "Definition": "Canonical ark identifier",
+      "SourceArtifact": "ark_effect_classification_working.tsv"
+    },
+    {
+      "CanonicalID": "ARK_THE_LAST_ROSE",
+      "IDType": "ARK",
+      "Status": "ACTIVE",
+      "Definition": "Canonical ark identifier",
+      "SourceArtifact": "ark_effect_classification_working.tsv"
+    },
+    {
+      "CanonicalID": "ARK_THE_RAIN_THAT_SHOOK_THE_WORLD",
+      "IDType": "ARK",
+      "Status": "ACTIVE",
+      "Definition": "Canonical ark identifier",
+      "SourceArtifact": "ark_effect_classification_working.tsv"
+    },
+    {
+      "CanonicalID": "ARK_THE_WRONG_GATE",
+      "IDType": "ARK",
+      "Status": "ACTIVE",
+      "Definition": "Canonical ark identifier",
+      "SourceArtifact": "ark_effect_classification_working.tsv"
+    },
+    {
+      "CanonicalID": "ARK_TIME_BANDIT",
+      "IDType": "ARK",
+      "Status": "ACTIVE",
+      "Definition": "Canonical ark identifier",
+      "SourceArtifact": "ark_effect_classification_working.tsv"
+    },
+    {
+      "CanonicalID": "ARK_UMBRELLA",
+      "IDType": "ARK",
+      "Status": "ACTIVE",
+      "Definition": "Canonical ark identifier",
+      "SourceArtifact": "ark_effect_classification_working.tsv"
+    },
+    {
+      "CanonicalID": "ARK_US",
+      "IDType": "ARK",
+      "Status": "ACTIVE",
+      "Definition": "Canonical ark identifier",
+      "SourceArtifact": "ark_effect_classification_working.tsv"
+    },
+    {
+      "CanonicalID": "ARK_VOICE_OF_THE_VOYAGER",
+      "IDType": "ARK",
+      "Status": "ACTIVE",
+      "Definition": "Canonical ark identifier",
+      "SourceArtifact": "ark_effect_classification_working.tsv"
+    },
+    {
+      "CanonicalID": "ARK_WATCH_YOUR_HEADS",
+      "IDType": "ARK",
+      "Status": "ACTIVE",
+      "Definition": "Canonical ark identifier",
+      "SourceArtifact": "ark_effect_classification_working.tsv"
+    },
+    {
+      "CanonicalID": "ARK_WHATS_DESIRED",
+      "IDType": "ARK",
+      "Status": "ACTIVE",
+      "Definition": "Canonical ark identifier",
+      "SourceArtifact": "ark_effect_classification_working.tsv"
+    },
+    {
+      "CanonicalID": "ARK_YOUR_HAPPINESS_IS_PRICELESS",
+      "IDType": "ARK",
+      "Status": "ACTIVE",
+      "Definition": "Canonical ark identifier",
+      "SourceArtifact": "ark_effect_classification_working.tsv"
+    },
+    {
+      "CanonicalID": "ARK_YOUTHFUL_FANTASY",
+      "IDType": "ARK",
+      "Status": "ACTIVE",
+      "Definition": "Canonical ark identifier",
+      "SourceArtifact": "ark_effect_classification_working.tsv"
+    },
+    {
+      "CanonicalID": "SET_CRIMSON_TWIN_BUTTERFLIES",
+      "IDType": "CARTRIDGE_SET",
+      "Status": "ACTIVE",
+      "Definition": "Canonical cartridge_set identifier",
+      "SourceArtifact": "cartridge_set_effects_working.tsv"
+    },
+    {
+      "CanonicalID": "SET_DEVILS_BLOOD_CURSE",
+      "IDType": "CARTRIDGE_SET",
+      "Status": "ACTIVE",
+      "Definition": "Canonical cartridge_set identifier",
+      "SourceArtifact": "cartridge_set_effects_working.tsv"
+    },
+    {
+      "CanonicalID": "SET_DIABOLOS",
+      "IDType": "CARTRIDGE_SET",
+      "Status": "ACTIVE",
+      "Definition": "Canonical cartridge_set identifier",
+      "SourceArtifact": "cartridge_set_effects_working.tsv"
+    },
+    {
+      "CanonicalID": "SET_FIREFLIES_FOREST",
+      "IDType": "CARTRIDGE_SET",
+      "Status": "ACTIVE",
+      "Definition": "Canonical cartridge_set identifier",
+      "SourceArtifact": "cartridge_set_effects_working.tsv"
+    },
+    {
+      "CanonicalID": "SET_KINGDOMS_GUARD",
+      "IDType": "CARTRIDGE_SET",
+      "Status": "ACTIVE",
+      "Definition": "Canonical cartridge_set identifier",
+      "SourceArtifact": "cartridge_set_effects_working.tsv"
+    },
+    {
+      "CanonicalID": "SET_LOST_RADIANCE",
+      "IDType": "CARTRIDGE_SET",
+      "Status": "ACTIVE",
+      "Definition": "Canonical cartridge_set identifier",
+      "SourceArtifact": "cartridge_set_effects_working.tsv"
+    },
+    {
+      "CanonicalID": "SET_QUIET_MANOR",
+      "IDType": "CARTRIDGE_SET",
+      "Status": "ACTIVE",
+      "Definition": "Canonical cartridge_set identifier",
+      "SourceArtifact": "cartridge_set_effects_working.tsv"
+    },
+    {
+      "CanonicalID": "SET_SHADOW_CREED",
+      "IDType": "CARTRIDGE_SET",
+      "Status": "ACTIVE",
+      "Definition": "Canonical cartridge_set identifier",
+      "SourceArtifact": "cartridge_set_effects_working.tsv"
+    },
+    {
+      "CanonicalID": "SET_SPEEDY_HEDGEHOG",
+      "IDType": "CARTRIDGE_SET",
+      "Status": "ACTIVE",
+      "Definition": "Canonical cartridge_set identifier",
+      "SourceArtifact": "cartridge_set_effects_working.tsv"
+    },
+    {
+      "CanonicalID": "SET_STREET_BOXER",
+      "IDType": "CARTRIDGE_SET",
+      "Status": "ACTIVE",
+      "Definition": "Canonical cartridge_set identifier",
+      "SourceArtifact": "cartridge_set_effects_working.tsv"
+    },
+    {
+      "CanonicalID": "SET_THEAS_NIGHT_TAVERN",
+      "IDType": "CARTRIDGE_SET",
+      "Status": "ACTIVE",
+      "Definition": "Canonical cartridge_set identifier",
+      "SourceArtifact": "cartridge_set_effects_working.tsv"
+    },
+    {
+      "CanonicalID": "SET_TINY_BIG_ADVENTURE",
+      "IDType": "CARTRIDGE_SET",
+      "Status": "ACTIVE",
+      "Definition": "Canonical cartridge_set identifier",
+      "SourceArtifact": "cartridge_set_effects_working.tsv"
+    },
+    {
+      "CanonicalID": "CARTRIDGE_THRESHOLD_4",
+      "IDType": "CARTRIDGE_THRESHOLD",
+      "Status": "ACTIVE",
+      "Definition": "Canonical cartridge_threshold identifier",
+      "SourceArtifact": "ingame_console_geometry_observations_2026-09-10.tsv"
+    },
+    {
+      "CanonicalID": "CHAR_ADLER",
+      "IDType": "CHARACTER",
+      "Status": "ACTIVE",
+      "Definition": "Canonical character identifier",
+      "SourceArtifact": "character_base_stats_working.tsv"
+    },
+    {
+      "CanonicalID": "CHAR_AURELIA",
+      "IDType": "CHARACTER",
+      "Status": "ACTIVE",
+      "Definition": "Canonical character identifier",
+      "SourceArtifact": "character_base_stats_working.tsv"
+    },
+    {
+      "CanonicalID": "CHAR_BAICANG",
+      "IDType": "CHARACTER",
+      "Status": "ACTIVE",
+      "Definition": "Canonical character identifier",
+      "SourceArtifact": "character_base_stats_working.tsv"
+    },
+    {
+      "CanonicalID": "CHAR_CHAOS",
+      "IDType": "CHARACTER",
+      "Status": "ACTIVE",
+      "Definition": "Canonical character identifier",
+      "SourceArtifact": "character_base_stats_working.tsv"
+    },
+    {
+      "CanonicalID": "CHAR_CHIZ",
+      "IDType": "CHARACTER",
+      "Status": "ACTIVE",
+      "Definition": "Canonical character identifier",
+      "SourceArtifact": "character_base_stats_working.tsv"
+    },
+    {
+      "CanonicalID": "CHAR_DAFFODILL",
+      "IDType": "CHARACTER",
+      "Status": "ACTIVE",
+      "Definition": "Canonical character identifier",
+      "SourceArtifact": "character_base_stats_working.tsv"
+    },
+    {
+      "CanonicalID": "CHAR_EDGAR",
+      "IDType": "CHARACTER",
+      "Status": "ACTIVE",
+      "Definition": "Canonical character identifier",
+      "SourceArtifact": "character_base_stats_working.tsv"
+    },
+    {
+      "CanonicalID": "CHAR_FADIA",
+      "IDType": "CHARACTER",
+      "Status": "ACTIVE",
+      "Definition": "Canonical character identifier",
+      "SourceArtifact": "character_base_stats_working.tsv"
+    },
+    {
+      "CanonicalID": "CHAR_HANIEL",
+      "IDType": "CHARACTER",
+      "Status": "ACTIVE",
+      "Definition": "Canonical character identifier",
+      "SourceArtifact": "character_base_stats_working.tsv"
+    },
+    {
+      "CanonicalID": "CHAR_HATHOR",
+      "IDType": "CHARACTER",
+      "Status": "ACTIVE",
+      "Definition": "Canonical character identifier",
+      "SourceArtifact": "character_base_stats_working.tsv"
+    },
+    {
+      "CanonicalID": "CHAR_HOTORI",
+      "IDType": "CHARACTER",
+      "Status": "ACTIVE",
+      "Definition": "Canonical character identifier",
+      "SourceArtifact": "character_base_stats_working.tsv"
+    },
+    {
+      "CanonicalID": "CHAR_IROI",
+      "IDType": "CHARACTER",
+      "Status": "ACTIVE",
+      "Definition": "Canonical character identifier",
+      "SourceArtifact": "character_base_stats_working.tsv"
+    },
+    {
+      "CanonicalID": "CHAR_JIUYUAN",
+      "IDType": "CHARACTER",
+      "Status": "ACTIVE",
+      "Definition": "Canonical character identifier",
+      "SourceArtifact": "character_base_stats_working.tsv"
+    },
+    {
+      "CanonicalID": "CHAR_LACRIMOSA",
+      "IDType": "CHARACTER",
+      "Status": "ACTIVE",
+      "Definition": "Canonical character identifier",
+      "SourceArtifact": "character_base_stats_working.tsv"
+    },
+    {
+      "CanonicalID": "CHAR_LINKO",
+      "IDType": "CHARACTER",
+      "Status": "ACTIVE",
+      "Definition": "Canonical character identifier",
+      "SourceArtifact": "character_base_stats_working.tsv"
+    },
+    {
+      "CanonicalID": "CHAR_MINT",
+      "IDType": "CHARACTER",
+      "Status": "ACTIVE",
+      "Definition": "Canonical character identifier",
+      "SourceArtifact": "character_base_stats_working.tsv"
+    },
+    {
+      "CanonicalID": "CHAR_NANALLY",
+      "IDType": "CHARACTER",
+      "Status": "ACTIVE",
+      "Definition": "Canonical character identifier",
+      "SourceArtifact": "character_base_stats_working.tsv"
+    },
+    {
+      "CanonicalID": "CHAR_SAKIRI",
+      "IDType": "CHARACTER",
+      "Status": "ACTIVE",
+      "Definition": "Canonical character identifier",
+      "SourceArtifact": "character_base_stats_working.tsv"
+    },
+    {
+      "CanonicalID": "CHAR_SHINKU",
+      "IDType": "CHARACTER",
+      "Status": "ACTIVE",
+      "Definition": "Canonical character identifier",
+      "SourceArtifact": "character_base_stats_working.tsv"
+    },
+    {
+      "CanonicalID": "CHAR_SKIA",
+      "IDType": "CHARACTER",
+      "Status": "ACTIVE",
+      "Definition": "Canonical character identifier",
+      "SourceArtifact": "character_base_stats_working.tsv"
+    },
+    {
+      "CanonicalID": "CHAR_ZANKOU",
+      "IDType": "CHARACTER",
+      "Status": "ACTIVE",
+      "Definition": "Canonical character identifier",
+      "SourceArtifact": "character_base_stats_working.tsv"
+    },
+    {
+      "CanonicalID": "CHAR_ZERO",
+      "IDType": "CHARACTER",
+      "Status": "ACTIVE",
+      "Definition": "Canonical character identifier",
+      "SourceArtifact": "character_base_stats_working.tsv"
+    },
+    {
+      "CanonicalID": "CONSOLE_GRID_TYPE_1",
+      "IDType": "CONSOLE_GRID_TYPE",
+      "Status": "ACTIVE",
+      "Definition": "Canonical console_grid_type identifier",
+      "SourceArtifact": "character_console_geometry_working.tsv"
+    },
+    {
+      "CanonicalID": "CONSOLE_GRID_TYPE_2",
+      "IDType": "CONSOLE_GRID_TYPE",
+      "Status": "ACTIVE",
+      "Definition": "Canonical console_grid_type identifier",
+      "SourceArtifact": "character_console_geometry_working.tsv"
+    },
+    {
+      "CanonicalID": "CONSOLE_GRID_TYPE_3",
+      "IDType": "CONSOLE_GRID_TYPE",
+      "Status": "ACTIVE",
+      "Definition": "Canonical console_grid_type identifier",
+      "SourceArtifact": "character_console_geometry_working.tsv"
+    },
+    {
+      "CanonicalID": "CONSOLE_GRID_TYPE_4",
+      "IDType": "CONSOLE_GRID_TYPE",
+      "Status": "ACTIVE",
+      "Definition": "Canonical console_grid_type identifier",
+      "SourceArtifact": "character_console_geometry_working.tsv"
+    },
+    {
+      "CanonicalID": "CONSOLE_MASK_TYPE_1",
+      "IDType": "CONSOLE_MASK",
+      "Status": "ACTIVE",
+      "Definition": "Canonical console_mask identifier",
+      "SourceArtifact": "console_coordinate_contract_v028_R3.tsv"
+    },
+    {
+      "CanonicalID": "CONSOLE_MASK_TYPE_2",
+      "IDType": "CONSOLE_MASK",
+      "Status": "ACTIVE",
+      "Definition": "Canonical console_mask identifier",
+      "SourceArtifact": "console_coordinate_contract_v028_R3.tsv"
+    },
+    {
+      "CanonicalID": "CONSOLE_MASK_TYPE_3",
+      "IDType": "CONSOLE_MASK",
+      "Status": "ACTIVE",
+      "Definition": "Canonical console_mask identifier",
+      "SourceArtifact": "console_coordinate_contract_v028_R3.tsv"
+    },
+    {
+      "CanonicalID": "CONSOLE_MASK_TYPE_4",
+      "IDType": "CONSOLE_MASK",
+      "Status": "ACTIVE",
+      "Definition": "Canonical console_mask identifier",
+      "SourceArtifact": "console_coordinate_contract_v028_R3.tsv"
+    },
+    {
+      "CanonicalID": "SHAPE_CORNER_1",
+      "IDType": "MODULE_SHAPE",
+      "Status": "ACTIVE",
+      "Definition": "Canonical module_shape identifier",
+      "SourceArtifact": "ingame_console_geometry_observations_2026-09-10.tsv"
+    },
+    {
+      "CanonicalID": "SHAPE_CORNER_2",
+      "IDType": "MODULE_SHAPE",
+      "Status": "ACTIVE",
+      "Definition": "Canonical module_shape identifier",
+      "SourceArtifact": "ingame_console_geometry_observations_2026-09-10.tsv"
+    },
+    {
+      "CanonicalID": "SHAPE_CORNER_3",
+      "IDType": "MODULE_SHAPE",
+      "Status": "ACTIVE",
+      "Definition": "Canonical module_shape identifier",
+      "SourceArtifact": "ingame_console_geometry_observations_2026-09-10.tsv"
+    },
+    {
+      "CanonicalID": "SHAPE_CORNER_4",
+      "IDType": "MODULE_SHAPE",
+      "Status": "ACTIVE",
+      "Definition": "Canonical module_shape identifier",
+      "SourceArtifact": "ingame_console_geometry_observations_2026-09-10.tsv"
+    },
+    {
+      "CanonicalID": "SHAPE_HORIZONTAL_2",
+      "IDType": "MODULE_SHAPE",
+      "Status": "ACTIVE",
+      "Definition": "Canonical module_shape identifier",
+      "SourceArtifact": "ingame_console_geometry_observations_2026-09-10.tsv"
+    },
+    {
+      "CanonicalID": "SHAPE_HORIZONTAL_3",
+      "IDType": "MODULE_SHAPE",
+      "Status": "ACTIVE",
+      "Definition": "Canonical module_shape identifier",
+      "SourceArtifact": "ingame_console_geometry_observations_2026-09-10.tsv"
+    },
+    {
+      "CanonicalID": "SHAPE_HORIZONTAL_4",
+      "IDType": "MODULE_SHAPE",
+      "Status": "ACTIVE",
+      "Definition": "Canonical module_shape identifier",
+      "SourceArtifact": "ingame_console_geometry_observations_2026-09-10.tsv"
+    },
+    {
+      "CanonicalID": "SHAPE_VERTICAL_2",
+      "IDType": "MODULE_SHAPE",
+      "Status": "ACTIVE",
+      "Definition": "Canonical module_shape identifier",
+      "SourceArtifact": "ingame_console_geometry_observations_2026-09-10.tsv"
+    },
+    {
+      "CanonicalID": "SHAPE_VERTICAL_3",
+      "IDType": "MODULE_SHAPE",
+      "Status": "ACTIVE",
+      "Definition": "Canonical module_shape identifier",
+      "SourceArtifact": "ingame_console_geometry_observations_2026-09-10.tsv"
+    },
+    {
+      "CanonicalID": "SHAPE_VERTICAL_4",
+      "IDType": "MODULE_SHAPE",
+      "Status": "ACTIVE",
+      "Definition": "Canonical module_shape identifier",
+      "SourceArtifact": "ingame_console_geometry_observations_2026-09-10.tsv"
+    },
+    {
+      "CanonicalID": "SHAPE_ZIGZAG_1",
+      "IDType": "MODULE_SHAPE",
+      "Status": "ACTIVE",
+      "Definition": "Canonical module_shape identifier",
+      "SourceArtifact": "ingame_console_geometry_observations_2026-09-10.tsv"
+    },
+    {
+      "CanonicalID": "SHAPE_ZIGZAG_2",
+      "IDType": "MODULE_SHAPE",
+      "Status": "ACTIVE",
+      "Definition": "Canonical module_shape identifier",
+      "SourceArtifact": "ingame_console_geometry_observations_2026-09-10.tsv"
+    },
+    {
+      "CanonicalID": "STAT_ANIMA_DMG",
+      "IDType": "STAT",
+      "Status": "ACTIVE",
+      "Definition": "Canonical stat identifier",
+      "SourceArtifact": "operative contracts"
+    },
+    {
+      "CanonicalID": "STAT_ATK",
+      "IDType": "STAT",
+      "Status": "ACTIVE",
+      "Definition": "Canonical stat identifier",
+      "SourceArtifact": "operative contracts"
+    },
+    {
+      "CanonicalID": "STAT_ATK_FLAT",
+      "IDType": "STAT",
+      "Status": "ACTIVE",
+      "Definition": "Canonical stat identifier",
+      "SourceArtifact": "operative contracts"
+    },
+    {
+      "CanonicalID": "STAT_ATK_PCT",
+      "IDType": "STAT",
+      "Status": "ACTIVE",
+      "Definition": "Canonical stat identifier",
+      "SourceArtifact": "operative contracts"
+    },
+    {
+      "CanonicalID": "STAT_BREAK_INTENSITY",
+      "IDType": "STAT",
+      "Status": "ACTIVE",
+      "Definition": "Canonical stat identifier",
+      "SourceArtifact": "operative contracts"
+    },
+    {
+      "CanonicalID": "STAT_CHAOS_DMG",
+      "IDType": "STAT",
+      "Status": "ACTIVE",
+      "Definition": "Canonical stat identifier",
+      "SourceArtifact": "operative contracts"
+    },
+    {
+      "CanonicalID": "STAT_CHARGE_EFFICIENCY",
+      "IDType": "STAT",
+      "Status": "ACTIVE",
+      "Definition": "Canonical stat identifier",
+      "SourceArtifact": "operative contracts"
+    },
+    {
+      "CanonicalID": "STAT_COSMOS_DMG",
+      "IDType": "STAT",
+      "Status": "ACTIVE",
+      "Definition": "Canonical stat identifier",
+      "SourceArtifact": "operative contracts"
+    },
+    {
+      "CanonicalID": "STAT_CRIT_DMG",
+      "IDType": "STAT",
+      "Status": "ACTIVE",
+      "Definition": "Canonical stat identifier",
+      "SourceArtifact": "operative contracts"
+    },
+    {
+      "CanonicalID": "STAT_CRIT_RATE",
+      "IDType": "STAT",
+      "Status": "ACTIVE",
+      "Definition": "Canonical stat identifier",
+      "SourceArtifact": "operative contracts"
+    },
+    {
+      "CanonicalID": "STAT_CYCLE_INTENSITY",
+      "IDType": "STAT",
+      "Status": "ACTIVE",
+      "Definition": "Canonical stat identifier",
+      "SourceArtifact": "operative contracts"
+    },
+    {
+      "CanonicalID": "STAT_DEF",
+      "IDType": "STAT",
+      "Status": "ACTIVE",
+      "Definition": "Canonical stat identifier",
+      "SourceArtifact": "operative contracts"
+    },
+    {
+      "CanonicalID": "STAT_DEF_FLAT",
+      "IDType": "STAT",
+      "Status": "ACTIVE",
+      "Definition": "Canonical stat identifier",
+      "SourceArtifact": "operative contracts"
+    },
+    {
+      "CanonicalID": "STAT_DEF_PCT",
+      "IDType": "STAT",
+      "Status": "ACTIVE",
+      "Definition": "Canonical stat identifier",
+      "SourceArtifact": "operative contracts"
+    },
+    {
+      "CanonicalID": "STAT_ENEMY_CHAOS_RES_IGNORE",
+      "IDType": "STAT",
+      "Status": "ACTIVE",
+      "Definition": "Canonical stat identifier",
+      "SourceArtifact": "operative contracts"
+    },
+    {
+      "CanonicalID": "STAT_ENEMY_DEF_IGNORE",
+      "IDType": "STAT",
+      "Status": "ACTIVE",
+      "Definition": "Canonical stat identifier",
+      "SourceArtifact": "operative contracts"
+    },
+    {
+      "CanonicalID": "STAT_HEALING",
+      "IDType": "STAT",
+      "Status": "ACTIVE",
+      "Definition": "Canonical stat identifier",
+      "SourceArtifact": "operative contracts"
+    },
+    {
+      "CanonicalID": "STAT_HP",
+      "IDType": "STAT",
+      "Status": "ACTIVE",
+      "Definition": "Canonical stat identifier",
+      "SourceArtifact": "operative contracts"
+    },
+    {
+      "CanonicalID": "STAT_HP_FLAT",
+      "IDType": "STAT",
+      "Status": "ACTIVE",
+      "Definition": "Canonical stat identifier",
+      "SourceArtifact": "operative contracts"
+    },
+    {
+      "CanonicalID": "STAT_HP_PCT",
+      "IDType": "STAT",
+      "Status": "ACTIVE",
+      "Definition": "Canonical stat identifier",
+      "SourceArtifact": "operative contracts"
+    },
+    {
+      "CanonicalID": "STAT_INCANTATION_DMG",
+      "IDType": "STAT",
+      "Status": "ACTIVE",
+      "Definition": "Canonical stat identifier",
+      "SourceArtifact": "operative contracts"
+    },
+    {
+      "CanonicalID": "STAT_LAKSHANA_DMG",
+      "IDType": "STAT",
+      "Status": "ACTIVE",
+      "Definition": "Canonical stat identifier",
+      "SourceArtifact": "operative contracts"
+    },
+    {
+      "CanonicalID": "STAT_MENTAL_DMG",
+      "IDType": "STAT",
+      "Status": "ACTIVE",
+      "Definition": "Mental damage bonus stat; cassette main stat and damage carrier, not character element",
+      "SourceArtifact": "N3B2_TYPED_STAT_DOMAINS_REV_1.tsv"
+    },
+    {
+      "CanonicalID": "STAT_PSYCHE_DMG",
+      "IDType": "STAT",
+      "Status": "ACTIVE",
+      "Definition": "Canonical stat identifier",
+      "SourceArtifact": "operative contracts"
+    },
+    {
+      "CanonicalID": "STAT_SHIELD_STRENGTH",
+      "IDType": "STAT",
+      "Status": "ACTIVE",
+      "Definition": "Canonical stat identifier",
+      "SourceArtifact": "operative contracts"
+    },
+    {
+      "CanonicalID": "STAT_UNIVERSAL_DMG",
+      "IDType": "STAT",
+      "Status": "ACTIVE",
+      "Definition": "Canonical stat identifier",
+      "SourceArtifact": "operative contracts"
+    },
+    {
+      "CanonicalID": "STAT_BASIC_ATTACK_DMG",
+      "IDType": "STAT",
+      "Status": "ACTIVE",
+      "Definition": "Previously declared typed comparison stat;no new gameplay value or formula",
+      "SourceArtifact": "comparison_factor_buckets_v028_R4_N3B2.tsv"
+    },
+    {
+      "CanonicalID": "STAT_SKILL_DMG",
+      "IDType": "STAT",
+      "Status": "ACTIVE",
+      "Definition": "Previously declared typed comparison stat;no new gameplay value or formula",
+      "SourceArtifact": "comparison_factor_buckets_v028_R4_N3B2.tsv"
+    },
+    {
+      "CanonicalID": "STAT_ULTIMATE_DMG",
+      "IDType": "STAT",
+      "Status": "ACTIVE",
+      "Definition": "Previously declared typed comparison stat;no new gameplay value or formula",
+      "SourceArtifact": "comparison_factor_buckets_v028_R4_N3B2.tsv"
+    },
+    {
+      "CanonicalID": "STAT_OTHER_DMG",
+      "IDType": "STAT",
+      "Status": "ACTIVE",
+      "Definition": "Previously declared typed comparison stat;no new gameplay value or formula",
+      "SourceArtifact": "comparison_factor_buckets_v028_R4_N3B2.tsv"
+    },
+    {
+      "CanonicalID": "STAT_DAMAGE_DEALT_REDUCTION",
+      "IDType": "STAT",
+      "Status": "ACTIVE",
+      "Definition": "Previously declared typed comparison stat;no new gameplay value or formula",
+      "SourceArtifact": "comparison_factor_buckets_v028_R4_N3B2.tsv"
+    }
+  ],
+  "legacy_arks": [
+    {
+      "ArkID": "ARK_A_TIME_WILL_COME",
+      "Rarity": "A",
+      "ArkType": "Synthesis",
+      "DataStatus": "V028_UNVERIFIED_FOR_15",
+      "source": "Z0_11#/Arks",
+      "original_source": "builder/v028_n5c/NTE_Gear_Optimizer_v0.28.xlsx",
+      "original_sha256": "1D07965C6EC3C9652AAD8750B84EECD01E9EA168A8DF37C1E5A3386FDA2799AE"
+    },
+    {
+      "ArkID": "ARK_BE_HAPPY",
+      "Rarity": "B",
+      "ArkType": "Gas",
+      "DataStatus": "V028_UNVERIFIED_FOR_15",
+      "source": "Z0_11#/Arks",
+      "original_source": "builder/v028_n5c/NTE_Gear_Optimizer_v0.28.xlsx",
+      "original_sha256": "1D07965C6EC3C9652AAD8750B84EECD01E9EA168A8DF37C1E5A3386FDA2799AE"
+    },
+    {
+      "ArkID": "ARK_BLOW_UP_THE_CROWD",
+      "Rarity": "S",
+      "ArkType": "Solid",
+      "DataStatus": "V028_UNVERIFIED_FOR_15",
+      "source": "Z0_11#/Arks",
+      "original_source": "builder/v028_n5c/NTE_Gear_Optimizer_v0.28.xlsx",
+      "original_sha256": "1D07965C6EC3C9652AAD8750B84EECD01E9EA168A8DF37C1E5A3386FDA2799AE"
+    },
+    {
+      "ArkID": "ARK_BLUSHING_MIRAGE",
+      "Rarity": "S",
+      "ArkType": "Synthesis",
+      "DataStatus": "V028_UNVERIFIED_FOR_15",
+      "source": "Z0_11#/Arks",
+      "original_source": "builder/v028_n5c/NTE_Gear_Optimizer_v0.28.xlsx",
+      "original_sha256": "1D07965C6EC3C9652AAD8750B84EECD01E9EA168A8DF37C1E5A3386FDA2799AE"
+    },
+    {
+      "ArkID": "ARK_CALL_OF_THE_TWISTED_CITY",
+      "Rarity": "A",
+      "ArkType": "Liquid",
+      "DataStatus": "V028_UNVERIFIED_FOR_15",
+      "source": "Z0_11#/Arks",
+      "original_source": "builder/v028_n5c/NTE_Gear_Optimizer_v0.28.xlsx",
+      "original_sha256": "1D07965C6EC3C9652AAD8750B84EECD01E9EA168A8DF37C1E5A3386FDA2799AE"
+    },
+    {
+      "ArkID": "ARK_CAMELLIA_SOCIETY",
+      "Rarity": "S",
+      "ArkType": "Synthesis",
+      "DataStatus": "V028_UNVERIFIED_FOR_15",
+      "source": "Z0_11#/Arks",
+      "original_source": "builder/v028_n5c/NTE_Gear_Optimizer_v0.28.xlsx",
+      "original_sha256": "1D07965C6EC3C9652AAD8750B84EECD01E9EA168A8DF37C1E5A3386FDA2799AE"
+    },
+    {
+      "ArkID": "ARK_CLEAR_SKIES",
+      "Rarity": "A",
+      "ArkType": "Liquid",
+      "DataStatus": "V028_UNVERIFIED_FOR_15",
+      "source": "Z0_11#/Arks",
+      "original_source": "builder/v028_n5c/NTE_Gear_Optimizer_v0.28.xlsx",
+      "original_sha256": "1D07965C6EC3C9652AAD8750B84EECD01E9EA168A8DF37C1E5A3386FDA2799AE"
+    },
+    {
+      "ArkID": "ARK_CONTEMPLATIVE_CAT",
+      "Rarity": "S",
+      "ArkType": "Gas",
+      "DataStatus": "V028_UNVERIFIED_FOR_15",
+      "source": "Z0_11#/Arks",
+      "original_source": "builder/v028_n5c/NTE_Gear_Optimizer_v0.28.xlsx",
+      "original_sha256": "1D07965C6EC3C9652AAD8750B84EECD01E9EA168A8DF37C1E5A3386FDA2799AE"
+    },
+    {
+      "ArkID": "ARK_COSMOS_DAZE_WILD_REVERIE",
+      "Rarity": "A",
+      "ArkType": "Gas",
+      "DataStatus": "V028_UNVERIFIED_FOR_15",
+      "source": "Z0_11#/Arks",
+      "original_source": "builder/v028_n5c/NTE_Gear_Optimizer_v0.28.xlsx",
+      "original_sha256": "1D07965C6EC3C9652AAD8750B84EECD01E9EA168A8DF37C1E5A3386FDA2799AE"
+    },
+    {
+      "ArkID": "ARK_DANGEROUS_GAME",
+      "Rarity": "B",
+      "ArkType": "Synthesis",
+      "DataStatus": "V028_UNVERIFIED_FOR_15",
+      "source": "Z0_11#/Arks",
+      "original_source": "builder/v028_n5c/NTE_Gear_Optimizer_v0.28.xlsx",
+      "original_sha256": "1D07965C6EC3C9652AAD8750B84EECD01E9EA168A8DF37C1E5A3386FDA2799AE"
+    },
+    {
+      "ArkID": "ARK_DAY_OFF",
+      "Rarity": "S",
+      "ArkType": "Solid",
+      "DataStatus": "V028_UNVERIFIED_FOR_15",
+      "source": "Z0_11#/Arks",
+      "original_source": "builder/v028_n5c/NTE_Gear_Optimizer_v0.28.xlsx",
+      "original_sha256": "1D07965C6EC3C9652AAD8750B84EECD01E9EA168A8DF37C1E5A3386FDA2799AE"
+    },
+    {
+      "ArkID": "ARK_DRAWN_BLADE",
+      "Rarity": "A",
+      "ArkType": "Plasma",
+      "DataStatus": "V028_UNVERIFIED_FOR_15",
+      "source": "Z0_11#/Arks",
+      "original_source": "builder/v028_n5c/NTE_Gear_Optimizer_v0.28.xlsx",
+      "original_sha256": "1D07965C6EC3C9652AAD8750B84EECD01E9EA168A8DF37C1E5A3386FDA2799AE"
+    },
+    {
+      "ArkID": "ARK_ETERNAL_WALTZ",
+      "Rarity": "S",
+      "ArkType": "Synthesis",
+      "DataStatus": "V028_UNVERIFIED_FOR_15",
+      "source": "Z0_11#/Arks",
+      "original_source": "builder/v028_n5c/NTE_Gear_Optimizer_v0.28.xlsx",
+      "original_sha256": "1D07965C6EC3C9652AAD8750B84EECD01E9EA168A8DF37C1E5A3386FDA2799AE"
+    },
+    {
+      "ArkID": "ARK_FAILING_YOU_HEAVY_IN_MY_HEART",
+      "Rarity": "A",
+      "ArkType": "Gas",
+      "DataStatus": "V028_UNVERIFIED_FOR_15",
+      "source": "Z0_11#/Arks",
+      "original_source": "builder/v028_n5c/NTE_Gear_Optimizer_v0.28.xlsx",
+      "original_sha256": "1D07965C6EC3C9652AAD8750B84EECD01E9EA168A8DF37C1E5A3386FDA2799AE"
+    },
+    {
+      "ArkID": "ARK_FIRST_STEP_TO_SUCCESS",
+      "Rarity": "B",
+      "ArkType": "Solid",
+      "DataStatus": "V028_UNVERIFIED_FOR_15",
+      "source": "Z0_11#/Arks",
+      "original_source": "builder/v028_n5c/NTE_Gear_Optimizer_v0.28.xlsx",
+      "original_sha256": "1D07965C6EC3C9652AAD8750B84EECD01E9EA168A8DF37C1E5A3386FDA2799AE"
+    },
+    {
+      "ArkID": "ARK_FLUFF_OF_FEARLESSNESS",
+      "Rarity": "S",
+      "ArkType": "Solid",
+      "DataStatus": "V028_UNVERIFIED_FOR_15",
+      "source": "Z0_11#/Arks",
+      "original_source": "builder/v028_n5c/NTE_Gear_Optimizer_v0.28.xlsx",
+      "original_sha256": "1D07965C6EC3C9652AAD8750B84EECD01E9EA168A8DF37C1E5A3386FDA2799AE"
+    },
+    {
+      "ArkID": "ARK_FLUFF_OF_FEROCITY",
+      "Rarity": "S",
+      "ArkType": "Synthesis",
+      "DataStatus": "V028_UNVERIFIED_FOR_15",
+      "source": "Z0_11#/Arks",
+      "original_source": "builder/v028_n5c/NTE_Gear_Optimizer_v0.28.xlsx",
+      "original_sha256": "1D07965C6EC3C9652AAD8750B84EECD01E9EA168A8DF37C1E5A3386FDA2799AE"
+    },
+    {
+      "ArkID": "ARK_FLUFF_OF_FINESSE",
+      "Rarity": "S",
+      "ArkType": "Gas",
+      "DataStatus": "V028_UNVERIFIED_FOR_15",
+      "source": "Z0_11#/Arks",
+      "original_source": "builder/v028_n5c/NTE_Gear_Optimizer_v0.28.xlsx",
+      "original_sha256": "1D07965C6EC3C9652AAD8750B84EECD01E9EA168A8DF37C1E5A3386FDA2799AE"
+    },
+    {
+      "ArkID": "ARK_FLUFF_OF_FLEETNESS",
+      "Rarity": "S",
+      "ArkType": "Liquid",
+      "DataStatus": "V028_UNVERIFIED_FOR_15",
+      "source": "Z0_11#/Arks",
+      "original_source": "builder/v028_n5c/NTE_Gear_Optimizer_v0.28.xlsx",
+      "original_sha256": "1D07965C6EC3C9652AAD8750B84EECD01E9EA168A8DF37C1E5A3386FDA2799AE"
+    },
+    {
+      "ArkID": "ARK_FLUFF_OF_FORTITUDE",
+      "Rarity": "S",
+      "ArkType": "Plasma",
+      "DataStatus": "V028_UNVERIFIED_FOR_15",
+      "source": "Z0_11#/Arks",
+      "original_source": "builder/v028_n5c/NTE_Gear_Optimizer_v0.28.xlsx",
+      "original_sha256": "1D07965C6EC3C9652AAD8750B84EECD01E9EA168A8DF37C1E5A3386FDA2799AE"
+    },
+    {
+      "ArkID": "ARK_GOOD_BOYS_GRAND_ADVENTURE",
+      "Rarity": "S",
+      "ArkType": "Gas",
+      "DataStatus": "V028_UNVERIFIED_FOR_15",
+      "source": "Z0_11#/Arks",
+      "original_source": "builder/v028_n5c/NTE_Gear_Optimizer_v0.28.xlsx",
+      "original_sha256": "1D07965C6EC3C9652AAD8750B84EECD01E9EA168A8DF37C1E5A3386FDA2799AE"
+    },
+    {
+      "ArkID": "ARK_HETHEREAUS_KEEPER",
+      "Rarity": "S",
+      "ArkType": "Solid",
+      "DataStatus": "V028_UNVERIFIED_FOR_15",
+      "source": "Z0_11#/Arks",
+      "original_source": "builder/v028_n5c/NTE_Gear_Optimizer_v0.28.xlsx",
+      "original_sha256": "1D07965C6EC3C9652AAD8750B84EECD01E9EA168A8DF37C1E5A3386FDA2799AE"
+    },
+    {
+      "ArkID": "ARK_MARCHING_BEYOND_TIME",
+      "Rarity": "S",
+      "ArkType": "Solid",
+      "DataStatus": "V028_UNVERIFIED_FOR_15",
+      "source": "Z0_11#/Arks",
+      "original_source": "builder/v028_n5c/NTE_Gear_Optimizer_v0.28.xlsx",
+      "original_sha256": "1D07965C6EC3C9652AAD8750B84EECD01E9EA168A8DF37C1E5A3386FDA2799AE"
+    },
+    {
+      "ArkID": "ARK_MIND_ROYALE",
+      "Rarity": "A",
+      "ArkType": "Liquid",
+      "DataStatus": "V028_UNVERIFIED_FOR_15",
+      "source": "Z0_11#/Arks",
+      "original_source": "builder/v028_n5c/NTE_Gear_Optimizer_v0.28.xlsx",
+      "original_sha256": "1D07965C6EC3C9652AAD8750B84EECD01E9EA168A8DF37C1E5A3386FDA2799AE"
+    },
+    {
+      "ArkID": "ARK_ORAORA",
+      "Rarity": "A",
+      "ArkType": "Plasma",
+      "DataStatus": "V028_UNVERIFIED_FOR_15",
+      "source": "Z0_11#/Arks",
+      "original_source": "builder/v028_n5c/NTE_Gear_Optimizer_v0.28.xlsx",
+      "original_sha256": "1D07965C6EC3C9652AAD8750B84EECD01E9EA168A8DF37C1E5A3386FDA2799AE"
+    },
+    {
+      "ArkID": "ARK_RAGING_FLAMES",
+      "Rarity": "S",
+      "ArkType": "Plasma",
+      "DataStatus": "V028_UNVERIFIED_FOR_15",
+      "source": "Z0_11#/Arks",
+      "original_source": "builder/v028_n5c/NTE_Gear_Optimizer_v0.28.xlsx",
+      "original_sha256": "1D07965C6EC3C9652AAD8750B84EECD01E9EA168A8DF37C1E5A3386FDA2799AE"
+    },
+    {
+      "ArkID": "ARK_RAVENOUS_BLADE",
+      "Rarity": "S",
+      "ArkType": "Gas",
+      "DataStatus": "V028_UNVERIFIED_FOR_15",
+      "source": "Z0_11#/Arks",
+      "original_source": "builder/v028_n5c/NTE_Gear_Optimizer_v0.28.xlsx",
+      "original_sha256": "1D07965C6EC3C9652AAD8750B84EECD01E9EA168A8DF37C1E5A3386FDA2799AE"
+    },
+    {
+      "ArkID": "ARK_READY_READY",
+      "Rarity": "S",
+      "ArkType": "Plasma",
+      "DataStatus": "V028_UNVERIFIED_FOR_15",
+      "source": "Z0_11#/Arks",
+      "original_source": "builder/v028_n5c/NTE_Gear_Optimizer_v0.28.xlsx",
+      "original_sha256": "1D07965C6EC3C9652AAD8750B84EECD01E9EA168A8DF37C1E5A3386FDA2799AE"
+    },
+    {
+      "ArkID": "ARK_REAL_MUSIC",
+      "Rarity": "B",
+      "ArkType": "Liquid",
+      "DataStatus": "V028_UNVERIFIED_FOR_15",
+      "source": "Z0_11#/Arks",
+      "original_source": "builder/v028_n5c/NTE_Gear_Optimizer_v0.28.xlsx",
+      "original_sha256": "1D07965C6EC3C9652AAD8750B84EECD01E9EA168A8DF37C1E5A3386FDA2799AE"
+    },
+    {
+      "ArkID": "ARK_REALITY_REFUGE",
+      "Rarity": "S",
+      "ArkType": "Solid",
+      "DataStatus": "V028_UNVERIFIED_FOR_15",
+      "source": "Z0_11#/Arks",
+      "original_source": "builder/v028_n5c/NTE_Gear_Optimizer_v0.28.xlsx",
+      "original_sha256": "1D07965C6EC3C9652AAD8750B84EECD01E9EA168A8DF37C1E5A3386FDA2799AE"
+    },
+    {
+      "ArkID": "ARK_SHINY_DAYS",
+      "Rarity": "A",
+      "ArkType": "Liquid",
+      "DataStatus": "V028_UNVERIFIED_FOR_15",
+      "source": "Z0_11#/Arks",
+      "original_source": "builder/v028_n5c/NTE_Gear_Optimizer_v0.28.xlsx",
+      "original_sha256": "1D07965C6EC3C9652AAD8750B84EECD01E9EA168A8DF37C1E5A3386FDA2799AE"
+    },
+    {
+      "ArkID": "ARK_SONG_OF_THE_WHALE",
+      "Rarity": "S",
+      "ArkType": "Plasma",
+      "DataStatus": "V028_UNVERIFIED_FOR_15",
+      "source": "Z0_11#/Arks",
+      "original_source": "builder/v028_n5c/NTE_Gear_Optimizer_v0.28.xlsx",
+      "original_sha256": "1D07965C6EC3C9652AAD8750B84EECD01E9EA168A8DF37C1E5A3386FDA2799AE"
+    },
+    {
+      "ArkID": "ARK_STELLAR_VEIL",
+      "Rarity": "S",
+      "ArkType": "Plasma",
+      "DataStatus": "V028_UNVERIFIED_FOR_15",
+      "source": "Z0_11#/Arks",
+      "original_source": "builder/v028_n5c/NTE_Gear_Optimizer_v0.28.xlsx",
+      "original_sha256": "1D07965C6EC3C9652AAD8750B84EECD01E9EA168A8DF37C1E5A3386FDA2799AE"
+    },
+    {
+      "ArkID": "ARK_TEARS_BENEATH_THE_MASK",
+      "Rarity": "S",
+      "ArkType": "Gas",
+      "DataStatus": "V028_UNVERIFIED_FOR_15",
+      "source": "Z0_11#/Arks",
+      "original_source": "builder/v028_n5c/NTE_Gear_Optimizer_v0.28.xlsx",
+      "original_sha256": "1D07965C6EC3C9652AAD8750B84EECD01E9EA168A8DF37C1E5A3386FDA2799AE"
+    },
+    {
+      "ArkID": "ARK_THE_FOOLS_SPRING",
+      "Rarity": "A",
+      "ArkType": "Synthesis",
+      "DataStatus": "V028_UNVERIFIED_FOR_15",
+      "source": "Z0_11#/Arks",
+      "original_source": "builder/v028_n5c/NTE_Gear_Optimizer_v0.28.xlsx",
+      "original_sha256": "1D07965C6EC3C9652AAD8750B84EECD01E9EA168A8DF37C1E5A3386FDA2799AE"
+    },
+    {
+      "ArkID": "ARK_THE_FORGOTTEN",
+      "Rarity": "A",
+      "ArkType": "Solid",
+      "DataStatus": "V028_UNVERIFIED_FOR_15",
+      "source": "Z0_11#/Arks",
+      "original_source": "builder/v028_n5c/NTE_Gear_Optimizer_v0.28.xlsx",
+      "original_sha256": "1D07965C6EC3C9652AAD8750B84EECD01E9EA168A8DF37C1E5A3386FDA2799AE"
+    },
+    {
+      "ArkID": "ARK_THE_GOOD_THE_BAD_THE_BITTER",
+      "Rarity": "A",
+      "ArkType": "Synthesis",
+      "DataStatus": "V028_UNVERIFIED_FOR_15",
+      "source": "Z0_11#/Arks",
+      "original_source": "builder/v028_n5c/NTE_Gear_Optimizer_v0.28.xlsx",
+      "original_sha256": "1D07965C6EC3C9652AAD8750B84EECD01E9EA168A8DF37C1E5A3386FDA2799AE"
+    },
+    {
+      "ArkID": "ARK_THE_GREAT_THIEF",
+      "Rarity": "A",
+      "ArkType": "Synthesis",
+      "DataStatus": "V028_UNVERIFIED_FOR_15",
+      "source": "Z0_11#/Arks",
+      "original_source": "builder/v028_n5c/NTE_Gear_Optimizer_v0.28.xlsx",
+      "original_sha256": "1D07965C6EC3C9652AAD8750B84EECD01E9EA168A8DF37C1E5A3386FDA2799AE"
+    },
+    {
+      "ArkID": "ARK_THE_LAST_ROSE",
+      "Rarity": "S",
+      "ArkType": "Liquid",
+      "DataStatus": "V028_UNVERIFIED_FOR_15",
+      "source": "Z0_11#/Arks",
+      "original_source": "builder/v028_n5c/NTE_Gear_Optimizer_v0.28.xlsx",
+      "original_sha256": "1D07965C6EC3C9652AAD8750B84EECD01E9EA168A8DF37C1E5A3386FDA2799AE"
+    },
+    {
+      "ArkID": "ARK_THE_RAIN_THAT_SHOOK_THE_WORLD",
+      "Rarity": "S",
+      "ArkType": "Solid",
+      "DataStatus": "V028_UNVERIFIED_FOR_15",
+      "source": "Z0_11#/Arks",
+      "original_source": "builder/v028_n5c/NTE_Gear_Optimizer_v0.28.xlsx",
+      "original_sha256": "1D07965C6EC3C9652AAD8750B84EECD01E9EA168A8DF37C1E5A3386FDA2799AE"
+    },
+    {
+      "ArkID": "ARK_THE_WRONG_GATE",
+      "Rarity": "S",
+      "ArkType": "Liquid",
+      "DataStatus": "V028_UNVERIFIED_FOR_15",
+      "source": "Z0_11#/Arks",
+      "original_source": "builder/v028_n5c/NTE_Gear_Optimizer_v0.28.xlsx",
+      "original_sha256": "1D07965C6EC3C9652AAD8750B84EECD01E9EA168A8DF37C1E5A3386FDA2799AE"
+    },
+    {
+      "ArkID": "ARK_TIME_BANDIT",
+      "Rarity": "A",
+      "ArkType": "Solid",
+      "DataStatus": "V028_UNVERIFIED_FOR_15",
+      "source": "Z0_11#/Arks",
+      "original_source": "builder/v028_n5c/NTE_Gear_Optimizer_v0.28.xlsx",
+      "original_sha256": "1D07965C6EC3C9652AAD8750B84EECD01E9EA168A8DF37C1E5A3386FDA2799AE"
+    },
+    {
+      "ArkID": "ARK_UMBRELLA",
+      "Rarity": "A",
+      "ArkType": "Synthesis",
+      "DataStatus": "V028_UNVERIFIED_FOR_15",
+      "source": "Z0_11#/Arks",
+      "original_source": "builder/v028_n5c/NTE_Gear_Optimizer_v0.28.xlsx",
+      "original_sha256": "1D07965C6EC3C9652AAD8750B84EECD01E9EA168A8DF37C1E5A3386FDA2799AE"
+    },
+    {
+      "ArkID": "ARK_US",
+      "Rarity": "B",
+      "ArkType": "Plasma",
+      "DataStatus": "V028_UNVERIFIED_FOR_15",
+      "source": "Z0_11#/Arks",
+      "original_source": "builder/v028_n5c/NTE_Gear_Optimizer_v0.28.xlsx",
+      "original_sha256": "1D07965C6EC3C9652AAD8750B84EECD01E9EA168A8DF37C1E5A3386FDA2799AE"
+    },
+    {
+      "ArkID": "ARK_VOICE_OF_THE_VOYAGER",
+      "Rarity": "S",
+      "ArkType": "Plasma",
+      "DataStatus": "V028_UNVERIFIED_FOR_15",
+      "source": "Z0_11#/Arks",
+      "original_source": "builder/v028_n5c/NTE_Gear_Optimizer_v0.28.xlsx",
+      "original_sha256": "1D07965C6EC3C9652AAD8750B84EECD01E9EA168A8DF37C1E5A3386FDA2799AE"
+    },
+    {
+      "ArkID": "ARK_WATCH_YOUR_HEADS",
+      "Rarity": "A",
+      "ArkType": "Gas",
+      "DataStatus": "V028_UNVERIFIED_FOR_15",
+      "source": "Z0_11#/Arks",
+      "original_source": "builder/v028_n5c/NTE_Gear_Optimizer_v0.28.xlsx",
+      "original_sha256": "1D07965C6EC3C9652AAD8750B84EECD01E9EA168A8DF37C1E5A3386FDA2799AE"
+    },
+    {
+      "ArkID": "ARK_WHATS_DESIRED",
+      "Rarity": "S",
+      "ArkType": "Synthesis",
+      "DataStatus": "V028_UNVERIFIED_FOR_15",
+      "source": "Z0_11#/Arks",
+      "original_source": "builder/v028_n5c/NTE_Gear_Optimizer_v0.28.xlsx",
+      "original_sha256": "1D07965C6EC3C9652AAD8750B84EECD01E9EA168A8DF37C1E5A3386FDA2799AE"
+    },
+    {
+      "ArkID": "ARK_YOUR_HAPPINESS_IS_PRICELESS",
+      "Rarity": "S",
+      "ArkType": "Solid",
+      "DataStatus": "V028_UNVERIFIED_FOR_15",
+      "source": "Z0_11#/Arks",
+      "original_source": "builder/v028_n5c/NTE_Gear_Optimizer_v0.28.xlsx",
+      "original_sha256": "1D07965C6EC3C9652AAD8750B84EECD01E9EA168A8DF37C1E5A3386FDA2799AE"
+    },
+    {
+      "ArkID": "ARK_YOUTHFUL_FANTASY",
+      "Rarity": "S",
+      "ArkType": "Liquid",
+      "DataStatus": "V028_UNVERIFIED_FOR_15",
+      "source": "Z0_11#/Arks",
+      "original_source": "builder/v028_n5c/NTE_Gear_Optimizer_v0.28.xlsx",
+      "original_sha256": "1D07965C6EC3C9652AAD8750B84EECD01E9EA168A8DF37C1E5A3386FDA2799AE"
+    }
+  ],
+  "patch15_arks": [
+    {
+      "ArkID": "ARK_ECHOES_ON_HOLD",
+      "ArkName": "Echoes on Hold",
+      "ArkType": "Solid",
+      "BaseATK": "570",
+      "DataStatus": "COMMUNITY_UNVERIFIED",
+      "EvidenceClass": "COMMUNITY_GUIDE_DATA",
+      "Level": null,
+      "LevelContext": "SOURCE_MAX_STAT_LEVEL_NOT_EXPLICITLY_STATED",
+      "Rarity": "S",
+      "ReleaseStatus": "OFFICIAL_15_NAME_CONFIRMED",
+      "RetrievedAtUTC": "2026-11-25T21:39:15.885Z",
+      "SecondaryStatID": "STAT_CRIT_RATE",
+      "SecondaryValue": "24",
+      "SourceID": "PW_ARCS",
+      "SourcePatch": "UNVERIFIED",
+      "Unit": "PERCENT_POINTS"
+    },
+    {
+      "ArkID": "ARK_DOTTED_HORIZON",
+      "ArkName": "Dotted Horizon",
+      "ArkType": "Plasma",
+      "BaseATK": "570",
+      "DataStatus": "PRE_RELEASE_SOURCE",
+      "EvidenceClass": "COMMUNITY_GUIDE_DATA",
+      "Level": null,
+      "LevelContext": "SOURCE_MAX_STAT_LEVEL_NOT_EXPLICITLY_STATED",
+      "Rarity": "S",
+      "ReleaseStatus": "PRE_RELEASE_SOURCE",
+      "RetrievedAtUTC": "2026-11-25T21:39:15.885Z",
+      "SecondaryStatID": "STAT_CRIT_DMG",
+      "SecondaryValue": "48",
+      "SourceID": "PW_ARCS",
+      "SourcePatch": "UNVERIFIED",
+      "Unit": "PERCENT_POINTS"
+    }
+  ],
+  "legacy_sets": [
+    {
+      "SetID": "SET_CRIMSON_TWIN_BUTTERFLIES",
+      "SetName": "Crimson: Twin Butterflies",
+      "DataStatus": "V028_UNVERIFIED_FOR_15",
+      "EffectRecordIDs": [
+        "5E58F62E73CEA4AD43C8B1291A63916836D72DF4C36F7CB0DD94DBF1A25E649A:2",
+        "5E58F62E73CEA4AD43C8B1291A63916836D72DF4C36F7CB0DD94DBF1A25E649A:3"
+      ]
+    },
+    {
+      "SetID": "SET_DEVILS_BLOOD_CURSE",
+      "SetName": "Devil's Blood: Curse",
+      "DataStatus": "V028_UNVERIFIED_FOR_15",
+      "EffectRecordIDs": [
+        "5E58F62E73CEA4AD43C8B1291A63916836D72DF4C36F7CB0DD94DBF1A25E649A:4",
+        "5E58F62E73CEA4AD43C8B1291A63916836D72DF4C36F7CB0DD94DBF1A25E649A:5",
+        "5E58F62E73CEA4AD43C8B1291A63916836D72DF4C36F7CB0DD94DBF1A25E649A:6"
+      ]
+    },
+    {
+      "SetID": "SET_DIABOLOS",
+      "SetName": "Diabolos",
+      "DataStatus": "V028_UNVERIFIED_FOR_15",
+      "EffectRecordIDs": [
+        "5E58F62E73CEA4AD43C8B1291A63916836D72DF4C36F7CB0DD94DBF1A25E649A:7",
+        "5E58F62E73CEA4AD43C8B1291A63916836D72DF4C36F7CB0DD94DBF1A25E649A:8",
+        "5E58F62E73CEA4AD43C8B1291A63916836D72DF4C36F7CB0DD94DBF1A25E649A:9"
+      ]
+    },
+    {
+      "SetID": "SET_FIREFLIES_FOREST",
+      "SetName": "Fireflies and the Forest",
+      "DataStatus": "V028_UNVERIFIED_FOR_15",
+      "EffectRecordIDs": [
+        "5E58F62E73CEA4AD43C8B1291A63916836D72DF4C36F7CB0DD94DBF1A25E649A:10",
+        "5E58F62E73CEA4AD43C8B1291A63916836D72DF4C36F7CB0DD94DBF1A25E649A:11"
+      ]
+    },
+    {
+      "SetID": "SET_KINGDOMS_GUARD",
+      "SetName": "Kingdom's Guard",
+      "DataStatus": "V028_UNVERIFIED_FOR_15",
+      "EffectRecordIDs": [
+        "5E58F62E73CEA4AD43C8B1291A63916836D72DF4C36F7CB0DD94DBF1A25E649A:12",
+        "5E58F62E73CEA4AD43C8B1291A63916836D72DF4C36F7CB0DD94DBF1A25E649A:13"
+      ]
+    },
+    {
+      "SetID": "SET_LOST_RADIANCE",
+      "SetName": "Lost Radiance",
+      "DataStatus": "V028_UNVERIFIED_FOR_15",
+      "EffectRecordIDs": [
+        "5E58F62E73CEA4AD43C8B1291A63916836D72DF4C36F7CB0DD94DBF1A25E649A:14",
+        "5E58F62E73CEA4AD43C8B1291A63916836D72DF4C36F7CB0DD94DBF1A25E649A:15"
+      ]
+    },
+    {
+      "SetID": "SET_QUIET_MANOR",
+      "SetName": "Quiet Manor",
+      "DataStatus": "V028_UNVERIFIED_FOR_15",
+      "EffectRecordIDs": [
+        "5E58F62E73CEA4AD43C8B1291A63916836D72DF4C36F7CB0DD94DBF1A25E649A:16",
+        "5E58F62E73CEA4AD43C8B1291A63916836D72DF4C36F7CB0DD94DBF1A25E649A:17"
+      ]
+    },
+    {
+      "SetID": "SET_SHADOW_CREED",
+      "SetName": "Shadow Creed",
+      "DataStatus": "V028_UNVERIFIED_FOR_15",
+      "EffectRecordIDs": [
+        "5E58F62E73CEA4AD43C8B1291A63916836D72DF4C36F7CB0DD94DBF1A25E649A:18",
+        "5E58F62E73CEA4AD43C8B1291A63916836D72DF4C36F7CB0DD94DBF1A25E649A:19"
+      ]
+    },
+    {
+      "SetID": "SET_SPEEDY_HEDGEHOG",
+      "SetName": "Speedy Hedgehog",
+      "DataStatus": "V028_UNVERIFIED_FOR_15",
+      "EffectRecordIDs": [
+        "5E58F62E73CEA4AD43C8B1291A63916836D72DF4C36F7CB0DD94DBF1A25E649A:20",
+        "5E58F62E73CEA4AD43C8B1291A63916836D72DF4C36F7CB0DD94DBF1A25E649A:21"
+      ]
+    },
+    {
+      "SetID": "SET_STREET_BOXER",
+      "SetName": "Street Boxer",
+      "DataStatus": "V028_UNVERIFIED_FOR_15",
+      "EffectRecordIDs": [
+        "5E58F62E73CEA4AD43C8B1291A63916836D72DF4C36F7CB0DD94DBF1A25E649A:22",
+        "5E58F62E73CEA4AD43C8B1291A63916836D72DF4C36F7CB0DD94DBF1A25E649A:23",
+        "5E58F62E73CEA4AD43C8B1291A63916836D72DF4C36F7CB0DD94DBF1A25E649A:24"
+      ]
+    },
+    {
+      "SetID": "SET_THEAS_NIGHT_TAVERN",
+      "SetName": "Thea's Night Tavern",
+      "DataStatus": "V028_UNVERIFIED_FOR_15",
+      "EffectRecordIDs": [
+        "5E58F62E73CEA4AD43C8B1291A63916836D72DF4C36F7CB0DD94DBF1A25E649A:25",
+        "5E58F62E73CEA4AD43C8B1291A63916836D72DF4C36F7CB0DD94DBF1A25E649A:26"
+      ]
+    },
+    {
+      "SetID": "SET_TINY_BIG_ADVENTURE",
+      "SetName": "Tiny Big Adventure",
+      "DataStatus": "V028_UNVERIFIED_FOR_15",
+      "EffectRecordIDs": [
+        "5E58F62E73CEA4AD43C8B1291A63916836D72DF4C36F7CB0DD94DBF1A25E649A:27",
+        "5E58F62E73CEA4AD43C8B1291A63916836D72DF4C36F7CB0DD94DBF1A25E649A:28"
+      ]
+    }
+  ],
+  "patch15_sets": [
+    {
+      "Condition": "Zwei Teile",
+      "DataStatus": "COMMUNITY_UNVERIFIED",
+      "EvidenceClass": "COMMUNITY_DATABASE",
+      "Field": "STAT_COSMOS_DMG",
+      "RetrievedAtUTC": "2026-11-25T22:16:45.354Z",
+      "SetID": "LOST_RADIANCE",
+      "SourceID": "NV_SETS",
+      "SourcePatch": "1.5_CLAIMED",
+      "Threshold": "2",
+      "Unit": "PERCENT_POINTS",
+      "Value": "10"
+    },
+    {
+      "Condition": "Nach Ultimate, 20 s, nicht stapelbar",
+      "DataStatus": "COMMUNITY_UNVERIFIED",
+      "EvidenceClass": "COMMUNITY_DATABASE",
+      "Field": "DEF_IGNORE",
+      "RetrievedAtUTC": "2026-11-25T22:16:45.354Z",
+      "SetID": "LOST_RADIANCE",
+      "SourceID": "NV_SETS",
+      "SourcePatch": "1.5_CLAIMED",
+      "Threshold": "4",
+      "Unit": "PERCENT_POINTS",
+      "Value": "25"
+    }
+  ],
+  "character_type_rows": {
+    "SchemaVersion": 1,
+    "SourceSHA256": "5AC6BDB9585D0C81AF5D5A184D9C3A4A191727A6EB0475F195F80833BDA934C4",
+    "Rows": [
+      {
+        "CharacterID": "ZERO",
+        "CharacterName": "Zero",
+        "ArkType": "Solid",
+        "QuelleURL": "https://www.prydwen.gg/neverness-to-everness/characters/zero",
+        "AbrufUTC": "2026-12-02",
+        "Patch": "unbekannt",
+        "Quellenart": "Guide",
+        "Status": "GUIDE_X2_USER_SPOTCHECK",
+        "Hinweis": "",
+        "ResearchCharacterID": "CHAR_ZERO",
+        "SourceKind": "GUIDE_X2_USER_SPOTCHECK",
+        "SourceEvidence": "https://www.prydwen.gg/neverness-to-everness/characters/zero",
+        "SourceSHA256": "5AC6BDB9585D0C81AF5D5A184D9C3A4A191727A6EB0475F195F80833BDA934C4",
+        "IdentityMapping": "EXACT_CATALOG_NAME_TO_EXISTING_PROJECT_ID"
+      },
+      {
+        "CharacterID": "ZERO",
+        "CharacterName": "Zero",
+        "ArkType": "Solid",
+        "QuelleURL": "https://sagaup.com/guides/nte-characters-list-rarity-arc/",
+        "AbrufUTC": "2026-12-02",
+        "Patch": "1.3",
+        "Quellenart": "Guide",
+        "Status": "GUIDE_X2_USER_SPOTCHECK",
+        "Hinweis": "",
+        "ResearchCharacterID": "CHAR_ZERO",
+        "SourceKind": "GUIDE_X2_USER_SPOTCHECK",
+        "SourceEvidence": "https://sagaup.com/guides/nte-characters-list-rarity-arc/",
+        "SourceSHA256": "5AC6BDB9585D0C81AF5D5A184D9C3A4A191727A6EB0475F195F80833BDA934C4",
+        "IdentityMapping": "EXACT_CATALOG_NAME_TO_EXISTING_PROJECT_ID"
+      },
+      {
+        "CharacterID": "JIUYUAN",
+        "CharacterName": "Jiuyuan",
+        "ArkType": "Solid",
+        "QuelleURL": "https://www.prydwen.gg/neverness-to-everness/characters/jiuyuan",
+        "AbrufUTC": "2026-12-02",
+        "Patch": "unbekannt",
+        "Quellenart": "Guide",
+        "Status": "GUIDE_X2_USER_SPOTCHECK",
+        "Hinweis": "",
+        "ResearchCharacterID": "CHAR_JIUYUAN",
+        "SourceKind": "GUIDE_X2_USER_SPOTCHECK",
+        "SourceEvidence": "https://www.prydwen.gg/neverness-to-everness/characters/jiuyuan",
+        "SourceSHA256": "5AC6BDB9585D0C81AF5D5A184D9C3A4A191727A6EB0475F195F80833BDA934C4",
+        "IdentityMapping": "EXACT_CATALOG_NAME_TO_EXISTING_PROJECT_ID"
+      },
+      {
+        "CharacterID": "JIUYUAN",
+        "CharacterName": "Jiuyuan",
+        "ArkType": "Solid",
+        "QuelleURL": "https://sagaup.com/guides/nte-characters-list-rarity-arc/",
+        "AbrufUTC": "2026-12-02",
+        "Patch": "1.3",
+        "Quellenart": "Guide",
+        "Status": "GUIDE_X2_USER_SPOTCHECK",
+        "Hinweis": "",
+        "ResearchCharacterID": "CHAR_JIUYUAN",
+        "SourceKind": "GUIDE_X2_USER_SPOTCHECK",
+        "SourceEvidence": "https://sagaup.com/guides/nte-characters-list-rarity-arc/",
+        "SourceSHA256": "5AC6BDB9585D0C81AF5D5A184D9C3A4A191727A6EB0475F195F80833BDA934C4",
+        "IdentityMapping": "EXACT_CATALOG_NAME_TO_EXISTING_PROJECT_ID"
+      },
+      {
+        "CharacterID": "HANIEL",
+        "CharacterName": "Haniel",
+        "ArkType": "Solid",
+        "QuelleURL": "https://www.prydwen.gg/neverness-to-everness/characters/haniel",
+        "AbrufUTC": "2026-12-02",
+        "Patch": "unbekannt",
+        "Quellenart": "Guide",
+        "Status": "GUIDE_X2_USER_SPOTCHECK",
+        "Hinweis": "",
+        "ResearchCharacterID": "CHAR_HANIEL",
+        "SourceKind": "GUIDE_X2_USER_SPOTCHECK",
+        "SourceEvidence": "https://www.prydwen.gg/neverness-to-everness/characters/haniel",
+        "SourceSHA256": "5AC6BDB9585D0C81AF5D5A184D9C3A4A191727A6EB0475F195F80833BDA934C4",
+        "IdentityMapping": "EXACT_CATALOG_NAME_TO_EXISTING_PROJECT_ID"
+      },
+      {
+        "CharacterID": "HANIEL",
+        "CharacterName": "Haniel",
+        "ArkType": "Solid",
+        "QuelleURL": "https://sagaup.com/guides/nte-characters-list-rarity-arc/",
+        "AbrufUTC": "2026-12-02",
+        "Patch": "1.3",
+        "Quellenart": "Guide",
+        "Status": "GUIDE_X2_USER_SPOTCHECK",
+        "Hinweis": "",
+        "ResearchCharacterID": "CHAR_HANIEL",
+        "SourceKind": "GUIDE_X2_USER_SPOTCHECK",
+        "SourceEvidence": "https://sagaup.com/guides/nte-characters-list-rarity-arc/",
+        "SourceSHA256": "5AC6BDB9585D0C81AF5D5A184D9C3A4A191727A6EB0475F195F80833BDA934C4",
+        "IdentityMapping": "EXACT_CATALOG_NAME_TO_EXISTING_PROJECT_ID"
+      },
+      {
+        "CharacterID": "HOTORI",
+        "CharacterName": "Hotori",
+        "ArkType": "Solid",
+        "QuelleURL": "https://www.prydwen.gg/neverness-to-everness/characters/hotori",
+        "AbrufUTC": "2026-12-02",
+        "Patch": "unbekannt",
+        "Quellenart": "Guide",
+        "Status": "GUIDE_X2_USER_SPOTCHECK",
+        "Hinweis": "",
+        "ResearchCharacterID": "CHAR_HOTORI",
+        "SourceKind": "GUIDE_X2_USER_SPOTCHECK",
+        "SourceEvidence": "https://www.prydwen.gg/neverness-to-everness/characters/hotori",
+        "SourceSHA256": "5AC6BDB9585D0C81AF5D5A184D9C3A4A191727A6EB0475F195F80833BDA934C4",
+        "IdentityMapping": "EXACT_CATALOG_NAME_TO_EXISTING_PROJECT_ID"
+      },
+      {
+        "CharacterID": "HOTORI",
+        "CharacterName": "Hotori",
+        "ArkType": "Solid",
+        "QuelleURL": "https://sagaup.com/guides/nte-characters-list-rarity-arc/",
+        "AbrufUTC": "2026-12-02",
+        "Patch": "1.3",
+        "Quellenart": "Guide",
+        "Status": "GUIDE_X2_USER_SPOTCHECK",
+        "Hinweis": "",
+        "ResearchCharacterID": "CHAR_HOTORI",
+        "SourceKind": "GUIDE_X2_USER_SPOTCHECK",
+        "SourceEvidence": "https://sagaup.com/guides/nte-characters-list-rarity-arc/",
+        "SourceSHA256": "5AC6BDB9585D0C81AF5D5A184D9C3A4A191727A6EB0475F195F80833BDA934C4",
+        "IdentityMapping": "EXACT_CATALOG_NAME_TO_EXISTING_PROJECT_ID"
+      },
+      {
+        "CharacterID": "",
+        "CharacterName": "Elyms",
+        "ArkType": "Solid",
+        "QuelleURL": "https://www.prydwen.gg/neverness-to-everness/characters/elyms",
+        "AbrufUTC": "2026-12-02",
+        "Patch": "unbekannt",
+        "Quellenart": "Guide",
+        "Status": "GUIDE_X2_USER_SPOTCHECK",
+        "Hinweis": "",
+        "ResearchCharacterID": "",
+        "SourceKind": "GUIDE_X2_USER_SPOTCHECK",
+        "SourceEvidence": "https://www.prydwen.gg/neverness-to-everness/characters/elyms",
+        "SourceSHA256": "5AC6BDB9585D0C81AF5D5A184D9C3A4A191727A6EB0475F195F80833BDA934C4",
+        "IdentityMapping": "NAME_ONLY_NO_PROJECT_ID"
+      },
+      {
+        "CharacterID": "",
+        "CharacterName": "Elyms",
+        "ArkType": "Solid",
+        "QuelleURL": "https://nevernesslab.com/news/nte-version-1-5-once-upon-a-glitched-call",
+        "AbrufUTC": "2026-12-02",
+        "Patch": "1.5",
+        "Quellenart": "Guide",
+        "Status": "GUIDE_X2_USER_SPOTCHECK",
+        "Hinweis": "Vorabinfo; durch aktuelles Profil gestützt. ",
+        "ResearchCharacterID": "",
+        "SourceKind": "GUIDE_X2_USER_SPOTCHECK",
+        "SourceEvidence": "https://nevernesslab.com/news/nte-version-1-5-once-upon-a-glitched-call",
+        "SourceSHA256": "5AC6BDB9585D0C81AF5D5A184D9C3A4A191727A6EB0475F195F80833BDA934C4",
+        "IdentityMapping": "NAME_ONLY_NO_PROJECT_ID"
+      },
+      {
+        "CharacterID": "DAFFODILL",
+        "CharacterName": "Daffodill",
+        "ArkType": "Liquid",
+        "QuelleURL": "https://www.prydwen.gg/neverness-to-everness/characters/daffodil",
+        "AbrufUTC": "2026-12-02",
+        "Patch": "unbekannt",
+        "Quellenart": "Guide",
+        "Status": "GUIDE_X2_USER_SPOTCHECK",
+        "Hinweis": "",
+        "ResearchCharacterID": "CHAR_DAFFODILL",
+        "SourceKind": "GUIDE_X2_USER_SPOTCHECK",
+        "SourceEvidence": "https://www.prydwen.gg/neverness-to-everness/characters/daffodil",
+        "SourceSHA256": "5AC6BDB9585D0C81AF5D5A184D9C3A4A191727A6EB0475F195F80833BDA934C4",
+        "IdentityMapping": "EXACT_CATALOG_NAME_TO_EXISTING_PROJECT_ID"
+      },
+      {
+        "CharacterID": "DAFFODILL",
+        "CharacterName": "Daffodill",
+        "ArkType": "Liquid",
+        "QuelleURL": "https://sagaup.com/guides/nte-characters-list-rarity-arc/",
+        "AbrufUTC": "2026-12-02",
+        "Patch": "1.3",
+        "Quellenart": "Guide",
+        "Status": "GUIDE_X2_USER_SPOTCHECK",
+        "Hinweis": "",
+        "ResearchCharacterID": "CHAR_DAFFODILL",
+        "SourceKind": "GUIDE_X2_USER_SPOTCHECK",
+        "SourceEvidence": "https://sagaup.com/guides/nte-characters-list-rarity-arc/",
+        "SourceSHA256": "5AC6BDB9585D0C81AF5D5A184D9C3A4A191727A6EB0475F195F80833BDA934C4",
+        "IdentityMapping": "EXACT_CATALOG_NAME_TO_EXISTING_PROJECT_ID"
+      },
+      {
+        "CharacterID": "LACRIMOSA",
+        "CharacterName": "Lacrimosa",
+        "ArkType": "Liquid",
+        "QuelleURL": "https://www.prydwen.gg/neverness-to-everness/characters/lacrimosa",
+        "AbrufUTC": "2026-12-02",
+        "Patch": "unbekannt",
+        "Quellenart": "Guide",
+        "Status": "GUIDE_X2_USER_SPOTCHECK",
+        "Hinweis": "",
+        "ResearchCharacterID": "CHAR_LACRIMOSA",
+        "SourceKind": "GUIDE_X2_USER_SPOTCHECK",
+        "SourceEvidence": "https://www.prydwen.gg/neverness-to-everness/characters/lacrimosa",
+        "SourceSHA256": "5AC6BDB9585D0C81AF5D5A184D9C3A4A191727A6EB0475F195F80833BDA934C4",
+        "IdentityMapping": "EXACT_CATALOG_NAME_TO_EXISTING_PROJECT_ID"
+      },
+      {
+        "CharacterID": "LACRIMOSA",
+        "CharacterName": "Lacrimosa",
+        "ArkType": "Liquid",
+        "QuelleURL": "https://sagaup.com/guides/nte-characters-list-rarity-arc/",
+        "AbrufUTC": "2026-12-02",
+        "Patch": "1.3",
+        "Quellenart": "Guide",
+        "Status": "GUIDE_X2_USER_SPOTCHECK",
+        "Hinweis": "",
+        "ResearchCharacterID": "CHAR_LACRIMOSA",
+        "SourceKind": "GUIDE_X2_USER_SPOTCHECK",
+        "SourceEvidence": "https://sagaup.com/guides/nte-characters-list-rarity-arc/",
+        "SourceSHA256": "5AC6BDB9585D0C81AF5D5A184D9C3A4A191727A6EB0475F195F80833BDA934C4",
+        "IdentityMapping": "EXACT_CATALOG_NAME_TO_EXISTING_PROJECT_ID"
+      },
+      {
+        "CharacterID": "MINT",
+        "CharacterName": "Mint",
+        "ArkType": "Liquid",
+        "QuelleURL": "https://www.prydwen.gg/neverness-to-everness/characters/mint",
+        "AbrufUTC": "2026-12-02",
+        "Patch": "unbekannt",
+        "Quellenart": "Guide",
+        "Status": "GUIDE_X2_USER_SPOTCHECK",
+        "Hinweis": "",
+        "ResearchCharacterID": "CHAR_MINT",
+        "SourceKind": "GUIDE_X2_USER_SPOTCHECK",
+        "SourceEvidence": "https://www.prydwen.gg/neverness-to-everness/characters/mint",
+        "SourceSHA256": "5AC6BDB9585D0C81AF5D5A184D9C3A4A191727A6EB0475F195F80833BDA934C4",
+        "IdentityMapping": "EXACT_CATALOG_NAME_TO_EXISTING_PROJECT_ID"
+      },
+      {
+        "CharacterID": "MINT",
+        "CharacterName": "Mint",
+        "ArkType": "Liquid",
+        "QuelleURL": "https://sagaup.com/guides/nte-characters-list-rarity-arc/",
+        "AbrufUTC": "2026-12-02",
+        "Patch": "1.3",
+        "Quellenart": "Guide",
+        "Status": "GUIDE_X2_USER_SPOTCHECK",
+        "Hinweis": "",
+        "ResearchCharacterID": "CHAR_MINT",
+        "SourceKind": "GUIDE_X2_USER_SPOTCHECK",
+        "SourceEvidence": "https://sagaup.com/guides/nte-characters-list-rarity-arc/",
+        "SourceSHA256": "5AC6BDB9585D0C81AF5D5A184D9C3A4A191727A6EB0475F195F80833BDA934C4",
+        "IdentityMapping": "EXACT_CATALOG_NAME_TO_EXISTING_PROJECT_ID"
+      },
+      {
+        "CharacterID": "EDGAR",
+        "CharacterName": "Edgar",
+        "ArkType": "Liquid",
+        "QuelleURL": "https://www.prydwen.gg/neverness-to-everness/characters/edgar",
+        "AbrufUTC": "2026-12-02",
+        "Patch": "unbekannt",
+        "Quellenart": "Guide",
+        "Status": "GUIDE_X2_USER_SPOTCHECK",
+        "Hinweis": "",
+        "ResearchCharacterID": "CHAR_EDGAR",
+        "SourceKind": "GUIDE_X2_USER_SPOTCHECK",
+        "SourceEvidence": "https://www.prydwen.gg/neverness-to-everness/characters/edgar",
+        "SourceSHA256": "5AC6BDB9585D0C81AF5D5A184D9C3A4A191727A6EB0475F195F80833BDA934C4",
+        "IdentityMapping": "EXACT_CATALOG_NAME_TO_EXISTING_PROJECT_ID"
+      },
+      {
+        "CharacterID": "EDGAR",
+        "CharacterName": "Edgar",
+        "ArkType": "Liquid",
+        "QuelleURL": "https://sagaup.com/guides/nte-characters-list-rarity-arc/",
+        "AbrufUTC": "2026-12-02",
+        "Patch": "1.3",
+        "Quellenart": "Guide",
+        "Status": "GUIDE_X2_USER_SPOTCHECK",
+        "Hinweis": "",
+        "ResearchCharacterID": "CHAR_EDGAR",
+        "SourceKind": "GUIDE_X2_USER_SPOTCHECK",
+        "SourceEvidence": "https://sagaup.com/guides/nte-characters-list-rarity-arc/",
+        "SourceSHA256": "5AC6BDB9585D0C81AF5D5A184D9C3A4A191727A6EB0475F195F80833BDA934C4",
+        "IdentityMapping": "EXACT_CATALOG_NAME_TO_EXISTING_PROJECT_ID"
+      },
+      {
+        "CharacterID": "IROI",
+        "CharacterName": "Iroi",
+        "ArkType": "Liquid",
+        "QuelleURL": "https://www.prydwen.gg/neverness-to-everness/characters/iroi",
+        "AbrufUTC": "2026-12-02",
+        "Patch": "unbekannt",
+        "Quellenart": "Guide",
+        "Status": "GUIDE_X2_USER_SPOTCHECK",
+        "Hinweis": "",
+        "ResearchCharacterID": "CHAR_IROI",
+        "SourceKind": "GUIDE_X2_USER_SPOTCHECK",
+        "SourceEvidence": "https://www.prydwen.gg/neverness-to-everness/characters/iroi",
+        "SourceSHA256": "5AC6BDB9585D0C81AF5D5A184D9C3A4A191727A6EB0475F195F80833BDA934C4",
+        "IdentityMapping": "EXACT_CATALOG_NAME_TO_EXISTING_PROJECT_ID"
+      },
+      {
+        "CharacterID": "IROI",
+        "CharacterName": "Iroi",
+        "ArkType": "Liquid",
+        "QuelleURL": "https://sagaup.com/guides/nte-characters-list-rarity-arc/",
+        "AbrufUTC": "2026-12-02",
+        "Patch": "1.3",
+        "Quellenart": "Guide",
+        "Status": "GUIDE_X2_USER_SPOTCHECK",
+        "Hinweis": "",
+        "ResearchCharacterID": "CHAR_IROI",
+        "SourceKind": "GUIDE_X2_USER_SPOTCHECK",
+        "SourceEvidence": "https://sagaup.com/guides/nte-characters-list-rarity-arc/",
+        "SourceSHA256": "5AC6BDB9585D0C81AF5D5A184D9C3A4A191727A6EB0475F195F80833BDA934C4",
+        "IdentityMapping": "EXACT_CATALOG_NAME_TO_EXISTING_PROJECT_ID"
+      },
+      {
+        "CharacterID": "AKANE",
+        "CharacterName": "Akane Rin",
+        "ArkType": "Liquid",
+        "QuelleURL": "https://www.prydwen.gg/neverness-to-everness/characters/akane-rin",
+        "AbrufUTC": "2026-12-02",
+        "Patch": "unbekannt",
+        "Quellenart": "Guide",
+        "Status": "GUIDE_X2_USER_SPOTCHECK",
+        "Hinweis": "",
+        "ResearchCharacterID": "CHAR_AKANE_RIN",
+        "SourceKind": "GUIDE_X2_USER_SPOTCHECK",
+        "SourceEvidence": "https://www.prydwen.gg/neverness-to-everness/characters/akane-rin",
+        "SourceSHA256": "5AC6BDB9585D0C81AF5D5A184D9C3A4A191727A6EB0475F195F80833BDA934C4",
+        "IdentityMapping": "EXACT_CATALOG_NAME_TO_EXISTING_PROJECT_ID"
+      },
+      {
+        "CharacterID": "AKANE",
+        "CharacterName": "Akane Rin",
+        "ArkType": "Liquid",
+        "QuelleURL": "https://sagaup.com/guides/nte-characters-list-rarity-arc/",
+        "AbrufUTC": "2026-12-02",
+        "Patch": "1.4",
+        "Quellenart": "Guide",
+        "Status": "GUIDE_X2_USER_SPOTCHECK",
+        "Hinweis": "Vorabinfo; durch aktuelles Profil gestützt. ",
+        "ResearchCharacterID": "CHAR_AKANE_RIN",
+        "SourceKind": "GUIDE_X2_USER_SPOTCHECK",
+        "SourceEvidence": "https://sagaup.com/guides/nte-characters-list-rarity-arc/",
+        "SourceSHA256": "5AC6BDB9585D0C81AF5D5A184D9C3A4A191727A6EB0475F195F80833BDA934C4",
+        "IdentityMapping": "EXACT_CATALOG_NAME_TO_EXISTING_PROJECT_ID"
+      },
+      {
+        "CharacterID": "SAKIRI",
+        "CharacterName": "Sakiri",
+        "ArkType": "Gas",
+        "QuelleURL": "https://www.prydwen.gg/neverness-to-everness/characters/sakiri",
+        "AbrufUTC": "2026-12-02",
+        "Patch": "unbekannt",
+        "Quellenart": "Guide",
+        "Status": "GUIDE_X2_USER_SPOTCHECK",
+        "Hinweis": "",
+        "ResearchCharacterID": "CHAR_SAKIRI",
+        "SourceKind": "GUIDE_X2_USER_SPOTCHECK",
+        "SourceEvidence": "https://www.prydwen.gg/neverness-to-everness/characters/sakiri",
+        "SourceSHA256": "5AC6BDB9585D0C81AF5D5A184D9C3A4A191727A6EB0475F195F80833BDA934C4",
+        "IdentityMapping": "EXACT_CATALOG_NAME_TO_EXISTING_PROJECT_ID"
+      },
+      {
+        "CharacterID": "SAKIRI",
+        "CharacterName": "Sakiri",
+        "ArkType": "Gas",
+        "QuelleURL": "https://sagaup.com/guides/nte-characters-list-rarity-arc/",
+        "AbrufUTC": "2026-12-02",
+        "Patch": "1.3",
+        "Quellenart": "Guide",
+        "Status": "GUIDE_X2_USER_SPOTCHECK",
+        "Hinweis": "",
+        "ResearchCharacterID": "CHAR_SAKIRI",
+        "SourceKind": "GUIDE_X2_USER_SPOTCHECK",
+        "SourceEvidence": "https://sagaup.com/guides/nte-characters-list-rarity-arc/",
+        "SourceSHA256": "5AC6BDB9585D0C81AF5D5A184D9C3A4A191727A6EB0475F195F80833BDA934C4",
+        "IdentityMapping": "EXACT_CATALOG_NAME_TO_EXISTING_PROJECT_ID"
+      },
+      {
+        "CharacterID": "CHIZ",
+        "CharacterName": "Chiz",
+        "ArkType": "Gas",
+        "QuelleURL": "https://www.prydwen.gg/neverness-to-everness/characters/chiz",
+        "AbrufUTC": "2026-12-02",
+        "Patch": "unbekannt",
+        "Quellenart": "Guide",
+        "Status": "GUIDE_X2_USER_SPOTCHECK",
+        "Hinweis": "",
+        "ResearchCharacterID": "CHAR_CHIZ",
+        "SourceKind": "GUIDE_X2_USER_SPOTCHECK",
+        "SourceEvidence": "https://www.prydwen.gg/neverness-to-everness/characters/chiz",
+        "SourceSHA256": "5AC6BDB9585D0C81AF5D5A184D9C3A4A191727A6EB0475F195F80833BDA934C4",
+        "IdentityMapping": "EXACT_CATALOG_NAME_TO_EXISTING_PROJECT_ID"
+      },
+      {
+        "CharacterID": "CHIZ",
+        "CharacterName": "Chiz",
+        "ArkType": "Gas",
+        "QuelleURL": "https://sagaup.com/guides/nte-characters-list-rarity-arc/",
+        "AbrufUTC": "2026-12-02",
+        "Patch": "1.3",
+        "Quellenart": "Guide",
+        "Status": "GUIDE_X2_USER_SPOTCHECK",
+        "Hinweis": "",
+        "ResearchCharacterID": "CHAR_CHIZ",
+        "SourceKind": "GUIDE_X2_USER_SPOTCHECK",
+        "SourceEvidence": "https://sagaup.com/guides/nte-characters-list-rarity-arc/",
+        "SourceSHA256": "5AC6BDB9585D0C81AF5D5A184D9C3A4A191727A6EB0475F195F80833BDA934C4",
+        "IdentityMapping": "EXACT_CATALOG_NAME_TO_EXISTING_PROJECT_ID"
+      },
+      {
+        "CharacterID": "SKIA",
+        "CharacterName": "Skia",
+        "ArkType": "Gas",
+        "QuelleURL": "https://www.prydwen.gg/neverness-to-everness/characters/skia",
+        "AbrufUTC": "2026-12-02",
+        "Patch": "unbekannt",
+        "Quellenart": "Guide",
+        "Status": "GUIDE_X2_USER_SPOTCHECK",
+        "Hinweis": "",
+        "ResearchCharacterID": "CHAR_SKIA",
+        "SourceKind": "GUIDE_X2_USER_SPOTCHECK",
+        "SourceEvidence": "https://www.prydwen.gg/neverness-to-everness/characters/skia",
+        "SourceSHA256": "5AC6BDB9585D0C81AF5D5A184D9C3A4A191727A6EB0475F195F80833BDA934C4",
+        "IdentityMapping": "EXACT_CATALOG_NAME_TO_EXISTING_PROJECT_ID"
+      },
+      {
+        "CharacterID": "SKIA",
+        "CharacterName": "Skia",
+        "ArkType": "Gas",
+        "QuelleURL": "https://sagaup.com/guides/nte-characters-list-rarity-arc/",
+        "AbrufUTC": "2026-12-02",
+        "Patch": "1.3",
+        "Quellenart": "Guide",
+        "Status": "GUIDE_X2_USER_SPOTCHECK",
+        "Hinweis": "",
+        "ResearchCharacterID": "CHAR_SKIA",
+        "SourceKind": "GUIDE_X2_USER_SPOTCHECK",
+        "SourceEvidence": "https://sagaup.com/guides/nte-characters-list-rarity-arc/",
+        "SourceSHA256": "5AC6BDB9585D0C81AF5D5A184D9C3A4A191727A6EB0475F195F80833BDA934C4",
+        "IdentityMapping": "EXACT_CATALOG_NAME_TO_EXISTING_PROJECT_ID"
+      },
+      {
+        "CharacterID": "ZANKOU",
+        "CharacterName": "Zankou",
+        "ArkType": "Gas",
+        "QuelleURL": "https://www.prydwen.gg/neverness-to-everness/characters/zankou",
+        "AbrufUTC": "2026-12-02",
+        "Patch": "unbekannt",
+        "Quellenart": "Guide",
+        "Status": "GUIDE_X2_USER_SPOTCHECK",
+        "Hinweis": "",
+        "ResearchCharacterID": "CHAR_ZANKOU",
+        "SourceKind": "GUIDE_X2_USER_SPOTCHECK",
+        "SourceEvidence": "https://www.prydwen.gg/neverness-to-everness/characters/zankou",
+        "SourceSHA256": "5AC6BDB9585D0C81AF5D5A184D9C3A4A191727A6EB0475F195F80833BDA934C4",
+        "IdentityMapping": "EXACT_CATALOG_NAME_TO_EXISTING_PROJECT_ID"
+      },
+      {
+        "CharacterID": "ZANKOU",
+        "CharacterName": "Zankou",
+        "ArkType": "Gas",
+        "QuelleURL": "https://sagaup.com/guides/nte-characters-list-rarity-arc/",
+        "AbrufUTC": "2026-12-02",
+        "Patch": "1.3",
+        "Quellenart": "Guide",
+        "Status": "GUIDE_X2_USER_SPOTCHECK",
+        "Hinweis": "",
+        "ResearchCharacterID": "CHAR_ZANKOU",
+        "SourceKind": "GUIDE_X2_USER_SPOTCHECK",
+        "SourceEvidence": "https://sagaup.com/guides/nte-characters-list-rarity-arc/",
+        "SourceSHA256": "5AC6BDB9585D0C81AF5D5A184D9C3A4A191727A6EB0475F195F80833BDA934C4",
+        "IdentityMapping": "EXACT_CATALOG_NAME_TO_EXISTING_PROJECT_ID"
+      },
+      {
+        "CharacterID": "BLACKBIRD",
+        "CharacterName": "Blackbird",
+        "ArkType": "Gas",
+        "QuelleURL": "https://www.prydwen.gg/neverness-to-everness/characters/blackbird",
+        "AbrufUTC": "2026-12-02",
+        "Patch": "unbekannt",
+        "Quellenart": "Guide",
+        "Status": "GUIDE_X2_USER_SPOTCHECK",
+        "Hinweis": "",
+        "ResearchCharacterID": "CHAR_BLACKBIRD",
+        "SourceKind": "GUIDE_X2_USER_SPOTCHECK",
+        "SourceEvidence": "https://www.prydwen.gg/neverness-to-everness/characters/blackbird",
+        "SourceSHA256": "5AC6BDB9585D0C81AF5D5A184D9C3A4A191727A6EB0475F195F80833BDA934C4",
+        "IdentityMapping": "EXACT_CATALOG_NAME_TO_EXISTING_PROJECT_ID"
+      },
+      {
+        "CharacterID": "BLACKBIRD",
+        "CharacterName": "Blackbird",
+        "ArkType": "Gas",
+        "QuelleURL": "https://sagaup.com/guides/nte-characters-list-rarity-arc/",
+        "AbrufUTC": "2026-12-02",
+        "Patch": "1.4",
+        "Quellenart": "Guide",
+        "Status": "GUIDE_X2_USER_SPOTCHECK",
+        "Hinweis": "Vorabinfo; durch aktuelles Profil gestützt. ",
+        "ResearchCharacterID": "CHAR_BLACKBIRD",
+        "SourceKind": "GUIDE_X2_USER_SPOTCHECK",
+        "SourceEvidence": "https://sagaup.com/guides/nte-characters-list-rarity-arc/",
+        "SourceSHA256": "5AC6BDB9585D0C81AF5D5A184D9C3A4A191727A6EB0475F195F80833BDA934C4",
+        "IdentityMapping": "EXACT_CATALOG_NAME_TO_EXISTING_PROJECT_ID"
+      },
+      {
+        "CharacterID": "HATHOR",
+        "CharacterName": "Hathor",
+        "ArkType": "Plasma",
+        "QuelleURL": "https://www.prydwen.gg/neverness-to-everness/characters/hathor",
+        "AbrufUTC": "2026-12-02",
+        "Patch": "unbekannt",
+        "Quellenart": "Guide",
+        "Status": "GUIDE_X2_USER_SPOTCHECK",
+        "Hinweis": "",
+        "ResearchCharacterID": "CHAR_HATHOR",
+        "SourceKind": "GUIDE_X2_USER_SPOTCHECK",
+        "SourceEvidence": "https://www.prydwen.gg/neverness-to-everness/characters/hathor",
+        "SourceSHA256": "5AC6BDB9585D0C81AF5D5A184D9C3A4A191727A6EB0475F195F80833BDA934C4",
+        "IdentityMapping": "EXACT_CATALOG_NAME_TO_EXISTING_PROJECT_ID"
+      },
+      {
+        "CharacterID": "HATHOR",
+        "CharacterName": "Hathor",
+        "ArkType": "Plasma",
+        "QuelleURL": "https://sagaup.com/guides/nte-characters-list-rarity-arc/",
+        "AbrufUTC": "2026-12-02",
+        "Patch": "1.3",
+        "Quellenart": "Guide",
+        "Status": "GUIDE_X2_USER_SPOTCHECK",
+        "Hinweis": "",
+        "ResearchCharacterID": "CHAR_HATHOR",
+        "SourceKind": "GUIDE_X2_USER_SPOTCHECK",
+        "SourceEvidence": "https://sagaup.com/guides/nte-characters-list-rarity-arc/",
+        "SourceSHA256": "5AC6BDB9585D0C81AF5D5A184D9C3A4A191727A6EB0475F195F80833BDA934C4",
+        "IdentityMapping": "EXACT_CATALOG_NAME_TO_EXISTING_PROJECT_ID"
+      },
+      {
+        "CharacterID": "NANALLY",
+        "CharacterName": "Nanally",
+        "ArkType": "Plasma",
+        "QuelleURL": "https://www.prydwen.gg/neverness-to-everness/characters/nanally",
+        "AbrufUTC": "2026-12-02",
+        "Patch": "unbekannt",
+        "Quellenart": "Guide",
+        "Status": "GUIDE_X2_USER_SPOTCHECK",
+        "Hinweis": "",
+        "ResearchCharacterID": "CHAR_NANALLY",
+        "SourceKind": "GUIDE_X2_USER_SPOTCHECK",
+        "SourceEvidence": "https://www.prydwen.gg/neverness-to-everness/characters/nanally",
+        "SourceSHA256": "5AC6BDB9585D0C81AF5D5A184D9C3A4A191727A6EB0475F195F80833BDA934C4",
+        "IdentityMapping": "EXACT_CATALOG_NAME_TO_EXISTING_PROJECT_ID"
+      },
+      {
+        "CharacterID": "NANALLY",
+        "CharacterName": "Nanally",
+        "ArkType": "Plasma",
+        "QuelleURL": "https://sagaup.com/guides/nte-characters-list-rarity-arc/",
+        "AbrufUTC": "2026-12-02",
+        "Patch": "1.3",
+        "Quellenart": "Guide",
+        "Status": "GUIDE_X2_USER_SPOTCHECK",
+        "Hinweis": "",
+        "ResearchCharacterID": "CHAR_NANALLY",
+        "SourceKind": "GUIDE_X2_USER_SPOTCHECK",
+        "SourceEvidence": "https://sagaup.com/guides/nte-characters-list-rarity-arc/",
+        "SourceSHA256": "5AC6BDB9585D0C81AF5D5A184D9C3A4A191727A6EB0475F195F80833BDA934C4",
+        "IdentityMapping": "EXACT_CATALOG_NAME_TO_EXISTING_PROJECT_ID"
+      },
+      {
+        "CharacterID": "AURELIA",
+        "CharacterName": "Aurelia",
+        "ArkType": "Plasma",
+        "QuelleURL": "https://www.prydwen.gg/neverness-to-everness/characters/aurelia",
+        "AbrufUTC": "2026-12-02",
+        "Patch": "unbekannt",
+        "Quellenart": "Guide",
+        "Status": "GUIDE_X2_USER_SPOTCHECK",
+        "Hinweis": "",
+        "ResearchCharacterID": "CHAR_AURELIA",
+        "SourceKind": "GUIDE_X2_USER_SPOTCHECK",
+        "SourceEvidence": "https://www.prydwen.gg/neverness-to-everness/characters/aurelia",
+        "SourceSHA256": "5AC6BDB9585D0C81AF5D5A184D9C3A4A191727A6EB0475F195F80833BDA934C4",
+        "IdentityMapping": "EXACT_CATALOG_NAME_TO_EXISTING_PROJECT_ID"
+      },
+      {
+        "CharacterID": "AURELIA",
+        "CharacterName": "Aurelia",
+        "ArkType": "Plasma",
+        "QuelleURL": "https://sagaup.com/guides/nte-characters-list-rarity-arc/",
+        "AbrufUTC": "2026-12-02",
+        "Patch": "1.3",
+        "Quellenart": "Guide",
+        "Status": "GUIDE_X2_USER_SPOTCHECK",
+        "Hinweis": "",
+        "ResearchCharacterID": "CHAR_AURELIA",
+        "SourceKind": "GUIDE_X2_USER_SPOTCHECK",
+        "SourceEvidence": "https://sagaup.com/guides/nte-characters-list-rarity-arc/",
+        "SourceSHA256": "5AC6BDB9585D0C81AF5D5A184D9C3A4A191727A6EB0475F195F80833BDA934C4",
+        "IdentityMapping": "EXACT_CATALOG_NAME_TO_EXISTING_PROJECT_ID"
+      },
+      {
+        "CharacterID": "LINKO",
+        "CharacterName": "Linko",
+        "ArkType": "Plasma",
+        "QuelleURL": "https://www.prydwen.gg/neverness-to-everness/characters/linko",
+        "AbrufUTC": "2026-12-02",
+        "Patch": "unbekannt",
+        "Quellenart": "Guide",
+        "Status": "GUIDE_X2_USER_SPOTCHECK",
+        "Hinweis": "",
+        "ResearchCharacterID": "CHAR_LINKO",
+        "SourceKind": "GUIDE_X2_USER_SPOTCHECK",
+        "SourceEvidence": "https://www.prydwen.gg/neverness-to-everness/characters/linko",
+        "SourceSHA256": "5AC6BDB9585D0C81AF5D5A184D9C3A4A191727A6EB0475F195F80833BDA934C4",
+        "IdentityMapping": "EXACT_CATALOG_NAME_TO_EXISTING_PROJECT_ID"
+      },
+      {
+        "CharacterID": "LINKO",
+        "CharacterName": "Linko",
+        "ArkType": "Plasma",
+        "QuelleURL": "https://sagaup.com/guides/nte-characters-list-rarity-arc/",
+        "AbrufUTC": "2026-12-02",
+        "Patch": "1.3",
+        "Quellenart": "Guide",
+        "Status": "GUIDE_X2_USER_SPOTCHECK",
+        "Hinweis": "",
+        "ResearchCharacterID": "CHAR_LINKO",
+        "SourceKind": "GUIDE_X2_USER_SPOTCHECK",
+        "SourceEvidence": "https://sagaup.com/guides/nte-characters-list-rarity-arc/",
+        "SourceSHA256": "5AC6BDB9585D0C81AF5D5A184D9C3A4A191727A6EB0475F195F80833BDA934C4",
+        "IdentityMapping": "EXACT_CATALOG_NAME_TO_EXISTING_PROJECT_ID"
+      },
+      {
+        "CharacterID": "",
+        "CharacterName": "Exe",
+        "ArkType": "Plasma",
+        "QuelleURL": "https://www.prydwen.gg/neverness-to-everness/characters/exe",
+        "AbrufUTC": "2026-12-02",
+        "Patch": "unbekannt",
+        "Quellenart": "Guide",
+        "Status": "GUIDE_X2_USER_SPOTCHECK",
+        "Hinweis": "",
+        "ResearchCharacterID": "",
+        "SourceKind": "GUIDE_X2_USER_SPOTCHECK",
+        "SourceEvidence": "https://www.prydwen.gg/neverness-to-everness/characters/exe",
+        "SourceSHA256": "5AC6BDB9585D0C81AF5D5A184D9C3A4A191727A6EB0475F195F80833BDA934C4",
+        "IdentityMapping": "NAME_ONLY_NO_PROJECT_ID"
+      },
+      {
+        "CharacterID": "",
+        "CharacterName": "Exe",
+        "ArkType": "Plasma",
+        "QuelleURL": "https://nevernesslab.com/news/nte-version-1-5-once-upon-a-glitched-call",
+        "AbrufUTC": "2026-12-02",
+        "Patch": "1.5",
+        "Quellenart": "Guide",
+        "Status": "GUIDE_X2_USER_SPOTCHECK",
+        "Hinweis": "Vorabinfo; durch aktuelles Profil gestützt. ",
+        "ResearchCharacterID": "",
+        "SourceKind": "GUIDE_X2_USER_SPOTCHECK",
+        "SourceEvidence": "https://nevernesslab.com/news/nte-version-1-5-once-upon-a-glitched-call",
+        "SourceSHA256": "5AC6BDB9585D0C81AF5D5A184D9C3A4A191727A6EB0475F195F80833BDA934C4",
+        "IdentityMapping": "NAME_ONLY_NO_PROJECT_ID"
+      },
+      {
+        "CharacterID": "BAICANG",
+        "CharacterName": "Baicang",
+        "ArkType": "Condensate",
+        "QuelleURL": "https://www.prydwen.gg/neverness-to-everness/characters/baicang",
+        "AbrufUTC": "2026-12-02",
+        "Patch": "unbekannt",
+        "Quellenart": "Guide",
+        "Status": "GUIDE_X2_USER_SPOTCHECK",
+        "Hinweis": "Quellenwort Condensate; Altbegriff Synthesis separat prüfen.",
+        "ResearchCharacterID": "CHAR_BAICANG",
+        "SourceKind": "GUIDE_X2_USER_SPOTCHECK",
+        "SourceEvidence": "https://www.prydwen.gg/neverness-to-everness/characters/baicang",
+        "SourceSHA256": "5AC6BDB9585D0C81AF5D5A184D9C3A4A191727A6EB0475F195F80833BDA934C4",
+        "IdentityMapping": "EXACT_CATALOG_NAME_TO_EXISTING_PROJECT_ID"
+      },
+      {
+        "CharacterID": "BAICANG",
+        "CharacterName": "Baicang",
+        "ArkType": "Condensate",
+        "QuelleURL": "https://sagaup.com/guides/nte-characters-list-rarity-arc/",
+        "AbrufUTC": "2026-12-02",
+        "Patch": "1.3",
+        "Quellenart": "Guide",
+        "Status": "GUIDE_X2_USER_SPOTCHECK",
+        "Hinweis": "Quellenwort Condensate; Altbegriff Synthesis separat prüfen.",
+        "ResearchCharacterID": "CHAR_BAICANG",
+        "SourceKind": "GUIDE_X2_USER_SPOTCHECK",
+        "SourceEvidence": "https://sagaup.com/guides/nte-characters-list-rarity-arc/",
+        "SourceSHA256": "5AC6BDB9585D0C81AF5D5A184D9C3A4A191727A6EB0475F195F80833BDA934C4",
+        "IdentityMapping": "EXACT_CATALOG_NAME_TO_EXISTING_PROJECT_ID"
+      },
+      {
+        "CharacterID": "FADIA",
+        "CharacterName": "Fadia",
+        "ArkType": "Condensate",
+        "QuelleURL": "https://www.prydwen.gg/neverness-to-everness/characters/fadia",
+        "AbrufUTC": "2026-12-02",
+        "Patch": "unbekannt",
+        "Quellenart": "Guide",
+        "Status": "GUIDE_X2_USER_SPOTCHECK",
+        "Hinweis": "Quellenwort Condensate; Altbegriff Synthesis separat prüfen.",
+        "ResearchCharacterID": "CHAR_FADIA",
+        "SourceKind": "GUIDE_X2_USER_SPOTCHECK",
+        "SourceEvidence": "https://www.prydwen.gg/neverness-to-everness/characters/fadia",
+        "SourceSHA256": "5AC6BDB9585D0C81AF5D5A184D9C3A4A191727A6EB0475F195F80833BDA934C4",
+        "IdentityMapping": "EXACT_CATALOG_NAME_TO_EXISTING_PROJECT_ID"
+      },
+      {
+        "CharacterID": "FADIA",
+        "CharacterName": "Fadia",
+        "ArkType": "Condensate",
+        "QuelleURL": "https://sagaup.com/guides/nte-characters-list-rarity-arc/",
+        "AbrufUTC": "2026-12-02",
+        "Patch": "1.3",
+        "Quellenart": "Guide",
+        "Status": "GUIDE_X2_USER_SPOTCHECK",
+        "Hinweis": "Quellenwort Condensate; Altbegriff Synthesis separat prüfen.",
+        "ResearchCharacterID": "CHAR_FADIA",
+        "SourceKind": "GUIDE_X2_USER_SPOTCHECK",
+        "SourceEvidence": "https://sagaup.com/guides/nte-characters-list-rarity-arc/",
+        "SourceSHA256": "5AC6BDB9585D0C81AF5D5A184D9C3A4A191727A6EB0475F195F80833BDA934C4",
+        "IdentityMapping": "EXACT_CATALOG_NAME_TO_EXISTING_PROJECT_ID"
+      },
+      {
+        "CharacterID": "ADLER",
+        "CharacterName": "Adler",
+        "ArkType": "Condensate",
+        "QuelleURL": "https://www.prydwen.gg/neverness-to-everness/characters/adler",
+        "AbrufUTC": "2026-12-02",
+        "Patch": "unbekannt",
+        "Quellenart": "Guide",
+        "Status": "GUIDE_X2_USER_SPOTCHECK",
+        "Hinweis": "Quellenwort Condensate; Altbegriff Synthesis separat prüfen.",
+        "ResearchCharacterID": "CHAR_ADLER",
+        "SourceKind": "GUIDE_X2_USER_SPOTCHECK",
+        "SourceEvidence": "https://www.prydwen.gg/neverness-to-everness/characters/adler",
+        "SourceSHA256": "5AC6BDB9585D0C81AF5D5A184D9C3A4A191727A6EB0475F195F80833BDA934C4",
+        "IdentityMapping": "EXACT_CATALOG_NAME_TO_EXISTING_PROJECT_ID"
+      },
+      {
+        "CharacterID": "ADLER",
+        "CharacterName": "Adler",
+        "ArkType": "Condensate",
+        "QuelleURL": "https://sagaup.com/guides/nte-characters-list-rarity-arc/",
+        "AbrufUTC": "2026-12-02",
+        "Patch": "1.3",
+        "Quellenart": "Guide",
+        "Status": "GUIDE_X2_USER_SPOTCHECK",
+        "Hinweis": "Quellenwort Condensate; Altbegriff Synthesis separat prüfen.",
+        "ResearchCharacterID": "CHAR_ADLER",
+        "SourceKind": "GUIDE_X2_USER_SPOTCHECK",
+        "SourceEvidence": "https://sagaup.com/guides/nte-characters-list-rarity-arc/",
+        "SourceSHA256": "5AC6BDB9585D0C81AF5D5A184D9C3A4A191727A6EB0475F195F80833BDA934C4",
+        "IdentityMapping": "EXACT_CATALOG_NAME_TO_EXISTING_PROJECT_ID"
+      },
+      {
+        "CharacterID": "CHAOS",
+        "CharacterName": "Chaos",
+        "ArkType": "Condensate",
+        "QuelleURL": "https://www.prydwen.gg/neverness-to-everness/characters/chaos",
+        "AbrufUTC": "2026-12-02",
+        "Patch": "unbekannt",
+        "Quellenart": "Guide",
+        "Status": "GUIDE_X2_USER_SPOTCHECK",
+        "Hinweis": "Quellenwort Condensate; Altbegriff Synthesis separat prüfen.",
+        "ResearchCharacterID": "CHAR_CHAOS",
+        "SourceKind": "GUIDE_X2_USER_SPOTCHECK",
+        "SourceEvidence": "https://www.prydwen.gg/neverness-to-everness/characters/chaos",
+        "SourceSHA256": "5AC6BDB9585D0C81AF5D5A184D9C3A4A191727A6EB0475F195F80833BDA934C4",
+        "IdentityMapping": "EXACT_CATALOG_NAME_TO_EXISTING_PROJECT_ID"
+      },
+      {
+        "CharacterID": "CHAOS",
+        "CharacterName": "Chaos",
+        "ArkType": "Condensate",
+        "QuelleURL": "https://sagaup.com/guides/nte-characters-list-rarity-arc/",
+        "AbrufUTC": "2026-12-02",
+        "Patch": "1.3",
+        "Quellenart": "Guide",
+        "Status": "GUIDE_X2_USER_SPOTCHECK",
+        "Hinweis": "Quellenwort Condensate; Altbegriff Synthesis separat prüfen.",
+        "ResearchCharacterID": "CHAR_CHAOS",
+        "SourceKind": "GUIDE_X2_USER_SPOTCHECK",
+        "SourceEvidence": "https://sagaup.com/guides/nte-characters-list-rarity-arc/",
+        "SourceSHA256": "5AC6BDB9585D0C81AF5D5A184D9C3A4A191727A6EB0475F195F80833BDA934C4",
+        "IdentityMapping": "EXACT_CATALOG_NAME_TO_EXISTING_PROJECT_ID"
+      },
+      {
+        "CharacterID": "SHINKU",
+        "CharacterName": "Shinku",
+        "ArkType": "Condensate",
+        "QuelleURL": "https://www.prydwen.gg/neverness-to-everness/characters/shinku",
+        "AbrufUTC": "2026-12-02",
+        "Patch": "unbekannt",
+        "Quellenart": "Guide",
+        "Status": "GUIDE_X2_USER_SPOTCHECK",
+        "Hinweis": "Quellenwort Condensate; Altbegriff Synthesis separat prüfen.",
+        "ResearchCharacterID": "CHAR_SHINKU",
+        "SourceKind": "GUIDE_X2_USER_SPOTCHECK",
+        "SourceEvidence": "https://www.prydwen.gg/neverness-to-everness/characters/shinku",
+        "SourceSHA256": "5AC6BDB9585D0C81AF5D5A184D9C3A4A191727A6EB0475F195F80833BDA934C4",
+        "IdentityMapping": "EXACT_CATALOG_NAME_TO_EXISTING_PROJECT_ID"
+      },
+      {
+        "CharacterID": "SHINKU",
+        "CharacterName": "Shinku",
+        "ArkType": "Condensate",
+        "QuelleURL": "https://sagaup.com/guides/nte-characters-list-rarity-arc/",
+        "AbrufUTC": "2026-12-02",
+        "Patch": "1.3",
+        "Quellenart": "Guide",
+        "Status": "GUIDE_X2_USER_SPOTCHECK",
+        "Hinweis": "Quellenwort Condensate; Altbegriff Synthesis separat prüfen.",
+        "ResearchCharacterID": "CHAR_SHINKU",
+        "SourceKind": "GUIDE_X2_USER_SPOTCHECK",
+        "SourceEvidence": "https://sagaup.com/guides/nte-characters-list-rarity-arc/",
+        "SourceSHA256": "5AC6BDB9585D0C81AF5D5A184D9C3A4A191727A6EB0475F195F80833BDA934C4",
+        "IdentityMapping": "EXACT_CATALOG_NAME_TO_EXISTING_PROJECT_ID"
+      }
+    ],
+    "Aliases": [
+      {
+        "From": "Synthesis",
+        "To": "Condensate",
+        "Source": "Nutzer, im Spiel, Umbenennung in NTE 1.1",
+        "Date": "2026-12-08"
+      }
+    ]
+  },
+  "ark_type_aliases": [
+    {
+      "From": "Synthesis",
+      "To": "Condensate",
+      "Source": "Nutzer, im Spiel, Umbenennung in NTE 1.1",
+      "Date": "2026-12-08"
+    }
+  ],
+  "ark_stage_domain": [
+    {
+      "stage": 0,
+      "floor": 1,
+      "cap": 20,
+      "cap_source": "Z1_07",
+      "floor_source": "I0 Spielregeln + Z1_04 Axes"
+    },
+    {
+      "stage": 1,
+      "floor": 20,
+      "cap": 30,
+      "cap_source": "Z1_07",
+      "floor_source": "I0 Spielregeln + Z1_04 Axes"
+    },
+    {
+      "stage": 2,
+      "floor": 30,
+      "cap": 40,
+      "cap_source": "Z1_07",
+      "floor_source": "I0 Spielregeln + Z1_04 Axes"
+    },
+    {
+      "stage": 3,
+      "floor": 40,
+      "cap": 50,
+      "cap_source": "Z1_07",
+      "floor_source": "I0 Spielregeln + Z1_04 Axes"
+    },
+    {
+      "stage": 4,
+      "floor": 50,
+      "cap": 60,
+      "cap_source": "Z1_07",
+      "floor_source": "I0 Spielregeln + Z1_04 Axes"
+    },
+    {
+      "stage": 5,
+      "floor": 60,
+      "cap": 70,
+      "cap_source": "Z1_07",
+      "floor_source": "I0 Spielregeln + Z1_04 Axes"
+    },
+    {
+      "stage": 6,
+      "floor": 70,
+      "cap": 80,
+      "cap_source": "Z1_07",
+      "floor_source": "I0 Spielregeln + Z1_04 Axes"
+    }
+  ],
+  "hard_substat_bounds": null,
+  "duplicate_stat_ids_across_slots_impossible": null,
+  "rarity_specific_enhancement_caps": null
+}

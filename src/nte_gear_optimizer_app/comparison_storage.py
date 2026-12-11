@@ -19,7 +19,8 @@ import uuid
 from .numeric_domains import NUMERIC_FIELDS, negative_policy
 from .viewmodel import normalize, ark_level_hint
 
-FORMAT_VERSION = 2
+FORMAT_VERSION = 3
+CONTENT_TYPE = 'NTE_COMPARISONS'
 MAX_BYTES = 5 * 1024 * 1024
 MAX_RECORDS = 1000
 MAX_DEPTH = 20
@@ -313,6 +314,43 @@ def clean_name(name):
     return name.strip()
 
 
+def inventory_refs(value):
+    """Optional v3 links are input provenance, never calculation authority."""
+    if not isinstance(value, dict) or set(value) - {'x', 'y'}:
+        raise StorageError('Inventarbezüge ungültig')
+    result = {}
+    for slot, ref in value.items():
+        if not isinstance(ref, dict) or set(ref) != {
+            'item_id',
+            'item_checksum',
+            'data_stamp',
+            'input_snapshot',
+        }:
+            raise StorageError('Inventarbezug unvollständig')
+        try:
+            identity = uuid.UUID(ref['item_id'])
+            if identity.version != 4 or str(identity) != ref['item_id']:
+                raise ValueError()
+        except ValueError, TypeError, AttributeError:
+            raise StorageError('Inventar-ID ungültig') from None
+        if not isinstance(ref['item_checksum'], str) or not re.fullmatch(
+            '[0-9a-f]{64}', ref['item_checksum']
+        ):
+            raise StorageError('Inventar-Prüfsumme ungültig')
+        _stamp(ref['data_stamp'])
+        inputs = ref['input_snapshot']
+        if not isinstance(inputs, dict) or set(inputs) - set(NUMERIC_FIELDS):
+            raise StorageError('Inventar-Eingabeschnappschuss ungültig')
+        for field, n in inputs.items():
+            if n is None:
+                continue
+            parsed, status = _numeric(n, slot, field)
+            if status['kind'] != 'VALUE' or parsed != n:
+                raise StorageError('Inventar-Eingabewert ungültig')
+        result[slot] = deepcopy(ref)
+    return result
+
+
 def validate_record(record, catalog):
     ensure_utf8_strings(record)
     if has_noncanonical_number(record):
@@ -320,7 +358,7 @@ def validate_record(record, catalog):
     if not isinstance(record, dict):
         raise StorageError('Datensatz ist kein Objekt')
     version = record.get('format_version')
-    if type(version) is not int or version not in (1, FORMAT_VERSION):
+    if type(version) is not int or version not in (1, 2, FORMAT_VERSION):
         if type(version) is int and version > FORMAT_VERSION:
             raise FutureFormat('Neuere Datensatzversion – bitte App aktualisieren')
         raise StorageError('Datensatzversion unbekannt')
@@ -361,8 +399,17 @@ def validate_record(record, catalog):
         modified=modified or record['modified'],
         format_version=FORMAT_VERSION,
     )
-    ignored += sorted(set(record) - required)
-    # v1 migration: same input contract, normalized v2 canonical envelope. Never
+    optional = set()
+    if version == 3 and 'inventory_refs' in record:
+        optional.add('inventory_refs')
+        try:
+            result['inventory_refs'] = inventory_refs(record['inventory_refs'])
+        except StorageError as error:
+            ignored.append(
+                'inventory_refs: ' + str(error) + '; manuelle Eingaben bleiben erhalten'
+            )
+    ignored += sorted(set(record) - required - optional)
+    # v1/v2 migration: same input contract, normalized v3 canonical envelope. Never
     # infer IDs or calculated values. v1 is an explicitly defined predecessor,
     # not a claim of compatibility with an old released app export.
     return seal(result), ignored
@@ -371,6 +418,7 @@ def validate_record(record, catalog):
 def envelope(records, stamp, app_version, *, current=None):
     return {
         'format_version': FORMAT_VERSION,
+        'content_type': CONTENT_TYPE,
         'app_version': app_version,
         'data_stamp': stamp,
         'records': records,
@@ -461,9 +509,16 @@ def decode(payload):
     if not isinstance(value, dict):
         raise StorageError('JSON-Kopf fehlt')
     version = value.get('format_version')
+    kind = value.get('content_type')
+    if kind is not None and kind != CONTENT_TYPE:
+        raise StorageError(
+            'Falsche Dateiart: Vergleichsdatei erforderlich, kein Inventar'
+        )
+    if version == FORMAT_VERSION and kind != CONTENT_TYPE:
+        raise StorageError('Dateiart NTE_COMPARISONS fehlt')
     if type(version) is int and version > FORMAT_VERSION:
         raise FutureFormat('Neuere Dateiversion – Datei bleibt unverändert')
-    if type(version) is not int or version not in (1, FORMAT_VERSION):
+    if type(version) is not int or version not in (1, 2, FORMAT_VERSION):
         raise StorageError('Unbekannte Dateiversion')
     if not isinstance(value.get('app_version'), str) or len(value['app_version']) > 100:
         raise StorageError('App-Version fehlt')
@@ -479,8 +534,15 @@ def decode(payload):
 def import_records(payload, catalog, existing=()):
     doc = decode(payload)
     names = {r['name'] for r in existing}
-    records, rejected, notices = [], [], []
-    if set(doc) - {'format_version', 'app_version', 'data_stamp', 'records', 'current'}:
+    records, rejected, notices, summary = [], [], [], []
+    if set(doc) - {
+        'format_version',
+        'content_type',
+        'app_version',
+        'data_stamp',
+        'records',
+        'current',
+    }:
         notices.append('Unbekannte Kopffelder ignoriert')
     for index, item in enumerate(doc['records']):
         try:
@@ -502,13 +564,32 @@ def import_records(payload, catalog, existing=()):
             if ignored:
                 notices.append(name + ': Zusatzfelder ignoriert: ' + ', '.join(ignored))
             records.append(seal(record))
+            summary.append(
+                {
+                    'name': name,
+                    'result': 'markiert' if record['modified'] else 'übernommen',
+                    'reason': 'Prüfsumme abweichend oder bereits als verändert markiert'
+                    if record['modified']
+                    else 'Gültiger Vergleich',
+                }
+            )
         except StorageError as error:
             rejected.append({'index': index, 'reason': str(error)})
+            summary.append(
+                {
+                    'name': str(item.get('name', f'Datensatz {index + 1}'))
+                    if isinstance(item, dict)
+                    else f'Datensatz {index + 1}',
+                    'result': 'abgewiesen',
+                    'reason': str(error),
+                }
+            )
     return {
         'records': records,
         'rejected': rejected,
         'notices': notices,
         'marked': sum(r['modified'] for r in records),
+        'summary': summary,
     }
 
 
@@ -688,9 +769,12 @@ class ComparisonStore:
         record = make_record(
             vm, 'Automatisch', data_stamp(self.catalog), identifier='autosave'
         )
-        if previous and not edited:
-            record['modified'] = previous['modified']
-            record['data_stamp'] = previous['data_stamp']
+        if previous:
+            if 'inventory_refs' in previous:
+                record['inventory_refs'] = deepcopy(previous['inventory_refs'])
+            record['data_stamp'] = deepcopy(previous['data_stamp'])
+            if not edited:
+                record['modified'] = previous['modified']
         if previous and record['state'] == previous['state'] and not edited:
             record = previous
         self.commit(current=seal(record), replace_current=True)
@@ -709,14 +793,28 @@ class ComparisonStore:
             identifier=existing['id'] if existing else None,
         )
         origin = existing or self.current
-        if origin and not edited:
-            record['modified'] = origin['modified']
-            record['data_stamp'] = origin['data_stamp']
+        if origin:
+            if 'inventory_refs' in origin:
+                record['inventory_refs'] = deepcopy(origin['inventory_refs'])
+            record['data_stamp'] = deepcopy(origin['data_stamp'])
+            if not edited:
+                record['modified'] = origin['modified']
         record = seal(record)
         self.commit(
             records=[r for r in self.records if r['id'] != record['id']] + [record]
         )
         return record
+
+    def adopt_current_data_stamp(self, *, confirmed=False):
+        """Explicit adoption only; ordinary editing never changes provenance."""
+        if not confirmed:
+            raise StorageError('Übernahme auf aktuellen Datenstand bestätigen')
+        if self.current is None:
+            return
+        current = deepcopy(self.current)
+        current['data_stamp'] = data_stamp(self.catalog)
+        current['updated_utc'] = utc_now()
+        self.commit(current=seal(current), replace_current=True)
 
     def rename(self, identifier, name):
         name = clean_name(name)

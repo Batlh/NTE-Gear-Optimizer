@@ -18,4 +18,4 @@ def test_all_cache_steps_have_explicit_test_build_gate():
                     assert "env.NTE_TEST_BUILD == '1'" in step, (path, step)
             assert 'restore-keys' not in job
             assert 'nte-2A-10-' not in job
-            assert 'nte-2C-1-' in job
+            assert 'nte-2C-2-' in job

@@ -16,6 +16,9 @@ class SettingsMenu:
         self.document_callback = None
         self.document_busy = False
         self.messages = []
+        from .app_dialog import AppDialog
+
+        self.dialog = AppDialog(app)
 
     @property
     def p(self):
@@ -30,14 +33,81 @@ class SettingsMenu:
         else:
             visible = text
         self.app.persistence_notice.text = visible
-        self.app.debug.journal.emit('storage_notice', message=text)
+        self.refresh_integrity_notice()
+        debug = getattr(self.app, 'debug', None)
+        if debug is not None:
+            debug.journal.emit('storage_notice', message=text)
+
+    def refresh_integrity_notice(self):
+        current = self.p.store.current
+        rows = []
+        if current:
+            if current['modified']:
+                rows.append('⚠ verändert – Herkunft oder Prüfsumme abweichend')
+            from .comparison_storage import data_stamp
+
+            if current['data_stamp'] != data_stamp(self.app.vm.catalog):
+                rows.append('⚠ anderer Datenstand – Ergebnis vorläufig')
+        inventory = getattr(self.app, 'inventory_menu', None)
+        store = getattr(inventory, 'store', None)
+        if current and current.get('inventory_refs') and store is None:
+            rows.append('Inventarbezüge werden geprüft; Schnappschuss bleibt erhalten.')
+        if current:
+            for slot, ref in current.get('inventory_refs', {}).items():
+                label = 'Aktuelles Teil' if slot == 'x' else 'Neues Teil'
+                if ref['data_stamp'] != data_stamp(self.app.vm.catalog):
+                    rows.append(
+                        '⚠ ' + label + ': anderer Datenstand – Ergebnis vorläufig'
+                    )
+                if store is not None and store.read_only:
+                    rows.append(
+                        '⚠ Inventar nicht lesbar – Schnappschuss bleibt erhalten'
+                    )
+                if store is not None and not store.read_only:
+                    from .inventory_adapter import reference_status
+
+                    status = reference_status(
+                        ref,
+                        store.records,
+                        store.archived,
+                        getattr(self.app.vm, 'item_' + slot),
+                    )
+                    piece = next(
+                        (r for r in store.records if r['id'] == ref['item_id']), None
+                    )
+                    if piece is not None and piece['modified']:
+                        rows.append('⚠ ' + label + ': Inventarstück verändert')
+                    if status != 'Inventar-Schnappschuss unverändert':
+                        rows.append(
+                            '⚠ '
+                            + label
+                            + ': '
+                            + status
+                            + ' – Schnappschuss bleibt erhalten'
+                        )
+        self.app.integrity_notice.text = '\n'.join(rows)
+
+    def confirm_adopt_stamp(self):
+        self.popup(
+            'Diesen Vergleich ausdrücklich auf den aktuellen Datenstand übernehmen?',
+            [
+                (
+                    'Übernahme bestätigen',
+                    lambda: self.p.submit(
+                        lambda: self.p.store.adopt_current_data_stamp(confirmed=True),
+                        lambda _: self.refresh_notice(),
+                    ),
+                ),
+                ('Abbrechen', self.menu),
+            ],
+        )
 
     def refresh_notice(self):
         rows = self.p.status()
         self.notice('\n'.join(rows))
 
     def popup(self, title, actions):
-        return self.app.debug.popup(title, actions, scroll_actions=True)
+        return self.dialog.popup(title, actions, scroll_actions=True)
 
     def menu(self):
         # A semantic invocation must obey the same modal boundary as a tap.
@@ -49,11 +119,16 @@ class SettingsMenu:
         if platform == 'android':
             actions.append(
                 (
-                    'Bildschirm anlassen · ' + self.app.debug.screen_awake.label(),
+                    'Bildschirm anlassen · ' + self.app.screen_awake.label(),
                     self.toggle_awake,
                 )
             )
+        if self.p.store.current is not None:
+            actions.append(
+                ('Auf aktuellen Datenstand übernehmen', self.confirm_adopt_stamp)
+            )
         actions += [
+            ('Inventar', self.app.inventory_menu.menu),
             ('Vergleich speichern unter …', self.save_as),
             ('Gespeicherte Vergleiche', self.saved),
             ('Alle Vergleiche exportieren', lambda: self.export(None)),
@@ -71,7 +146,8 @@ class SettingsMenu:
                     ),
                 ),
             )
-        metadata = self.app.debug.metadata
+        debug = getattr(self.app, 'debug', None)
+        metadata = debug.metadata if debug is not None else {}
         catalog = self.app.vm.catalog
         version = metadata.get('app_version', '0.29.0 2C-1 (Entwicklung)')
         self.popup(
@@ -85,10 +161,10 @@ class SettingsMenu:
         )
 
     def toggle_awake(self):
-        enabled = not self.app.debug.screen_awake.requested
+        enabled = not self.app.screen_awake.requested
 
         def saved(_):
-            self.app.debug.screen_awake.request(enabled)
+            self.app.screen_awake.request(enabled)
             self.menu()
 
         self.p.submit(lambda: self.p.store.save_settings(enabled), saved)
@@ -114,7 +190,8 @@ class SettingsMenu:
         # Outside the scrolling actions: name remains reachable above the IME.
         layout = popup.children[0]
         layout.add_widget(self.name_input, index=max(0, len(layout.children) - 1))
-        self.app.debug.trace.attach_tree(popup)
+        if getattr(self.app, 'debug', None) is not None:
+            self.app.debug.trace.attach_tree(popup)
 
     def save_as(self):
         self.prompt('Vergleich speichern – Name (max. 40 Zeichen)', '', self._save_name)
@@ -289,7 +366,8 @@ class SettingsMenu:
 
         self.p.submit(lambda: self.p.store.export(identifier), choose)
 
-    def import_dialog(self):
+    def import_dialog(self, *, callback=None, max_bytes=MAX_BYTES, kind='Vergleiche'):
+        accept = callback or self.import_payload
         if self.document_busy:
             self.notice('Dateiauswahl bereits offen')
             return
@@ -303,16 +381,16 @@ class SettingsMenu:
                 root.withdraw()
                 try:
                     path = filedialog.askopenfilename(
-                        title='Vergleiche importieren', filetypes=[('JSON', '*.json')]
+                        title=kind + ' importieren', filetypes=[('JSON', '*.json')]
                     )
                     if not path:
                         return None
                     with Path(path).open('rb') as stream:
-                        return stream.read(MAX_BYTES + 1)
+                        return stream.read(max_bytes + 1)
                 finally:
                     root.destroy()
 
-            self.p.submit(open_dialog, self.import_payload)
+            self.p.submit(open_dialog, accept)
             return
         from android import activity as android_activity
         from android.runnable import run_on_ui_thread
@@ -339,9 +417,9 @@ class SettingsMenu:
             reader = autoclass('io.github.batlh.nte_gear_optimizer.NteDocumentReader')
             self.p.submit(
                 lambda: bytes(
-                    value & 255 for value in reader.read(activity, uri, MAX_BYTES)
+                    value & 255 for value in reader.read(activity, uri, max_bytes)
                 ),
-                self.import_payload,
+                accept,
             )
 
         self.document_callback = result
@@ -389,7 +467,10 @@ class SettingsMenu:
                 + str(len(result['rejected']))
                 + ' abgewiesen'
             )
-            details = [r['reason'] for r in result['rejected']] + result['notices']
+            details = [
+                r['name'] + ': ' + r['result'] + ' – ' + r['reason']
+                for r in result['summary']
+            ] + result['notices']
             self.notice(text)
             actions = [('Schließen', lambda: None)]
             if details:

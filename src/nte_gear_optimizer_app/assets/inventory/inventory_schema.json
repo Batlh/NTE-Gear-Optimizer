@@ -1,0 +1,1395 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:nte:inventory:v029:1",
+  "title": "Inventarformat v0.29 – Format-Revision2",
+  "description": "2026-12-11. H01/M01 umgesetzt; M02-Alternative zur Review: 2000 Datensätze, 8192 kanonische UTF-8-Bytes pro Datensatz,4096 Kopfbytes. Schema+inventory_rules gemeinsam normativ; x-Byte/Depth-Angaben benötigen semantische Prüfung, nicht vom Standardschema allein erzwungen.",
+  "type": "object",
+  "$defs": {
+    "uuid": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "utc": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?Z$"
+    },
+    "source": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "USER_INPUT",
+            "USER_DECISION",
+            "SOURCE_TABLE",
+            "SYNTHETIC",
+            "UNKNOWN"
+          ]
+        },
+        "reference": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sha256": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/sha256"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "locator": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source_patch": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "observed_at_utc": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/utc"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "kind",
+        "reference",
+        "sha256",
+        "locator",
+        "source_patch",
+        "observed_at_utc",
+        "status"
+      ],
+      "additionalProperties": true
+    },
+    "id_fact": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "enum": [
+            "KNOWN",
+            "UNKNOWN"
+          ]
+        },
+        "value": {},
+        "source_refs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "state",
+        "value",
+        "source_refs",
+        "reason"
+      ],
+      "additionalProperties": true,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "const": "KNOWN"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "string",
+                "minLength": 1
+              },
+              "reason": {
+                "type": "null"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "value": {
+                "type": "null"
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "nullable_id_fact": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "enum": [
+            "KNOWN",
+            "UNKNOWN",
+            "EMPTY",
+            "NOT_APPLICABLE"
+          ]
+        },
+        "value": {},
+        "source_refs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "state",
+        "value",
+        "source_refs",
+        "reason"
+      ],
+      "additionalProperties": true,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "const": "KNOWN"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "string",
+                "minLength": 1
+              },
+              "reason": {
+                "type": "null"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "value": {
+                "type": "null"
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "rarity_fact": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "enum": [
+            "KNOWN",
+            "UNKNOWN"
+          ]
+        },
+        "value": {},
+        "source_refs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "state",
+        "value",
+        "source_refs",
+        "reason"
+      ],
+      "additionalProperties": true,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "const": "KNOWN"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "enum": [
+                  "B",
+                  "A",
+                  "S"
+                ]
+              },
+              "reason": {
+                "type": "null"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "value": {
+                "type": "null"
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "module_type_fact": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "enum": [
+            "KNOWN",
+            "UNKNOWN"
+          ]
+        },
+        "value": {},
+        "source_refs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "state",
+        "value",
+        "source_refs",
+        "reason"
+      ],
+      "additionalProperties": true,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "const": "KNOWN"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "enum": [
+                  "II",
+                  "III",
+                  "IV"
+                ]
+              },
+              "reason": {
+                "type": "null"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "value": {
+                "type": "null"
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "level_fact": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "enum": [
+            "KNOWN",
+            "UNKNOWN"
+          ]
+        },
+        "value": {},
+        "source_refs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "state",
+        "value",
+        "source_refs",
+        "reason"
+      ],
+      "additionalProperties": true,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "const": "KNOWN"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "reason": {
+                "type": "null"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "value": {
+                "type": "null"
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "ark_level_fact": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "enum": [
+            "KNOWN",
+            "UNKNOWN"
+          ]
+        },
+        "value": {},
+        "source_refs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "state",
+        "value",
+        "source_refs",
+        "reason"
+      ],
+      "additionalProperties": true,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "const": "KNOWN"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 80
+              },
+              "reason": {
+                "type": "null"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "value": {
+                "type": "null"
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "stage_fact": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "enum": [
+            "KNOWN",
+            "UNKNOWN"
+          ]
+        },
+        "value": {},
+        "source_refs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "state",
+        "value",
+        "source_refs",
+        "reason"
+      ],
+      "additionalProperties": true,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "const": "KNOWN"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 6
+              },
+              "reason": {
+                "type": "null"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "value": {
+                "type": "null"
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "mixing_fact": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "enum": [
+            "KNOWN",
+            "UNKNOWN"
+          ]
+        },
+        "value": {},
+        "source_refs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "state",
+        "value",
+        "source_refs",
+        "reason"
+      ],
+      "additionalProperties": true,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "const": "KNOWN"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 5
+              },
+              "reason": {
+                "type": "null"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "value": {
+                "type": "null"
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "decimal_fact": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "enum": [
+            "KNOWN",
+            "UNKNOWN"
+          ]
+        },
+        "value": {},
+        "source_refs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "state",
+        "value",
+        "source_refs",
+        "reason"
+      ],
+      "additionalProperties": true,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "const": "KNOWN"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "string",
+                "pattern": "^(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?$"
+              },
+              "reason": {
+                "type": "null"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "value": {
+                "type": "null"
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "unit_fact": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "enum": [
+            "KNOWN",
+            "UNKNOWN"
+          ]
+        },
+        "value": {},
+        "source_refs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "state",
+        "value",
+        "source_refs",
+        "reason"
+      ],
+      "additionalProperties": true,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "const": "KNOWN"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "enum": [
+                  "FLAT",
+                  "PERCENT_POINTS"
+                ]
+              },
+              "reason": {
+                "type": "null"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "value": {
+                "type": "null"
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "slots_fact": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "enum": [
+            "KNOWN",
+            "UNKNOWN"
+          ]
+        },
+        "value": {},
+        "source_refs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "state",
+        "value",
+        "source_refs",
+        "reason"
+      ],
+      "additionalProperties": true,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "const": "KNOWN"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "A1",
+                    "A2",
+                    "A3",
+                    "A4",
+                    "A5",
+                    "A6"
+                  ]
+                },
+                "maxItems": 6,
+                "uniqueItems": true
+              },
+              "reason": {
+                "type": "null"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "value": {
+                "type": "null"
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "stat": {
+      "type": "object",
+      "properties": {
+        "stat_id": {
+          "$ref": "#/$defs/id_fact"
+        },
+        "value": {
+          "$ref": "#/$defs/decimal_fact"
+        },
+        "unit": {
+          "$ref": "#/$defs/unit_fact"
+        }
+      },
+      "required": [
+        "stat_id",
+        "value",
+        "unit"
+      ],
+      "additionalProperties": true
+    },
+    "substat": {
+      "type": "object",
+      "properties": {
+        "slot": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4
+        },
+        "stat_id": {
+          "$ref": "#/$defs/id_fact"
+        },
+        "value": {
+          "$ref": "#/$defs/decimal_fact"
+        },
+        "unit": {
+          "$ref": "#/$defs/unit_fact"
+        }
+      },
+      "required": [
+        "slot",
+        "stat_id",
+        "value",
+        "unit"
+      ],
+      "additionalProperties": true
+    },
+    "substats": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "prefixItems": [
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/substat"
+            },
+            {
+              "properties": {
+                "slot": {
+                  "const": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/substat"
+            },
+            {
+              "properties": {
+                "slot": {
+                  "const": 2
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/substat"
+            },
+            {
+              "properties": {
+                "slot": {
+                  "const": 3
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/substat"
+            },
+            {
+              "properties": {
+                "slot": {
+                  "const": 4
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "module": {
+      "type": "object",
+      "properties": {
+        "format_version": {
+          "const": 1
+        },
+        "checksum": {
+          "$ref": "#/$defs/sha256"
+        },
+        "sources": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "$ref": "#/$defs/source"
+          }
+        },
+        "record_type": {
+          "const": "MODULE"
+        },
+        "rarity": {
+          "$ref": "#/$defs/rarity_fact"
+        },
+        "module_type": {
+          "$ref": "#/$defs/module_type_fact"
+        },
+        "native_shape_id": {
+          "$ref": "#/$defs/id_fact"
+        },
+        "enhancement_level": {
+          "$ref": "#/$defs/level_fact"
+        },
+        "main_stats": {
+          "type": "object",
+          "properties": {
+            "STAT_ATK": {
+              "$ref": "#/$defs/stat"
+            },
+            "STAT_HP": {
+              "$ref": "#/$defs/stat"
+            }
+          },
+          "required": [
+            "STAT_ATK",
+            "STAT_HP"
+          ],
+          "additionalProperties": true
+        },
+        "substats": {
+          "$ref": "#/$defs/substats"
+        },
+        "id": {
+          "$ref": "#/$defs/uuid"
+        },
+        "updated_utc": {
+          "$ref": "#/$defs/updated_utc"
+        },
+        "data_stamp": {
+          "$ref": "#/$defs/data_stamp"
+        },
+        "modified": {
+          "type": "boolean"
+        },
+        "modified_reason": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "format_version",
+        "id",
+        "data_stamp",
+        "updated_utc",
+        "checksum",
+        "modified",
+        "sources",
+        "record_type",
+        "rarity",
+        "module_type",
+        "native_shape_id",
+        "enhancement_level",
+        "main_stats",
+        "substats"
+      ],
+      "additionalProperties": true,
+      "allOf": [
+        {
+          "properties": {
+            "main_stats": {
+              "properties": {
+                "STAT_ATK": {
+                  "properties": {
+                    "stat_id": {
+                      "properties": {
+                        "state": {
+                          "const": "KNOWN"
+                        },
+                        "value": {
+                          "const": "STAT_ATK"
+                        }
+                      }
+                    },
+                    "unit": {
+                      "properties": {
+                        "state": {
+                          "const": "KNOWN"
+                        },
+                        "value": {
+                          "const": "FLAT"
+                        }
+                      }
+                    }
+                  }
+                },
+                "STAT_HP": {
+                  "properties": {
+                    "stat_id": {
+                      "properties": {
+                        "state": {
+                          "const": "KNOWN"
+                        },
+                        "value": {
+                          "const": "STAT_HP"
+                        }
+                      }
+                    },
+                    "unit": {
+                      "properties": {
+                        "state": {
+                          "const": "KNOWN"
+                        },
+                        "value": {
+                          "const": "FLAT"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "x-maxCanonicalUtf8Bytes": 8192
+    },
+    "cartridge": {
+      "type": "object",
+      "properties": {
+        "format_version": {
+          "const": 1
+        },
+        "checksum": {
+          "$ref": "#/$defs/sha256"
+        },
+        "sources": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "$ref": "#/$defs/source"
+          }
+        },
+        "record_type": {
+          "const": "CARTRIDGE"
+        },
+        "rarity": {
+          "$ref": "#/$defs/rarity_fact"
+        },
+        "set_id": {
+          "$ref": "#/$defs/nullable_id_fact"
+        },
+        "enhancement_level": {
+          "$ref": "#/$defs/level_fact"
+        },
+        "main_stat": {
+          "$ref": "#/$defs/stat"
+        },
+        "substats": {
+          "$ref": "#/$defs/substats"
+        },
+        "id": {
+          "$ref": "#/$defs/uuid"
+        },
+        "updated_utc": {
+          "$ref": "#/$defs/updated_utc"
+        },
+        "data_stamp": {
+          "$ref": "#/$defs/data_stamp"
+        },
+        "modified": {
+          "type": "boolean"
+        },
+        "modified_reason": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "format_version",
+        "id",
+        "data_stamp",
+        "updated_utc",
+        "checksum",
+        "modified",
+        "sources",
+        "record_type",
+        "rarity",
+        "set_id",
+        "enhancement_level",
+        "main_stat",
+        "substats"
+      ],
+      "additionalProperties": true,
+      "x-maxCanonicalUtf8Bytes": 8192
+    },
+    "ark": {
+      "type": "object",
+      "properties": {
+        "format_version": {
+          "const": 1
+        },
+        "checksum": {
+          "$ref": "#/$defs/sha256"
+        },
+        "sources": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "$ref": "#/$defs/source"
+          }
+        },
+        "record_type": {
+          "const": "ARK"
+        },
+        "rarity": {
+          "$ref": "#/$defs/rarity_fact"
+        },
+        "ark_id": {
+          "$ref": "#/$defs/id_fact"
+        },
+        "level": {
+          "$ref": "#/$defs/ark_level_fact"
+        },
+        "ascension_stage": {
+          "$ref": "#/$defs/stage_fact"
+        },
+        "mixing": {
+          "$ref": "#/$defs/mixing_fact"
+        },
+        "main_stat": {
+          "$ref": "#/$defs/stat"
+        },
+        "secondary_stat": {
+          "$ref": "#/$defs/stat"
+        },
+        "id": {
+          "$ref": "#/$defs/uuid"
+        },
+        "updated_utc": {
+          "$ref": "#/$defs/updated_utc"
+        },
+        "data_stamp": {
+          "$ref": "#/$defs/data_stamp"
+        },
+        "modified": {
+          "type": "boolean"
+        },
+        "modified_reason": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "format_version",
+        "id",
+        "data_stamp",
+        "updated_utc",
+        "checksum",
+        "modified",
+        "sources",
+        "record_type",
+        "rarity",
+        "ark_id",
+        "level",
+        "ascension_stage",
+        "mixing",
+        "main_stat",
+        "secondary_stat"
+      ],
+      "additionalProperties": true,
+      "x-maxCanonicalUtf8Bytes": 8192
+    },
+    "assignment": {
+      "type": "object",
+      "properties": {
+        "format_version": {
+          "const": 1
+        },
+        "checksum": {
+          "$ref": "#/$defs/sha256"
+        },
+        "sources": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "$ref": "#/$defs/source"
+          }
+        },
+        "record_type": {
+          "const": "ASSIGNMENT"
+        },
+        "relationship": {
+          "enum": [
+            "EQUIPPED",
+            "PLANNED"
+          ]
+        },
+        "item_id": {
+          "$ref": "#/$defs/uuid"
+        },
+        "character_id": {
+          "$ref": "#/$defs/id_fact"
+        },
+        "build_id": {
+          "$ref": "#/$defs/nullable_id_fact"
+        },
+        "awakening_stage": {
+          "$ref": "#/$defs/stage_fact"
+        },
+        "awakening_selection": {
+          "$ref": "#/$defs/slots_fact"
+        },
+        "id": {
+          "$ref": "#/$defs/uuid"
+        },
+        "updated_utc": {
+          "$ref": "#/$defs/updated_utc"
+        },
+        "data_stamp": {
+          "$ref": "#/$defs/data_stamp"
+        },
+        "modified": {
+          "type": "boolean"
+        },
+        "modified_reason": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "format_version",
+        "id",
+        "data_stamp",
+        "updated_utc",
+        "checksum",
+        "modified",
+        "sources",
+        "record_type",
+        "relationship",
+        "item_id",
+        "character_id",
+        "build_id",
+        "awakening_stage",
+        "awakening_selection"
+      ],
+      "additionalProperties": true,
+      "x-maxCanonicalUtf8Bytes": 8192
+    },
+    "data_stamp": {
+      "type": "object",
+      "properties": {
+        "package_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "package_sha256": {
+          "type": "string",
+          "pattern": "^[0-9A-F]{64}$"
+        }
+      },
+      "required": [
+        "package_id",
+        "package_sha256"
+      ],
+      "additionalProperties": false
+    },
+    "updated_utc": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?\\+00:00$"
+    }
+  },
+  "properties": {
+    "format_version": {
+      "const": 1
+    },
+    "content_type": {
+      "const": "NTE_INVENTORY"
+    },
+    "app_version": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "records": {
+      "type": "array",
+      "maxItems": 2000,
+      "items": {
+        "oneOf": [
+          {
+            "$ref": "#/$defs/module"
+          },
+          {
+            "$ref": "#/$defs/cartridge"
+          },
+          {
+            "$ref": "#/$defs/ark"
+          },
+          {
+            "$ref": "#/$defs/assignment"
+          }
+        ]
+      }
+    },
+    "data_stamp": {
+      "$ref": "#/$defs/data_stamp"
+    }
+  },
+  "required": [
+    "format_version",
+    "content_type",
+    "app_version",
+    "data_stamp",
+    "records"
+  ],
+  "additionalProperties": true,
+  "x-maxRawFileBytes": 16777216,
+  "x-maxDepth": 20,
+  "x-maxCanonicalHeaderBytes": 4096,
+  "x-resourceAlternativePendingReview": true
+}

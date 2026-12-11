@@ -108,12 +108,7 @@ class DebugControl:
             )
         self.bound = weakref.WeakSet()
         self.full_report = False
-        from .screen_awake import android_screen_awake
-
-        self.screen_awake = android_screen_awake(
-            platform == 'android',
-            self.screen_awake_event,
-        )
+        self.screen_awake = app.screen_awake  # diagnostic alias only
         self.export_pool = ThreadPoolExecutor(
             max_workers=1, thread_name_prefix='NTE-report-export'
         )

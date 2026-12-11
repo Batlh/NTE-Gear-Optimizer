@@ -1,0 +1,197 @@
+{
+  "revision": 1,
+  "status": "SYNTHETIC_TRANSPORT_TESTS",
+  "excludes": "top-level checksum before serialization; no LF",
+  "vectors": [
+    {
+      "case": "CANON-01",
+      "input_without_checksum": {
+        "b": "2",
+        "a": "1"
+      },
+      "canonical_utf8_hex": "7b2261223a2231222c2262223a2232227d",
+      "bytes": 17,
+      "sha256": "21f76dfbfe6dfe21f762080ef484112cf2952974cef30741fd1931e1c6d92112"
+    },
+    {
+      "case": "CANON-02",
+      "input_without_checksum": {
+        "value": null
+      },
+      "canonical_utf8_hex": "7b2276616c7565223a6e756c6c7d",
+      "bytes": 14,
+      "sha256": "1c197daef20de3f47eec5e2f735ec6669869d3180cc29f35be4788511e0af0f8"
+    },
+    {
+      "case": "CANON-03",
+      "input_without_checksum": {
+        "value": ""
+      },
+      "canonical_utf8_hex": "7b2276616c7565223a22227d",
+      "bytes": 12,
+      "sha256": "cff59dd7cecf22f44150801f1a7ddb443f12f5fae632f1307c159bc5873fb90f"
+    },
+    {
+      "case": "CANON-04",
+      "input_without_checksum": {
+        "text": "Ä √ ★ ± 😀",
+        "😀": "emoji",
+        "": "bmp"
+      },
+      "canonical_utf8_hex": "7b2274657874223a22c38420e2889a20e2988520c2b120f09f9880222c22ee8080223a22626d70222c22f09f9880223a22656d6f6a69227d",
+      "bytes": 56,
+      "sha256": "c59c5d1079798baf92a485ca56dcd67f3ff9b0516694be0e6b04d10c8c0fb561"
+    },
+    {
+      "case": "CANON-05",
+      "input_without_checksum": {
+        "text": "a\nb\t\"\\"
+      },
+      "canonical_utf8_hex": "7b2274657874223a22615c6e625c745c225c5c227d",
+      "bytes": 21,
+      "sha256": "9d0ca834316d82d54edc32e46deed6b59b997f5e7a84b9a7d703c8375da5edb5"
+    },
+    {
+      "case": "CANON-06",
+      "input_without_checksum": {
+        "nested": {
+          "z": [
+            0,
+            false,
+            null,
+            "0"
+          ],
+          "a": "é"
+        }
+      },
+      "canonical_utf8_hex": "7b226e6573746564223a7b2261223a2265cc81222c227a223a5b302c66616c73652c6e756c6c2c2230225d7d7d",
+      "bytes": 45,
+      "sha256": "64f606caf360af677575019795b4e4f76768d22d6738bbcc601dcf8f9aa8780a"
+    },
+    {
+      "case": "CANON-07-SHARED-DATA-STAMP",
+      "input_without_checksum": {
+        "data_stamp": {
+          "package_id": "NTE_PATCH_1.5",
+          "package_sha256": "3E274117D8D842A3BDA679284EFC6A39F50FF50CEBD95E79D6B9D15260552D8B"
+        }
+      },
+      "canonical_utf8_hex": "7b22646174615f7374616d70223a7b227061636b6167655f6964223a224e54455f50415443485f312e35222c227061636b6167655f736861323536223a2233453237343131374438443834324133424441363739323834454643364133394635304646353043454244393545373944364239443135323630353532443842227d7d",
+      "bytes": 129,
+      "sha256": "be7937c7eadd832e83c3930ff1ee952840d74aaccfec3eaaf82bf5baf61709bb",
+      "source": "Z2_01 data_stamp exakt, Werte und Großschreibung unverändert"
+    },
+    {
+      "case": "CANON-2C1-01",
+      "input_without_checksum": {
+        "z": null,
+        "ä": "–",
+        "a": "1.5"
+      },
+      "canonical_utf8_hex": "7b2261223a22312e35222c227a223a6e756c6c2c22c3a4223a22e28093227d",
+      "bytes": 31,
+      "sha256": "323a0d93942d36c83171b04e6f502d72c50f36f71161d215f634d8fd793eabdb",
+      "source": "Z2_02[0] unveränderter2C1Vektor"
+    },
+    {
+      "case": "CANON-2C1-02",
+      "input_without_checksum": {
+        "value": "0",
+        "unknown": null,
+        "label": "Ä ü ß 🥝"
+      },
+      "canonical_utf8_hex": "7b226c6162656c223a22c38420c3bc20c39f20f09fa59d222c22756e6b6e6f776e223a6e756c6c2c2276616c7565223a2230227d",
+      "bytes": 52,
+      "sha256": "149cff85fec695e6b3998fa3a710f5b47e0b06a710606a5bc3452ad58d5b1511",
+      "source": "Z2_02[1] unveränderter2C1Vektor"
+    },
+    {
+      "case": "CANON-2C1-03",
+      "input_without_checksum": {
+        "format_version": 2,
+        "id": "synthetic-2c1",
+        "name": "SYNTHETISCH – kein Spielbeleg",
+        "data_stamp": {
+          "package_id": "NTE_PATCH_1.5",
+          "package_sha256": "3E274117D8D842A3BDA679284EFC6A39F50FF50CEBD95E79D6B9D15260552D8B"
+        },
+        "updated_utc": "2026-12-11T00:00:00+00:00",
+        "state": {
+          "character_id": "ADLER",
+          "ark_id": null,
+          "profile_id": null,
+          "branch_id": null,
+          "overrides": {
+            "ProfileType": "DAMAGE",
+            "ScalingStat": "ANG",
+            "CritEligible": "FALSE",
+            "BreakEligible": "FALSE",
+            "CycleType": "NONE"
+          },
+          "step": 0,
+          "current": {
+            "ScaleDirect": "2560",
+            "UniversalPP": "10",
+            "ElementPP": "0",
+            "SkillPP": "0",
+            "OtherPP": "0",
+            "ReductionPP": "0"
+          },
+          "item_x": {
+            "ScaleDirect": "100",
+            "UniversalPP": "0"
+          },
+          "item_y": {
+            "ScaleDirect": "120",
+            "UniversalPP": "0"
+          },
+          "white_panel_base": null,
+          "ark_level": null,
+          "input_status": {
+            "current.ScaleDirect": {
+              "kind": "VALUE"
+            },
+            "current.UniversalPP": {
+              "kind": "VALUE"
+            },
+            "current.ElementPP": {
+              "kind": "VALUE"
+            },
+            "current.SkillPP": {
+              "kind": "VALUE"
+            },
+            "current.OtherPP": {
+              "kind": "VALUE"
+            },
+            "current.ReductionPP": {
+              "kind": "VALUE"
+            },
+            "item_x.ScaleDirect": {
+              "kind": "VALUE"
+            },
+            "item_x.UniversalPP": {
+              "kind": "VALUE"
+            },
+            "item_y.ScaleDirect": {
+              "kind": "VALUE"
+            },
+            "item_y.UniversalPP": {
+              "kind": "VALUE"
+            },
+            "white_panel_base": {
+              "kind": "EMPTY"
+            },
+            "ark_level": {
+              "kind": "EMPTY"
+            }
+          }
+        },
+        "modified": false
+      },
+      "canonical_utf8_hex": "7b22646174615f7374616d70223a7b227061636b6167655f6964223a224e54455f50415443485f312e35222c227061636b6167655f736861323536223a2233453237343131374438443834324133424441363739323834454643364133394635304646353043454244393545373944364239443135323630353532443842227d2c22666f726d61745f76657273696f6e223a322c226964223a2273796e7468657469632d326331222c226d6f646966696564223a66616c73652c226e616d65223a2253594e544845544953434820e28093206b65696e20537069656c62656c6567222c227374617465223a7b2261726b5f6964223a6e756c6c2c2261726b5f6c6576656c223a6e756c6c2c226272616e63685f6964223a6e756c6c2c226368617261637465725f6964223a2241444c4552222c2263757272656e74223a7b22456c656d656e745050223a2230222c224f746865725050223a2230222c22526564756374696f6e5050223a2230222c225363616c65446972656374223a2232353630222c22536b696c6c5050223a2230222c22556e6976657273616c5050223a223130227d2c22696e7075745f737461747573223a7b2261726b5f6c6576656c223a7b226b696e64223a22454d505459227d2c2263757272656e742e456c656d656e745050223a7b226b696e64223a2256414c5545227d2c2263757272656e742e4f746865725050223a7b226b696e64223a2256414c5545227d2c2263757272656e742e526564756374696f6e5050223a7b226b696e64223a2256414c5545227d2c2263757272656e742e5363616c65446972656374223a7b226b696e64223a2256414c5545227d2c2263757272656e742e536b696c6c5050223a7b226b696e64223a2256414c5545227d2c2263757272656e742e556e6976657273616c5050223a7b226b696e64223a2256414c5545227d2c226974656d5f782e5363616c65446972656374223a7b226b696e64223a2256414c5545227d2c226974656d5f782e556e6976657273616c5050223a7b226b696e64223a2256414c5545227d2c226974656d5f792e5363616c65446972656374223a7b226b696e64223a2256414c5545227d2c226974656d5f792e556e6976657273616c5050223a7b226b696e64223a2256414c5545227d2c2277686974655f70616e656c5f62617365223a7b226b696e64223a22454d505459227d7d2c226974656d5f78223a7b225363616c65446972656374223a22313030222c22556e6976657273616c5050223a2230227d2c226974656d5f79223a7b225363616c65446972656374223a22313230222c22556e6976657273616c5050223a2230227d2c226f7665727269646573223a7b22427265616b456c696769626c65223a2246414c5345222c2243726974456c696769626c65223a2246414c5345222c224379636c6554797065223a224e4f4e45222c2250726f66696c6554797065223a2244414d414745222c225363616c696e6753746174223a22414e47227d2c2270726f66696c655f6964223a6e756c6c2c2273746570223a302c2277686974655f70616e656c5f62617365223a6e756c6c7d2c22757064617465645f757463223a22323032362d31322d31315430303a30303a30302b30303a3030227d",
+      "bytes": 1194,
+      "sha256": "d348186768a78accc57c4c887e4ecd80a8d985612c74a1bf48f4c4d7c462835f",
+      "source": "Z2_02[2] unveränderter2C1Vektor"
+    }
+  ]
+}

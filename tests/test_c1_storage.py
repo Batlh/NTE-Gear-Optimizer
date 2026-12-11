@@ -126,8 +126,8 @@ def test_explicit_v1_migration(tmp_path, vm):
     a.path.write_bytes(S.canonical(doc))
     a.load()
     a.save()
-    assert S.decode(a.path.read_bytes())['format_version'] == 2
-    assert a.records[0]['format_version'] == 2
+    assert S.decode(a.path.read_bytes())['format_version'] == S.FORMAT_VERSION
+    assert a.records[0]['format_version'] == S.FORMAT_VERSION
     assert not a.records[0]['modified']
 
 

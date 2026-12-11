@@ -1,0 +1,412 @@
+[
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_schema.json",
+    "target": "src\\nte_gear_optimizer_app\\assets\\inventory\\inventory_schema.json",
+    "sha256": "10a6bf93ef21fe0e7d3c73355ee0dbce6ee60d63497dd8cbfaf5ee02b1802b64"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\catalogue_evidence.json",
+    "target": "src\\nte_gear_optimizer_app\\assets\\inventory\\catalogue_evidence.json",
+    "sha256": "5081e6ee2cab3debbeaa9f31253906d00f83d7241b0266dd42e3c0efe89eb32d"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_rules.tsv",
+    "target": "src\\nte_gear_optimizer_app\\assets\\inventory\\inventory_rules.tsv",
+    "sha256": "4d6042914dfc9f542ec4357d8bb0fa85f341e20c776adaf0bb8f6894851bab66"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\CANONICAL_VECTORS.json",
+    "target": "tests\\fixtures\\inventory_2c2\\CANONICAL_VECTORS.json",
+    "sha256": "bb06fed0229ded84989756e837406a59881ca1e3b711b590a1fe5ac526a61388"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_examples\\01_module.json",
+    "target": "tests\\fixtures\\inventory_2c2\\inventory_examples\\01_module.json",
+    "sha256": "ed91e5f75df59bf7ebae2df00da45c238ef9d8809201f366d6163c551cd294ea"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_examples\\01_module_REV_1.json",
+    "target": "tests\\fixtures\\inventory_2c2\\inventory_examples\\01_module_REV_1.json",
+    "sha256": "38e34190895da32fdade607daf78b27cd2fe0a3cd088d540a12624bf028858c2"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_examples\\02_cartridge.json",
+    "target": "tests\\fixtures\\inventory_2c2\\inventory_examples\\02_cartridge.json",
+    "sha256": "da014f460eed03a73cb2d3e5164eb5df41872e4986df5cc4d6293bd83a450522"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_examples\\02_cartridge_REV_1.json",
+    "target": "tests\\fixtures\\inventory_2c2\\inventory_examples\\02_cartridge_REV_1.json",
+    "sha256": "7633fcdd2d9f30b49e6036a128d109459b91b4f7026206ea6200ae85719f75f9"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_examples\\03_ark.json",
+    "target": "tests\\fixtures\\inventory_2c2\\inventory_examples\\03_ark.json",
+    "sha256": "cf7ef2da860d139289f0bddc1e3869696d44e667c1582bfa8e1abeb820136a85"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_examples\\03_ark_REV_1.json",
+    "target": "tests\\fixtures\\inventory_2c2\\inventory_examples\\03_ark_REV_1.json",
+    "sha256": "6c0097100d5bdaf1d153991c9943276e3e2e5ba8f3e96a364f4fcdb026d08003"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_examples\\04_cross_build_reuse.json",
+    "target": "tests\\fixtures\\inventory_2c2\\inventory_examples\\04_cross_build_reuse.json",
+    "sha256": "d3861c182d9081973138d3294b303d03e26009cc96a6720c18f80bf264e8778c"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_examples\\04_cross_build_reuse_REV_1.json",
+    "target": "tests\\fixtures\\inventory_2c2\\inventory_examples\\04_cross_build_reuse_REV_1.json",
+    "sha256": "45655fa38feaccc38946329d9bedab3239cbb4dddc1a9eb74c106c6cf3bd62db"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_examples\\05_equipped_and_planned.json",
+    "target": "tests\\fixtures\\inventory_2c2\\inventory_examples\\05_equipped_and_planned.json",
+    "sha256": "a3e450f6b5f3601f65790b9f57d43cd4b5146be3379fca34cdf86fe9d8ea903e"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_examples\\05_equipped_and_planned_REV_1.json",
+    "target": "tests\\fixtures\\inventory_2c2\\inventory_examples\\05_equipped_and_planned_REV_1.json",
+    "sha256": "dfe065736d8bd2da7befdfc80286b59f25de83df12ea82d782f5ed9fd019ab7a"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_examples\\06_unknown_values.json",
+    "target": "tests\\fixtures\\inventory_2c2\\inventory_examples\\06_unknown_values.json",
+    "sha256": "a3015ea59374a47576fe947a3a366080c44dcaad42d30c8d9e7a76b142655541"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_examples\\06_unknown_values_REV_1.json",
+    "target": "tests\\fixtures\\inventory_2c2\\inventory_examples\\06_unknown_values_REV_1.json",
+    "sha256": "e7723659021ebbdfd069f0a5eb8ffc122ea1be6c6d34d1139aafe32603834e6f"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_examples\\07_locked_slots_retained.json",
+    "target": "tests\\fixtures\\inventory_2c2\\inventory_examples\\07_locked_slots_retained.json",
+    "sha256": "fd89ccec385664cd5ed792c98a74c1a36c1d615fc2bdfdd51552745874aba213"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_examples\\07_locked_slots_retained_REV_1.json",
+    "target": "tests\\fixtures\\inventory_2c2\\inventory_examples\\07_locked_slots_retained_REV_1.json",
+    "sha256": "b973f2596e48580af9b6421124a2da2d2c87da0ae93da7f0d47f53aeacb74f4a"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_examples\\08_three_substats.json",
+    "target": "tests\\fixtures\\inventory_2c2\\inventory_examples\\08_three_substats.json",
+    "sha256": "b3df03c040f5c8ecab6c0f13a1e3d5b84c68efa23f83f95458d7bafe9129adb2"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_examples\\08_three_substats_REV_1.json",
+    "target": "tests\\fixtures\\inventory_2c2\\inventory_examples\\08_three_substats_REV_1.json",
+    "sha256": "fdad14f2281e3fe5d923ce7132db3e5242fb3f2cb14a1e1167154b4d27957069"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_examples\\09_duplicate_slot.json",
+    "target": "tests\\fixtures\\inventory_2c2\\inventory_examples\\09_duplicate_slot.json",
+    "sha256": "01a606f811f6e9d6e3a0c99031d9d7b92368efb59b9a5d04a507867459953063"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_examples\\09_duplicate_slot_REV_1.json",
+    "target": "tests\\fixtures\\inventory_2c2\\inventory_examples\\09_duplicate_slot_REV_1.json",
+    "sha256": "7f09c89dbe460f05a02bad9e442e68294b74b9ba62e015c0162d04e7ebf6a531"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_examples\\10_duplicate_stat_id.json",
+    "target": "tests\\fixtures\\inventory_2c2\\inventory_examples\\10_duplicate_stat_id.json",
+    "sha256": "3df703743588ac56794ef6760cfb0a9379a09aded85f56c5a7be2bfca57837ec"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_examples\\10_duplicate_stat_id_REV_1.json",
+    "target": "tests\\fixtures\\inventory_2c2\\inventory_examples\\10_duplicate_stat_id_REV_1.json",
+    "sha256": "d9d9b1f45f962499787265ea342094627c05e54610ee42895f22cb425da81c8b"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_examples\\11_negative_value.json",
+    "target": "tests\\fixtures\\inventory_2c2\\inventory_examples\\11_negative_value.json",
+    "sha256": "738b6ee6b258d3fd2a6d8073389d4a3f2731f170db170f4162676f333954af77"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_examples\\11_negative_value_REV_1.json",
+    "target": "tests\\fixtures\\inventory_2c2\\inventory_examples\\11_negative_value_REV_1.json",
+    "sha256": "878d5bc4ab6b5cd42b36356e9fcb925c96b22b725ecab051ea1d62e67a571d55"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_examples\\12_missing_module_hp.json",
+    "target": "tests\\fixtures\\inventory_2c2\\inventory_examples\\12_missing_module_hp.json",
+    "sha256": "2808c278ba5c445e0cf4dea774bee7f6e770868eae27d6a8565bfe4abbd251ef"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_examples\\12_missing_module_hp_REV_1.json",
+    "target": "tests\\fixtures\\inventory_2c2\\inventory_examples\\12_missing_module_hp_REV_1.json",
+    "sha256": "3d754e4b73c68117ff80afa9e06418e8a7651bd0d59794855d3380bf152a1467"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_examples\\13_wrong_cartridge_main.json",
+    "target": "tests\\fixtures\\inventory_2c2\\inventory_examples\\13_wrong_cartridge_main.json",
+    "sha256": "58707ac1a8f7c278fd1d9b3643d6657ae439d78bfcaf803397cc27190064b1ab"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_examples\\13_wrong_cartridge_main_REV_1.json",
+    "target": "tests\\fixtures\\inventory_2c2\\inventory_examples\\13_wrong_cartridge_main_REV_1.json",
+    "sha256": "9c4466d0c6432291d9f0f2bfce6cababbfc168faca0c9e959d3a1dc636067d64"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_examples\\14_ark_below_floor.json",
+    "target": "tests\\fixtures\\inventory_2c2\\inventory_examples\\14_ark_below_floor.json",
+    "sha256": "310e5c10121516a56524a9864d72c254b79ddf40d5331163fcc0700c1b15bdb9"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_examples\\14_ark_below_floor_REV_1.json",
+    "target": "tests\\fixtures\\inventory_2c2\\inventory_examples\\14_ark_below_floor_REV_1.json",
+    "sha256": "60332241c1a57b26a0bb4a07375e5e53e62ccee90b170da360813a12298dba22"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_examples\\15_ark_above_cap.json",
+    "target": "tests\\fixtures\\inventory_2c2\\inventory_examples\\15_ark_above_cap.json",
+    "sha256": "3916a8b95fcc2d04ddea62f29d166a3f7913253c3f786081d679469b758fca50"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_examples\\15_ark_above_cap_REV_1.json",
+    "target": "tests\\fixtures\\inventory_2c2\\inventory_examples\\15_ark_above_cap_REV_1.json",
+    "sha256": "1c70b44ee112234b641e683371be13ec65ee8b670025d51c7245ddebff279b06"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_examples\\16_ark_floor_exact.json",
+    "target": "tests\\fixtures\\inventory_2c2\\inventory_examples\\16_ark_floor_exact.json",
+    "sha256": "9ca28cee82f48be210e56237abd5e4cbe3c93131173b4e4d3b62c147e34a48fb"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_examples\\16_ark_floor_exact_REV_1.json",
+    "target": "tests\\fixtures\\inventory_2c2\\inventory_examples\\16_ark_floor_exact_REV_1.json",
+    "sha256": "6ca0b759f2fec6680c166dac452f76b5b425ce584ec220b2a99c9bb85d04a3b2"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_examples\\17_mixing_6.json",
+    "target": "tests\\fixtures\\inventory_2c2\\inventory_examples\\17_mixing_6.json",
+    "sha256": "f7a1452154ed41860db381090e6365d7478fe2910e9c058cf65efe7d8b315276"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_examples\\17_mixing_6_REV_1.json",
+    "target": "tests\\fixtures\\inventory_2c2\\inventory_examples\\17_mixing_6_REV_1.json",
+    "sha256": "bea2ef4fa80e36a386e06c5d5cbebfdb99ce075d2e0c518a99f027056c0bd278"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_examples\\18_duplicate_equipped.json",
+    "target": "tests\\fixtures\\inventory_2c2\\inventory_examples\\18_duplicate_equipped.json",
+    "sha256": "7887c3059c9c2b6a15ab856495b6096d6f24e8904e6cb03d5976cf75258ffd9e"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_examples\\18_duplicate_equipped_REV_1.json",
+    "target": "tests\\fixtures\\inventory_2c2\\inventory_examples\\18_duplicate_equipped_REV_1.json",
+    "sha256": "8483ea01e24b3881f5e49332f1a9e956fb84263d4a5ff03a3628f93ca7d97428"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_examples\\19_same_build_twice.json",
+    "target": "tests\\fixtures\\inventory_2c2\\inventory_examples\\19_same_build_twice.json",
+    "sha256": "c172d934da338a322994ef75178cee8ec8de88c043b043575ab6fcc231ff9344"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_examples\\19_same_build_twice_REV_1.json",
+    "target": "tests\\fixtures\\inventory_2c2\\inventory_examples\\19_same_build_twice_REV_1.json",
+    "sha256": "c7c909cb2285e724be8ef0af49866dadf13718050568e4485ee4fa3fd5ddfe7e"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_examples\\20_orphan_reference.json",
+    "target": "tests\\fixtures\\inventory_2c2\\inventory_examples\\20_orphan_reference.json",
+    "sha256": "b59debdafb6ead6ee17747aac3413f6870e9c3fcac4fb28b937694cfaae8ebdb"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_examples\\20_orphan_reference_REV_1.json",
+    "target": "tests\\fixtures\\inventory_2c2\\inventory_examples\\20_orphan_reference_REV_1.json",
+    "sha256": "ffba88b44b6cc0f5807b868c12d2c0daebc889bc08e2d993686a91899911a91f"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_examples\\21_changed_module.json",
+    "target": "tests\\fixtures\\inventory_2c2\\inventory_examples\\21_changed_module.json",
+    "sha256": "f2930d1ec03cea8876b02808ff37f12abcb04e084ce7a77f1ecac37b0b9193a7"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_examples\\21_changed_module_REV_1.json",
+    "target": "tests\\fixtures\\inventory_2c2\\inventory_examples\\21_changed_module_REV_1.json",
+    "sha256": "576a3a088c0c9ac4a22dbc93c6eee1be72d2f5d599044c536ff8c2403024bad5"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_examples\\22_changed_cartridge.json",
+    "target": "tests\\fixtures\\inventory_2c2\\inventory_examples\\22_changed_cartridge.json",
+    "sha256": "ff4990ee0b2748777d15d7313af8a0a0186fb872d9b437ba6639c46f82ed934b"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_examples\\22_changed_cartridge_REV_1.json",
+    "target": "tests\\fixtures\\inventory_2c2\\inventory_examples\\22_changed_cartridge_REV_1.json",
+    "sha256": "7f5a8898cdce990256afb0be8eadf156430907042e8496bb657e3f6d30d5b629"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_examples\\23_changed_ark.json",
+    "target": "tests\\fixtures\\inventory_2c2\\inventory_examples\\23_changed_ark.json",
+    "sha256": "757e506471f033d993c1a40e5132a464589c4f83534554e744256ed699a009b4"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_examples\\23_changed_ark_REV_1.json",
+    "target": "tests\\fixtures\\inventory_2c2\\inventory_examples\\23_changed_ark_REV_1.json",
+    "sha256": "d1f57673d56782efc4173305443a4a6305a7f9175db675f955f4a1dff1e60678"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_examples\\24_unverified_table_difference.json",
+    "target": "tests\\fixtures\\inventory_2c2\\inventory_examples\\24_unverified_table_difference.json",
+    "sha256": "ff66896ed67e5872619da04ef2bb1985767bb94c29e4673011de22755291fbe4"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_examples\\24_unverified_table_difference_REV_1.json",
+    "target": "tests\\fixtures\\inventory_2c2\\inventory_examples\\24_unverified_table_difference_REV_1.json",
+    "sha256": "462d9cf46918fef5be5d8deee1ed221440704ae93148efb8f23b674a8bd12384"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_examples\\25_unproven_roll_bound.json",
+    "target": "tests\\fixtures\\inventory_2c2\\inventory_examples\\25_unproven_roll_bound.json",
+    "sha256": "0083ee99373fa3af01c16419be21fa3c90af4a5d914dc8cb427665071f4ed1b7"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_examples\\25_unproven_roll_bound_REV_1.json",
+    "target": "tests\\fixtures\\inventory_2c2\\inventory_examples\\25_unproven_roll_bound_REV_1.json",
+    "sha256": "cf92e67f01f741ecb7daade633437baeb2f9e14163ff5ee13199dc632591c47e"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_examples\\26_unproven_rarity_cap.json",
+    "target": "tests\\fixtures\\inventory_2c2\\inventory_examples\\26_unproven_rarity_cap.json",
+    "sha256": "6157c3be3eea8f992b9e3995d8d77093185dd6529e07922dd3b912bb6656e72c"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_examples\\26_unproven_rarity_cap_REV_1.json",
+    "target": "tests\\fixtures\\inventory_2c2\\inventory_examples\\26_unproven_rarity_cap_REV_1.json",
+    "sha256": "c9ad95f8160fe8023c9df7ea757f06c7676e45779a73d4ad5feeb096bf78c87f"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_examples\\27_awakening_count.json",
+    "target": "tests\\fixtures\\inventory_2c2\\inventory_examples\\27_awakening_count.json",
+    "sha256": "9168f12004fcab223d4ef7a5cde7350dfd111021253a957b5d50bb6554cdb7f2"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_examples\\27_awakening_count_REV_1.json",
+    "target": "tests\\fixtures\\inventory_2c2\\inventory_examples\\27_awakening_count_REV_1.json",
+    "sha256": "eaf812525966fe5dc8ae1f76900e06d1ac09219439cee865eb9faa9a5b208073"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_examples\\28_unknown_master_id.json",
+    "target": "tests\\fixtures\\inventory_2c2\\inventory_examples\\28_unknown_master_id.json",
+    "sha256": "007230647f681963550abf97060163c509059d35ad263ca9a0f6eaba8a5007e2"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_examples\\28_unknown_master_id_REV_1.json",
+    "target": "tests\\fixtures\\inventory_2c2\\inventory_examples\\28_unknown_master_id_REV_1.json",
+    "sha256": "729d60fa886059608ee19eeb9766f920dd1c5cea757a36637cf53816042aa8e8"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_examples\\29_wrong_module_unit.json",
+    "target": "tests\\fixtures\\inventory_2c2\\inventory_examples\\29_wrong_module_unit.json",
+    "sha256": "97b2f6d1c08bd6729c8eb2a83a95bcff646080d43e348cf84fcc1b3b13a0d312"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_examples\\29_wrong_module_unit_REV_1.json",
+    "target": "tests\\fixtures\\inventory_2c2\\inventory_examples\\29_wrong_module_unit_REV_1.json",
+    "sha256": "b14252135bf7b113786924b93a247b2a504c24b271f0abd444f17fb3c35e09b0"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_examples\\30_float_value.json",
+    "target": "tests\\fixtures\\inventory_2c2\\inventory_examples\\30_float_value.json",
+    "sha256": "6d81c80147e71fcf9029030d603caf3714d48c2ac97247ca0fc98677652719ac"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_examples\\30_float_value_REV_1.json",
+    "target": "tests\\fixtures\\inventory_2c2\\inventory_examples\\30_float_value_REV_1.json",
+    "sha256": "cb87b975f5efba99a0545a3a3706a611fb0f99cf756002e3a0f0bdd0a1f72bf6"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_examples\\31_ark_type_mismatch.json",
+    "target": "tests\\fixtures\\inventory_2c2\\inventory_examples\\31_ark_type_mismatch.json",
+    "sha256": "493d885ac2537b1497262d1ff71f5078dc6b2228a61211de00ddba7b396fc412"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_examples\\31_ark_type_mismatch_REV_1.json",
+    "target": "tests\\fixtures\\inventory_2c2\\inventory_examples\\31_ark_type_mismatch_REV_1.json",
+    "sha256": "f2c0afbf4667f039460c87f3c4f01186d99dc0085fd6efdf78e28aade7d5d694"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_examples\\32_missing_provenance_reference.json",
+    "target": "tests\\fixtures\\inventory_2c2\\inventory_examples\\32_missing_provenance_reference.json",
+    "sha256": "64d23b9e7f3109cdff53903d09dc331a18139893d833b5b67a8ffdf4ed84bbf9"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_examples\\32_missing_provenance_reference_REV_1.json",
+    "target": "tests\\fixtures\\inventory_2c2\\inventory_examples\\32_missing_provenance_reference_REV_1.json",
+    "sha256": "0b2b41986dc376b8f4bda8a89ad75add255568954c566d2f3bf4aba33fda628d"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_examples\\33_unknown_additional_field.json",
+    "target": "tests\\fixtures\\inventory_2c2\\inventory_examples\\33_unknown_additional_field.json",
+    "sha256": "1ad23b3ba4f9a8bc6103dc1d7b762070fe25ae309b2f8258c02f9d798424635f"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_examples\\33_unknown_additional_field_REV_1.json",
+    "target": "tests\\fixtures\\inventory_2c2\\inventory_examples\\33_unknown_additional_field_REV_1.json",
+    "sha256": "9adf7b1e44d380d0fb9f19240fdd5e6534351f94a0d66255193ce7b95691c44c"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_examples\\34_changed_marker_persists.json",
+    "target": "tests\\fixtures\\inventory_2c2\\inventory_examples\\34_changed_marker_persists.json",
+    "sha256": "6f044595a681caea9e09499994c8f4a278ce5611619fecc2f17bea81cd5f3260"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_examples\\34_changed_marker_persists_REV_1.json",
+    "target": "tests\\fixtures\\inventory_2c2\\inventory_examples\\34_changed_marker_persists_REV_1.json",
+    "sha256": "e7d8b4e378c76020ed780efd6abfe583b470c3e18e8faa6ba197b31a8b8b6c47"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_examples\\35_ark_type_mismatch_equipped.json",
+    "target": "tests\\fixtures\\inventory_2c2\\inventory_examples\\35_ark_type_mismatch_equipped.json",
+    "sha256": "2eaa9d20f95704e1f300cc42023e93155cd1fb9e80af979d9721b5860de4755e"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_examples\\expectations.json",
+    "target": "tests\\fixtures\\inventory_2c2\\inventory_examples\\expectations.json",
+    "sha256": "c1cbfa9ba59014f635eb81df02974eb9744cfa8956d8951c73ed31a0441c87f2"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_examples\\expectations_REV_1.json",
+    "target": "tests\\fixtures\\inventory_2c2\\inventory_examples\\expectations_REV_1.json",
+    "sha256": "3ef4edde8d65357cec5244ece0a0c9c40f094d2dc3d3b0ac1bb8121bafa013e1"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_examples\\README.md",
+    "target": "tests\\fixtures\\inventory_2c2\\inventory_examples\\README.md",
+    "sha256": "ae234078d3654b6ffc7e16c0b547dbddd06078176570527cf4f7fdba7f11315a"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_examples\\README_REV_1.md",
+    "target": "tests\\fixtures\\inventory_2c2\\inventory_examples\\README_REV_1.md",
+    "sha256": "01a3466e702b1c1b47f89c870de407b4be51339f3a598227358da6e6558c38a6"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_examples\\size_max_ARK.json",
+    "target": "tests\\fixtures\\inventory_2c2\\inventory_examples\\size_max_ARK.json",
+    "sha256": "48393cb26b0426fff1fe7db558efbe3cc60a3e7c8258efda32c1497218f74601"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_examples\\size_max_ASSIGNMENT.json",
+    "target": "tests\\fixtures\\inventory_2c2\\inventory_examples\\size_max_ASSIGNMENT.json",
+    "sha256": "4417e18c355876c0298a86f361da01774cca78b7f1ac01917a6484c91957f38f"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_examples\\size_max_CARTRIDGE.json",
+    "target": "tests\\fixtures\\inventory_2c2\\inventory_examples\\size_max_CARTRIDGE.json",
+    "sha256": "1deff1cde7a6315956fa41e7f0b73d0ec40216965c970ec0246aebb90f62f192"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_examples\\size_max_HEADER.json",
+    "target": "tests\\fixtures\\inventory_2c2\\inventory_examples\\size_max_HEADER.json",
+    "sha256": "f1e5ed14fd664ac755fb45394a94d8ba695d204fa1793a018101fa739cd7cd45"
+  },
+  {
+    "source": "D:\\NTE Research Audit Claude\\research\\v029_inventar\\stand_20261210_01\\inventory_examples\\size_max_MODULE.json",
+    "target": "tests\\fixtures\\inventory_2c2\\inventory_examples\\size_max_MODULE.json",
+    "sha256": "e944bc99e136b7186a4725281cdaed4aa333fb05cfae03cd3655f928c3055d28"
+  }
+]

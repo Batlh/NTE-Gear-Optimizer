@@ -1,0 +1,352 @@
+"""Atomic private inventory generations, explicit archive and conflict choices.
+
+Each transport page obeys the Research cap. A small private commit pointer is
+replaced only after every page and metadata file has been flushed. Previous
+generations and .bak remain intact; no partial generation is ever promoted.
+"""
+
+from copy import deepcopy
+from datetime import datetime, timezone
+import hashlib
+import json
+from pathlib import Path
+import re
+import uuid
+
+from . import inventory_codec as I
+from .comparison_storage import atomic_write, data_stamp, utc_now
+from .inventory_canonical import canonical, seal
+
+
+class InventoryStore:
+    def __init__(self, directory, catalog, app_version, *, build_ids=()):
+        self.directory = Path(directory) / 'inventory'
+        self.path = self.directory / 'inventory.json'
+        self.catalog, self.app_version = catalog, app_version
+        self.build_ids = set(build_ids)
+        self.records = []
+        self.deferred = []
+        self.archived = set()
+        self.notices = []
+        self.diagnostics = {}
+        self.read_only = False
+
+    def _read_json(self, path):
+        with path.open('rb') as stream:
+            payload = stream.read(I.MAX_BYTES + 1)
+        if len(payload) > I.MAX_BYTES:
+            raise I.InventoryError('INV-E03', 'Private Datei über 16 MiB')
+        value = json.loads(payload.decode('utf-8'), object_pairs_hook=I._unique_pairs)
+        return value, payload
+
+    def _generation(self, path):
+        pointer, _ = self._read_json(path)
+        if pointer.get('storage_version') != 1:
+            self.read_only = True
+            raise I.InventoryError(
+                'INV-E02', 'Neuere private Inventarversion – nicht überschreiben'
+            )
+        commit = pointer.get('commit_id', '')
+        if not re.fullmatch(r'[0-9a-f]{32}', commit):
+            raise I.InventoryError('INV-S01', 'Commit-ID ungültig')
+        directory = self.directory / 'commits' / commit
+        meta, meta_bytes = self._read_json(directory / 'metadata.json')
+        if hashlib.sha256(meta_bytes).hexdigest() != pointer.get('metadata_sha256'):
+            raise I.InventoryError('INV-T01', 'Private Metadaten-Prüfsumme abweichend')
+        records = []
+        for i, page in enumerate(meta.get('pages', [])):
+            with (directory / f'part_{i + 1:06d}.json').open('rb') as stream:
+                payload = stream.read(I.MAX_BYTES + 1)
+            if len(payload) > I.MAX_BYTES:
+                raise I.InventoryError('INV-E03', 'Private Seite über 16 MiB')
+            if hashlib.sha256(payload).hexdigest() != page['sha256']:
+                raise I.InventoryError('INV-T01', 'Private Seiten-Prüfsumme abweichend')
+            doc = I.decode(payload)
+            records.extend(doc['records'])
+        # Relations span transport pages. Validate each once, then resolve
+        # against all imported items, without a false per-page orphan failure.
+        archives = meta.get('archived', [])
+        result = self._validate_group(records, archived=archives)
+        if not isinstance(archives, list) or any(
+            not isinstance(v, str) for v in archives
+        ):
+            raise I.InventoryError('INV-S01', 'Archiv-Metadaten ungültig')
+        return result, set(archives)
+
+    def _validate_group(self, records, *, archived=()):
+        # Per-page raw/size validation is mandatory, but relation resolution
+        # uses the complete private generation (not a single export chunk).
+        items = [r for r in records if r.get('record_type') != 'ASSIGNMENT']
+        results = {'records': [], 'rejected': [], 'deferred': [], 'diagnostics': {}}
+        for payload in I.export_chunks(
+            records, data_stamp(self.catalog), self.app_version
+        ):
+            result = I.validate_file(
+                payload,
+                catalog=self.catalog,
+                existing=items,
+                build_ids=self.build_ids,
+                archived=archived,
+            )
+            for key in ('records', 'rejected', 'deferred'):
+                results[key].extend(result[key])
+            results['diagnostics'].update(result['diagnostics'])
+        # Detect cross-page assignment conflicts as well as local conflicts.
+        assignments = [
+            r
+            for r in records
+            if r.get('record_type') == 'ASSIGNMENT' and r['id'] not in archived
+        ]
+        invalid = {}
+        equipped = {}
+        planned = {}
+        for row in assignments:
+            key = row.get('item_id')
+            groups = equipped if row.get('relationship') == 'EQUIPPED' else planned
+            if groups is planned:
+                key = (key, I.fact_value(row.get('build_id')))
+            groups.setdefault(key, []).append(row['id'])
+        for groups, code in [(equipped, 'INV-R01'), (planned, 'INV-R02')]:
+            for ids in groups.values():
+                if len(set(ids)) > 1:
+                    invalid.update({identifier: code for identifier in ids})
+        keep = []
+        for row in results['records']:
+            if row['id'] in invalid:
+                results['deferred'].append(
+                    {
+                        'record': row,
+                        'code': invalid[row['id']],
+                        'reason': 'Zuordnungskonflikt über Dateigrenzen; Stück bleibt erhalten',
+                    }
+                )
+            else:
+                keep.append(row)
+        results['records'] = keep
+        return results
+
+    def load(self):
+        if not self.path.exists():
+            return self
+        try:
+            result, archived = self._generation(self.path)
+        except (ValueError, OSError, KeyError, TypeError) as error:
+            self.notices.append('Inventar nicht geladen: ' + str(error))
+            if self.read_only:
+                return self
+            backup = self.path.with_suffix('.json.bak')
+            if not backup.exists():
+                self.read_only = True
+                return self
+            try:
+                result, archived = self._generation(backup)
+                self.notices.append(
+                    'Inventar-Sicherung geladen; beschädigter Zeiger bleibt erhalten'
+                )
+                preserved = self.path.with_name(
+                    'inventory.corrupt.' + uuid.uuid4().hex + '.json'
+                )
+                preserved.write_bytes(self.path.read_bytes())
+            except (ValueError, OSError, KeyError, TypeError) as error:
+                self.notices.append('Inventar-Sicherung nicht geladen: ' + str(error))
+                self.read_only = True
+                return self
+        self.records = result['records']
+        self.diagnostics = result['diagnostics']
+        self.deferred = result['deferred']
+        self.archived = archived
+        self.notices.extend(r['reason'] for r in result['rejected'])
+        return self
+
+    def commit(self, *, records=None, deferred=None, archived=None):
+        if self.read_only:
+            raise I.InventoryError(
+                'INV-E02',
+                'Inventardatei bleibt unverändert; neuere oder ungesicherte Datei',
+            )
+        rows = deepcopy(self.records if records is None else records)
+        waiting = deepcopy(self.deferred if deferred is None else deferred)
+        tombstones = set(self.archived if archived is None else archived)
+        all_rows = rows + [r['record'] for r in waiting]
+        if len({r['id'] for r in all_rows}) != len(all_rows):
+            raise I.InventoryError(
+                'INV-I01', 'Doppelte Datensatz-ID in lokalem Inventar'
+            )
+        result = self._validate_group(all_rows, archived=tombstones)
+        if result['rejected']:
+            raise I.InventoryError(
+                result['rejected'][0]['code'], result['rejected'][0]['reason']
+            )
+        pages = I.export_chunks(all_rows, data_stamp(self.catalog), self.app_version)
+        generation = uuid.uuid4().hex
+        directory = self.directory / 'commits' / generation
+        directory.mkdir(parents=True, exist_ok=False)
+        digests = []
+        for i, payload in enumerate(pages):
+            atomic_write(directory / f'part_{i + 1:06d}.json', payload)
+            digests.append({'sha256': hashlib.sha256(payload).hexdigest()})
+        meta = canonical({'pages': digests, 'archived': sorted(tombstones)})
+        atomic_write(directory / 'metadata.json', meta)
+        pointer = canonical(
+            {
+                'storage_version': 1,
+                'commit_id': generation,
+                'metadata_sha256': hashlib.sha256(meta).hexdigest(),
+            }
+        )
+        atomic_write(self.path, pointer)
+        self.records = result['records']
+        self.diagnostics = result['diagnostics']
+        self.deferred = result['deferred']
+        self.archived = tombstones
+        return result
+
+    def put(self, record, *, edited=False):
+        old = next((r for r in self.all_records() if r['id'] == record['id']), None)
+        value = deepcopy(record)
+        if old is not None:
+            value['data_stamp'] = deepcopy(old['data_stamp'])
+            value['modified'] = False if edited else old['modified']
+        value['updated_utc'] = utc_now()
+        value = seal(value)
+        checked, warnings = I.validate_record(value, catalog=self.catalog)
+        result = self.commit(
+            records=[r for r in self.records if r['id'] != checked['id']] + [checked],
+            deferred=[r for r in self.deferred if r['record']['id'] != checked['id']],
+        )
+        warnings = result['diagnostics'].get(checked['id'], warnings)
+        warnings += [
+            {'code': r['code'], 'message': r['reason'], 'path': '$'}
+            for r in result['deferred']
+            if r['record']['id'] == checked['id']
+        ]
+        return checked, warnings
+
+    def adopt_data_stamp(self, identifier, *, confirmed=False):
+        if not confirmed:
+            raise I.InventoryError(
+                'INV-T03', 'Datenstandübernahme ausdrücklich bestätigen'
+            )
+        rows = deepcopy(self.records)
+        record = next((r for r in rows if r['id'] == identifier), None)
+        if record is None:
+            raise I.InventoryError('INV-R03', 'Stück fehlt')
+        record['data_stamp'] = data_stamp(self.catalog)
+        record['updated_utc'] = utc_now()
+        rows = [seal(r) if r['id'] == identifier else r for r in rows]
+        self.commit(records=rows)
+
+    def archive(self, identifier):
+        if not any(r['id'] == identifier for r in self.all_records()):
+            raise I.InventoryError('INV-R03', 'Stück fehlt')
+        self.commit(archived=self.archived | {identifier})
+
+    def restore(self, identifier):
+        self.commit(archived=self.archived - {identifier})
+
+    def hard_delete(
+        self, identifier, *, confirmed=False, acknowledged_refs=(), references=()
+    ):
+        if not confirmed or set(acknowledged_refs) != set(references):
+            raise I.InventoryError(
+                'INV-R03', 'Endgültiges Löschen mit betroffenen Vergleichen bestätigen'
+            )
+        self.commit(
+            records=[r for r in self.records if r['id'] != identifier],
+            archived=self.archived | {identifier},
+        )
+
+    def all_records(self):
+        return self.records + [r['record'] for r in self.deferred]
+
+    def export(self, record_type=None):
+        active = [
+            r
+            for r in self.all_records()
+            if r['id'] not in self.archived
+            and (r['record_type'] != 'ASSIGNMENT' or r['item_id'] not in self.archived)
+        ]
+        ids = {
+            r['id']
+            for r in active
+            if record_type is None or r['record_type'] == record_type
+        }
+        rows = [
+            r
+            for r in active
+            if r['id'] in ids
+            or r['record_type'] == 'ASSIGNMENT'
+            and r['item_id'] in ids
+        ]
+        return I.export_chunks(rows, data_stamp(self.catalog), self.app_version)
+
+    def plan_import(self, payload):
+        result = I.validate_file(
+            payload,
+            catalog=self.catalog,
+            existing=self.records,
+            build_ids=self.build_ids,
+        )
+        old = {r['id']: r for r in self.all_records()}
+        additions, conflicts, summary = [], [], []
+        for row in result['records'] + [d['record'] for d in result['deferred']]:
+            existing = old.get(row['id'])
+            if existing is None:
+                additions.append(row)
+            elif I.semantic_content(existing) == I.semantic_content(row):
+                summary.append(
+                    {
+                        'id': row['id'],
+                        'result': 'übersprungen',
+                        'reason': 'Identisches Stück',
+                    }
+                )
+            else:
+                conflicts.append({'existing': existing, 'incoming': row})
+        return {
+            **result,
+            'additions': additions,
+            'conflicts': conflicts,
+            'summary': summary,
+        }
+
+    def apply_import(self, plan, choices):
+        rows = deepcopy(self.all_records())
+        rows.extend(deepcopy(plan['additions']))
+        summary = deepcopy(plan['summary'])
+        remap = {}
+        for conflict in plan['conflicts']:
+            incoming = deepcopy(conflict['incoming'])
+            identifier = incoming['id']
+            choice = choices.get(identifier)
+            if choice not in ('replace', 'copy', 'skip'):
+                raise I.InventoryError(
+                    'INV-I02',
+                    'Für jeden Konflikt ausdrücklich ersetzen, kopieren oder überspringen wählen',
+                )
+            if choice == 'replace':
+                rows = [r for r in rows if r['id'] != identifier] + [incoming]
+            elif choice == 'copy':
+                incoming['id'] = str(uuid.uuid4())
+                remap[identifier] = incoming['id']
+                rows.append(seal(incoming))
+            summary.append(
+                {
+                    'id': identifier,
+                    'result': choice,
+                    'reason': 'Ausdrückliche Konfliktentscheidung',
+                }
+            )
+        if remap:
+            # Only incoming references follow an explicit incoming copy.
+            incoming_ids = {r['id'] for r in plan['additions']}
+            rows = [
+                seal({**r, 'item_id': remap[r['item_id']]})
+                if r['record_type'] == 'ASSIGNMENT'
+                and r['id'] in incoming_ids
+                and r['item_id'] in remap
+                else r
+                for r in rows
+            ]
+        self.commit(records=rows, deferred=[])
+        return summary

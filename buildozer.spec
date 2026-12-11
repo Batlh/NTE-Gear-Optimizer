@@ -3,7 +3,7 @@ title = NTE Gear Optimizer
 package.name = nte_gear_optimizer
 package.domain = io.github.batlh
 source.dir = build/android_source
-source.include_exts = py,json,ttf,txt,md,png
+source.include_exts = py,json,tsv,ttf,txt,md,png
 version = 0.29.0
 requirements = python3==3.14.2,hostpython3==3.14.2,kivy==2.3.2
 icon.filename = src/nte_gear_optimizer_app/assets/icons/kiwi_icon_512.png

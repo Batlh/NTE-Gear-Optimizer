@@ -347,8 +347,35 @@ def install_probe(app):
             },
             'debug_button': rect(app.debug_button),
             'settings_button': rect(app.settings_button),
+            'inventory': {
+                'loaded': app.inventory_menu.store is not None,
+                'take_buttons': {k: rect(w) for k, w in app.inventory_buttons.items()}
+                if app.vm.step == 2
+                else {},
+                'loading': app.inventory_menu.loading,
+                'load_ms': app.inventory_menu.last_load_ms,
+                'selector_warmup': app.inventory_menu.selector_warmup.snapshot(),
+                'record_count': len(app.inventory_menu.store.records)
+                if app.inventory_menu.store
+                else 0,
+                'records': app.inventory_menu.store.records[:20]
+                if app.inventory_menu.store
+                else [],
+                'archived': sorted(app.inventory_menu.store.archived)
+                if app.inventory_menu.store
+                else [],
+                'form_input': {
+                    'rect': rect(app.inventory_menu.form_input),
+                    'text': app.inventory_menu.form_input.text,
+                    'focus': app.inventory_menu.form_input.focus,
+                }
+                if app.inventory_menu.form_input is not None
+                and app.inventory_menu.form_input.get_root_window() is not None
+                else None,
+            },
             'persistence': {
                 'notice': app.persistence_notice.text,
+                'integrity_notice': app.integrity_notice.text,
                 'records': [
                     {'id': r['id'], 'name': r['name'], 'modified': r['modified']}
                     for r in app.persistence.store.records

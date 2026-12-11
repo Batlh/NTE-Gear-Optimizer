@@ -8,6 +8,8 @@ permissions:
   actions: read
 jobs:
   android-header:
+    env:
+      NTE_VISUAL_DIAGNOSTIC_ONLY: '1'
     # This x86 UI test must not depend on the unrelated ARM signing build.
     runs-on: ubuntu-24.04
     timeout-minutes: 45

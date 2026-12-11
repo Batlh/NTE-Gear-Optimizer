@@ -210,8 +210,8 @@ class InventoryProbe(Parent):
             # Observe the real summary, then close it, never race a late modal.
             yield from self.wait(
                 lambda: (
-                    self.active_debug is not None
-                    and 'Abbrechen' in self.active_debug[1]
+                    self.active_selector is not None
+                    and self.active_selector[0] == 'Inventar-Import – Ergebnis je Stück'
                 ),
                 'Import completion summary not shown',
                 120,

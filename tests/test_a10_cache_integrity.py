@@ -24,7 +24,7 @@ def cache(tmp_path, monkeypatch):
     for key, value in {
         'GITHUB_ACTIONS': 'true',
         'NTE_TEST_BUILD': '1',
-        'NTE_CACHE_SCOPE': 'nte-2C-1-x86_64-frozen-configuration',
+        'NTE_CACHE_SCOPE': 'nte-2C-2-x86_64-frozen-configuration',
         'NTE_ANDROID_ABI': 'x86_64',
         'NTE_CACHE_HIT': 'false',
     }.items():
@@ -53,7 +53,7 @@ def test_invalid_cache_stops_before_use(cache, monkeypatch, bad):
     run('record')
     monkeypatch.setenv('NTE_CACHE_HIT', 'true')
     if bad == 'scope':
-        monkeypatch.setenv('NTE_CACHE_SCOPE', 'nte-2C-1-x86_64-other-configuration')
+        monkeypatch.setenv('NTE_CACHE_SCOPE', 'nte-2C-2-x86_64-other-configuration')
     elif bad == 'abi':
         monkeypatch.setenv('NTE_ANDROID_ABI', 'arm64-v8a')
     elif bad == 'content':

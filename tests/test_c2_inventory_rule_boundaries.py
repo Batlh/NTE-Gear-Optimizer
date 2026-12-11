@@ -7,7 +7,7 @@ import pytest
 from nte_gear_optimizer_app import inventory_codec as I
 from nte_gear_optimizer_app.comparison_storage import canonical, seal, data_stamp
 from nte_gear_optimizer_app.legacy_reference import load_extended_catalog
-from nte_gear_optimizer_app.inventory_draft import fact
+from nte_gear_optimizer_app.inventory_draft import fact, SOURCE, SOURCE_ID
 from nte_gear_optimizer_app.inventory_store import InventoryStore
 
 F = Path(__file__).parent / 'fixtures/inventory_2c2/inventory_examples'
@@ -133,3 +133,45 @@ def test_archived_assignment_does_not_conflict_with_replacement(tmp_path, catalo
     store.put(seal(other), edited=True)
     assert any(r['id'] == other['id'] for r in store.records)
     assert not any(r['record']['id'] == other['id'] for r in store.deferred)
+
+
+def test_unknown_ark_axes_retained_with_a03(catalog):
+    doc = example('03_ark.json')
+    ark = next(r for r in doc['records'] if r['record_type'] == 'ARK')
+    ark['sources'][SOURCE_ID] = deepcopy(SOURCE)
+    for key in ('level', 'ascension_stage', 'mixing'):
+        ark[key] = fact()
+    result = I.validate_file(canonical(doc), catalog=catalog)
+    assert result['records'] and not result['rejected']
+    assert 'INV-A03' in {w['code'] for w in result['diagnostics'][ark['id']]}
+
+
+def test_unknown_character_type_is_local_hint_for_planned_ark(catalog):
+    doc = example('31_ark_type_mismatch.json')
+    assignment = next(r for r in doc['records'] if r['record_type'] == 'ASSIGNMENT')
+    assignment['sources'][SOURCE_ID] = deepcopy(SOURCE)
+    assignment['character_id'] = fact()
+    assignment['awakening_stage'] = fact()
+    assignment['awakening_selection'] = fact()
+    result = I.validate_file(
+        canonical(doc),
+        catalog=catalog,
+        build_ids=('synthetic-build-1', 'synthetic-build-2'),
+    )
+    assert any(r['id'] == assignment['id'] for r in result['records'])
+    assert 'INV-A06' in {w['code'] for w in result['diagnostics'][assignment['id']]}
+
+
+@pytest.mark.parametrize('relationship', ['EQUIPPED', 'PLANNED'])
+def test_missing_required_assignment_context_is_r06(catalog, relationship):
+    doc = example('31_ark_type_mismatch.json')
+    assignment = next(r for r in doc['records'] if r['record_type'] == 'ASSIGNMENT')
+    assignment['sources'][SOURCE_ID] = deepcopy(SOURCE)
+    assignment['relationship'] = relationship
+    assignment['character_id'] = fact()
+    assignment['build_id'] = fact()
+    assignment['awakening_stage'] = fact()
+    assignment['awakening_selection'] = fact()
+    result = I.validate_file(canonical(doc), catalog=catalog)
+    assert any(r['code'] == 'INV-R06' for r in result['rejected'])
+    assert any(r['record_type'] == 'ARK' for r in result['records'])

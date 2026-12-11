@@ -282,7 +282,10 @@ try:
             'Snapshot not persisted',
         )
         assert s['comparison_inputs']['current'] == totals
-        assert s['comparison_inputs']['item_' + slot]['ScaleDirect'] == '85'
+        assert (
+            s['comparison_inputs'][{'x': 'before', 'y': 'after'}[slot]]['ScaleDirect']
+            == '85'
+        )
         checks.append(
             {
                 'name': 'ANDROID_TAKE_' + slot.upper() + '_TOTALS_UNCHANGED',

@@ -774,7 +774,6 @@ class ComparisonApp(App):
         self.dismiss_keyboard()
         before = self.vm.step
         self.vm.back()
-        self.screen_awake.pause()
         if self.debug:
             self.debug.journal.flush_inputs(force=True)
             self.debug.journal.emit(
@@ -787,7 +786,6 @@ class ComparisonApp(App):
         self.dismiss_keyboard()
         before = self.vm.step
         self.vm.next()
-        self.screen_awake.pause()
         if self.debug:
             self.debug.journal.flush_inputs(force=True)
             self.debug.journal.emit(

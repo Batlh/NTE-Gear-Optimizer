@@ -241,3 +241,14 @@ def test_malformed_stamp_still_rejected_locally(catalog, stamp):
     doc['records'][0] = seal(doc['records'][0])
     result = I.validate_file(canonical(doc), catalog=catalog)
     assert result['rejected'][0]['code'] == 'INV-S01'
+
+
+def test_frozen_exact_4096_header_and_next_byte(catalog):
+    doc = json.loads(
+        (FIXTURES / 'inventory_examples/size_max_HEADER.json').read_bytes()
+    )
+    assert len(I.canonical({**doc, 'records': []})) == 4096
+    assert I.validate_file(I.canonical(doc), catalog=catalog)['records'] == []
+    doc['size_padding'] += 'x'
+    with pytest.raises(I.InventoryError, match='INV-E05'):
+        I.decode(I.canonical(doc))

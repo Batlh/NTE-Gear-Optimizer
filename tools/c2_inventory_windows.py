@@ -91,9 +91,15 @@ class InventoryProbe(Parent):
         yield from self.wait_click(lambda: self.active_selector is None, 'Selector row')
 
     def choose(self, label, identifier):
-        self.click(self.selector_widgets[label])
+        # Step-one selectors below the fold need real scrolling before input.
+        # Never click stale/offscreen geometry or repeat a missed click.
+        widget = self.selector_widgets[label]
+        self.scroll.scroll_to(widget, padding=30, animate=False)
+        yield 0.4
+        self.click(widget)
         yield 0.3
         yield from self.select_id(identifier)
+        yield 0.3
 
     def dialog(self, title, path, action):
         state = {}

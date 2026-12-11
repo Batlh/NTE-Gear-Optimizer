@@ -311,11 +311,39 @@ try:
     bulk.write_bytes(canonical(doc))
     import_path(bulk)
     s = wait(
-        lambda s: s['inventory']['record_count'] == 2002,
+        lambda s: (
+            s['inventory']['record_count'] == 2002
+            and s['persistence']['writes_in_flight'] == 0
+            and (s.get('modal') or {}).get('title')
+            == 'Inventar-Import – Ergebnis je Stück'
+        ),
         '2000-record import not completed',
         180,
     )
+    checks.append({'name': 'ANDROID_2000_DURABLE_IMPORT', 'status': 'PASS'})
     cancel_layers()
+    ui.adb('shell', 'am', 'force-stop', PKG)
+    launch()
+    # Restored X/Y references start inventory loading during app.on_start.
+    # Observe that real cold load before asking the user-facing menu to open.
+    s = wait(
+        lambda s: s['inventory']['loaded'] and not s['inventory']['loading'],
+        '2000-record restart load not completed',
+        180,
+    )
+    assert s['inventory']['record_count'] == 2002
+    assert identifier in s['inventory']['archived']
+    assert s['comparison_inputs']['current']['ScaleDirect'] == '2560'
+    assert s['comparison_inputs']['before']['ScaleDirect'] == '85'
+    assert s['comparison_inputs']['after']['ScaleDirect'] == '85'
+    checks.append(
+        {
+            'name': 'ANDROID_2000_RESTART_LOAD',
+            'status': 'PASS',
+            'load_ms': s['inventory']['load_ms'],
+            'records': 2002,
+        }
+    )
     inventory()
     action('Module')
     action('Aktive Stücke')

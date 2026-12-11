@@ -296,3 +296,15 @@ def test_native_text_identity_preserves_pasted_line_endings_and_caret():
     assert widget.replace_crlf is False
     assert widget.text == '\r\n15'
     assert widget.cursor == (4, 0)
+
+
+def test_named_comparison_native_text_is_not_numeric_normalized():
+    mirror, widget, requests, _ = setup('Saved')
+    widget._nte_textual = True
+    assert requests[0][2] == 'Saved'
+    mirror.apply(row(widget, 1, 'Änderung – ü ß 🥝.'))
+    widget.focus = False
+    mirror.apply(row(widget, 2, 'Änderung – ü ß 🥝.'))
+    assert widget.text == 'Änderung – ü ß 🥝.'
+    mirror.focus_changed(widget, False)
+    assert mirror.active is None

@@ -83,7 +83,11 @@ class NumericMirror:
             widget.cursor = widget.get_cursor_from_index(end)
             if start != end:
                 widget.select_text(min(start, end), max(start, end))
-            if not widget.focus and not getattr(widget, '_nte_integer_only', False):
+            if (
+                not widget.focus
+                and not getattr(widget, '_nte_integer_only', False)
+                and not getattr(widget, '_nte_textual', False)
+            ):
                 from .viewmodel import finish_numeric_edit
 
                 finish_numeric_edit(widget, False)

@@ -259,7 +259,15 @@ try:
     action('Vergleich speichern unter')
     s = ui.fresh()
     tap(s['persistence']['name_input']['rect'], s, 'Vergleichsname')
+    wait(
+        lambda s: s['persistence']['name_input']['focus'],
+        'Comparison name did not focus',
+    )
     ui.adb('shell', 'input', 'text', 'CI-2C1')
+    wait(
+        lambda s: s['persistence']['name_input']['text'] == 'CI-2C1',
+        'Native name text missing',
+    )
     ui.adb('shell', 'input', 'keyevent', '4')
     action('Speichern')
     s = wait(
@@ -385,6 +393,17 @@ try:
 except Exception:
     failure = traceback.format_exc()
 finally:
+    try:
+        observed = ui.state()
+        (ui.out / 'final_observed_state.json').write_text(
+            json.dumps(observed, ensure_ascii=False, indent=2),
+            encoding='utf-8',
+            newline='\n',
+        )
+    except Exception as diagnostic_error:
+        (ui.out / 'state_collection_error.txt').write_text(
+            str(diagnostic_error), encoding='utf-8', newline='\n'
+        )
     log = subprocess.run(
         ['adb', 'logcat', '-d'],
         capture_output=True,

@@ -109,6 +109,8 @@ class SettingsMenu:
             height=dp(52),
         )
         self.name_input._nte_textual = True
+        if self.app.numeric_mirror is not None:
+            self.app.numeric_mirror.attach(self.name_input)
         # Outside the scrolling actions: name remains reachable above the IME.
         layout = popup.children[0]
         layout.add_widget(self.name_input, index=max(0, len(layout.children) - 1))

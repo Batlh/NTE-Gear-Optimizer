@@ -319,3 +319,41 @@ def test_native_button_routes_only_its_own_clicked_command():
     assert not settings_command(0x111, 7 << 16, 123, 123)
     assert not settings_command(0x200, 0, 123, 123)
     assert not settings_command(0x111, 0, 0, None)
+
+
+def test_native_warmup_edge_keeps_unverified_and_rejects_interior():
+    import pytest
+
+    root = Path(__file__).resolve().parents[1]
+    tree = ast.parse((root / 'tools/a10_warmup_android.py').read_text(encoding='utf-8'))
+    method = next(
+        n
+        for n in tree.body
+        if isinstance(n, ast.FunctionDef) and n.name == 'measured_or_proven_edge'
+    )
+    ns = {}
+    exec(
+        compile(
+            ast.Module(body=[method], type_ignores=[]),
+            '<actual native edge evidence>',
+            'exec',
+        ),
+        ns,
+    )
+    classify = ns['measured_or_proven_edge']
+    actual = {
+        'status': 'UNVERIFIED_INSUFFICIENT_FRAMES',
+        'drawn_frames': 1,
+        'end_reason': 'PHYSICS_STOPPED_POSITION_FLIPPED',
+    }
+    assert classify(actual, 0, 0, 15) is False
+    assert actual['status'] == 'UNVERIFIED_INSUFFICIENT_FRAMES'
+    for pos, target, prior, row in [
+        (0.01, 0, 15, actual),
+        (0, 0, 0, actual),
+        (0, 0, 15, dict(actual, drawn_frames=0)),
+        (0, 0, 15, dict(actual, end_reason='UNKNOWN')),
+    ]:
+        with pytest.raises(AssertionError):
+            classify(row, pos, target, prior)
+    assert classify({'status': 'MEASURED_GL_FLIP_PROXY'}, 0.5, 0, 0) is True

@@ -35,10 +35,22 @@ def wait_warmup():
     raise AssertionError('No completed native result texture preparation')
 
 
+def measured_or_proven_edge(gesture, position, target, previous_measured):
+    if gesture['status'] == 'MEASURED_GL_FLIP_PROXY':
+        return True
+    assert gesture['status'] == 'UNVERIFIED_INSUFFICIENT_FRAMES', gesture['status']
+    assert gesture['drawn_frames'] == 1, gesture['drawn_frames']
+    assert gesture['end_reason'] == 'PHYSICS_STOPPED_POSITION_FLIPPED'
+    assert abs(position - target) <= 0.00001, 'Unmeasurable interior gesture'
+    assert previous_measured > 0, 'No complete measured scroll before edge'
+    return False  # Retain UNVERIFIED; never invent edge FPS.
+
+
 def traverse(state, observation, reverse):
     target = 1.0 if reverse else 0.0
     original = state['comparison_inputs'], state['result']
     count = 0
+    measured = 0
     while abs(state['scroll_y'] - target) > 0.00001:
         assert count < 30, 'First complete scroll did not reach actual edge'
         before = state['scroll_y']
@@ -49,12 +61,13 @@ def traverse(state, observation, reverse):
         rows = [
             g
             for g in state['performance_probe']['gestures']
-            if g['touch_id'] not in prior
-            and g['scroll'] == 'step4'
-            and g['status'] == 'MEASURED_GL_FLIP_PROXY'
+            if g['touch_id'] not in prior and g['scroll'] == 'step4'
         ]
         assert len(rows) == 1, rows
         gesture = rows[0]
+        measured += int(
+            measured_or_proven_edge(gesture, state['scroll_y'], target, measured)
+        )
         profile = gesture['frame_profile']
         assert profile['render_variants']['draw_probe_enabled'] is observation
         assert (state['comparison_inputs'], state['result']) == original

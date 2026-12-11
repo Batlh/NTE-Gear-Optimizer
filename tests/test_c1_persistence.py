@@ -309,3 +309,13 @@ def test_native_semantic_invocation_respects_modal_boundary():
             app=SimpleNamespace(active_selector=selector, active_debug=dialog)
         )
         assert ns['menu'](fake) is None
+
+
+def test_native_button_routes_only_its_own_clicked_command():
+    from nte_gear_optimizer_app.settings_accessibility_windows import settings_command
+
+    assert settings_command(0x111, 0, 123, 123)
+    assert not settings_command(0x111, 0, 456, 123)
+    assert not settings_command(0x111, 7 << 16, 123, 123)
+    assert not settings_command(0x200, 0, 123, 123)
+    assert not settings_command(0x111, 0, 0, None)

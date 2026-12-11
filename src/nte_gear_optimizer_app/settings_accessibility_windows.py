@@ -6,6 +6,16 @@ See docs/COMPARISON_STORAGE.md for Microsoft API references.
 """
 
 
+def settings_command(message, wparam, lparam, child):
+    """Standard BUTTON activates through its parent's BN_CLICKED notification."""
+    return (
+        bool(child)
+        and message == 0x0111
+        and ((wparam >> 16) & 0xFFFF) == 0
+        and lparam == child
+    )
+
+
 def install(app, window, clock):
     import ctypes
     from ctypes import wintypes
@@ -66,12 +76,55 @@ def install(app, window, clock):
         wintypes.UINT,
     ]
     user.DestroyWindow.argtypes = [wintypes.HWND]
-    bridge = {'status': 'PENDING', 'hwnd': None, 'parent': None, 'closed': False}
+    bridge = {
+        'status': 'PENDING',
+        'hwnd': None,
+        'parent': None,
+        'closed': False,
+        'invocations': [],
+    }
+    controls = ctypes.WinDLL('comctl32', use_last_error=True)
+    subclass_type = ctypes.WINFUNCTYPE(
+        lresult,
+        wintypes.HWND,
+        wintypes.UINT,
+        wintypes.WPARAM,
+        wintypes.LPARAM,
+        ctypes.c_size_t,
+        ctypes.c_size_t,
+    )
+    controls.SetWindowSubclass.argtypes = [
+        wintypes.HWND,
+        subclass_type,
+        ctypes.c_size_t,
+        ctypes.c_size_t,
+    ]
+    controls.RemoveWindowSubclass.argtypes = [
+        wintypes.HWND,
+        subclass_type,
+        ctypes.c_size_t,
+    ]
+    controls.DefSubclassProc.restype = lresult
+    controls.DefSubclassProc.argtypes = [
+        wintypes.HWND,
+        wintypes.UINT,
+        wintypes.WPARAM,
+        wintypes.LPARAM,
+    ]
+
+    def invoke(kind):
+        bridge['invocations'].append(kind)
+        bridge['invocations'] = bridge['invocations'][-16:]
+        clock.schedule_once(lambda _: app.settings_menu.menu(), 0)
 
     def close():
         if bridge['closed']:
             return
         bridge['closed'] = True
+        if bridge.get('parent_callback') is not None:
+            controls.RemoveWindowSubclass(
+                bridge['parent'], bridge['parent_callback'], 0x2C1
+            )
         if bridge['hwnd']:
             user.DestroyWindow(bridge['hwnd'])
             bridge['hwnd'] = None
@@ -146,7 +199,7 @@ def install(app, window, clock):
                 if message == 0x0084:
                     return -1  # HTTRANSPARENT, never eat a mouse click
                 if message == 0x00F5:  # BM_CLICK from UIA InvokePattern
-                    clock.schedule_once(lambda _: app.settings_menu.menu(), 0)
+                    invoke('CHILD_BM_CLICK')
                     return 0
                 return user.CallWindowProcW(old_proc[0], hwnd, message, wparam, lparam)
 
@@ -157,6 +210,21 @@ def install(app, window, clock):
             if not old_proc[0]:
                 raise ctypes.WinError(ctypes.get_last_error())
             bridge['callback'] = callback
+
+            def parent_messages(hwnd, message, wparam, lparam, identifier, data):
+                if not bridge['closed'] and settings_command(
+                    message, wparam, lparam, bridge['hwnd']
+                ):
+                    invoke('PARENT_BN_CLICKED')
+                    return 0
+                return controls.DefSubclassProc(hwnd, message, wparam, lparam)
+
+            parent_callback = subclass_type(parent_messages)
+            if not controls.SetWindowSubclass(
+                bridge['parent'], parent_callback, 0x2C1, 0
+            ):
+                raise ctypes.WinError(ctypes.get_last_error())
+            bridge['parent_callback'] = parent_callback
             app.settings_button.bind(pos=geometry, size=geometry)
             geometry()
             bridge['status'] = 'REGISTERED_WINDOWS_UIA_TARGET'

@@ -126,7 +126,35 @@ $pattern.Invoke()
         state['uia'] = json.loads(result.stdout.strip().splitlines()[-1])
 
 
+_invoke_settings_uia = invoke_settings_uia
+
+
+def invoke_settings_uia(state):
+    try:
+        _invoke_settings_uia(state)
+    except Exception:
+        import traceback
+
+        state['error'] = traceback.format_exc()
+
+
 class StorageProbe(Base):
+    def finish(self):
+        bridge = getattr(self, 'settings_accessibility', None) or {}
+        diagnostics = {
+            'semantic_probe': getattr(self, 'semantic_probe', None),
+            'bridge': {
+                k: bridge.get(k)
+                for k in ('status', 'hwnd', 'parent', 'closed', 'invocations')
+            },
+        }
+        (out / 'native_semantic_state.json').write_text(
+            json.dumps(diagnostics, ensure_ascii=False, indent=2),
+            encoding='utf-8',
+            newline='\n',
+        )
+        super().finish()
+
     @property
     def user_data_dir(self):
         # Isolated runner app directory, identical across these two processes.
@@ -199,6 +227,7 @@ class StorageProbe(Base):
                 }
             )
             semantic = {}
+            self.semantic_probe = semantic
             threading.Thread(
                 target=invoke_settings_uia, args=(semantic,), daemon=True
             ).start()

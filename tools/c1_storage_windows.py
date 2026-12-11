@@ -99,49 +99,12 @@ def native_file_dialog(title, path, state):
         state['error'] = traceback.format_exc()
 
 
-def invoke_settings_uia(state):
-    script = r"""
-Add-Type -AssemblyName UIAutomationClient
-Add-Type -AssemblyName UIAutomationTypes
-$proxies = [System.Reflection.Assembly]::Load('UIAutomationClientsideProviders, Version=4.0.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35')
-[System.Windows.Automation.ClientSettings]::RegisterClientSideProviderAssembly($proxies.GetName())
-$condition = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ProcessIdProperty, __PID__)
-$root = [System.Windows.Automation.AutomationElement]::RootElement.FindFirst([System.Windows.Automation.TreeScope]::Children, $condition)
-if ($null -eq $root) { throw 'Own app root absent' }
-$name = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, 'Einstellungen')
-$matches = $root.FindAll([System.Windows.Automation.TreeScope]::Descendants, $name)
-$targets = @($matches | ForEach-Object { @{name=$_.Current.Name; control_type=$_.Current.ControlType.ProgrammaticName; hwnd=$_.Current.NativeWindowHandle; class_name=$_.Current.ClassName; framework=$_.Current.FrameworkId} })
-$type = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::Button)
-$both = New-Object System.Windows.Automation.AndCondition($name, $type)
-$button = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $both)
-if ($null -eq $button) { $targets | ConvertTo-Json -Compress; throw 'Named Button target absent' }
-if ($null -eq $button) { throw 'Native Einstellungen target absent' }
-if ($button.Current.IsOffscreen -or -not $button.Current.IsEnabled) { throw 'Settings semantic target not visible/enabled' }
-$pattern = $button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern)
-$pattern.Invoke()
-@{name=$button.Current.Name; control_type=$button.Current.ControlType.ProgrammaticName; offscreen=$button.Current.IsOffscreen; pid=$button.Current.ProcessId; invoke='PASS'; targets=$targets; proxy_assembly=$proxies.FullName} | ConvertTo-Json -Compress
-""".replace('__PID__', str(os.getpid()))
-    result = subprocess.run(
-        ['powershell.exe', '-NoProfile', '-NonInteractive', '-Command', script],
-        capture_output=True,
-        text=True,
-        encoding='utf-8',
-        errors='replace',
-        timeout=20,
-        creationflags=subprocess.CREATE_NO_WINDOW,
-    )
-    if result.returncode:
-        state['error'] = result.stdout + result.stderr
-    else:
-        state['uia'] = json.loads(result.stdout.strip().splitlines()[-1])
+def invoke_settings_uia(state, hwnd):
+    from c1_windows_uia import invoke_button
 
-
-_invoke_settings_uia = invoke_settings_uia
-
-
-def invoke_settings_uia(state):
     try:
-        _invoke_settings_uia(state)
+        state['native'] = {}
+        state['uia'] = invoke_button(hwnd, state['native'])
     except Exception:
         import traceback
 
@@ -239,7 +202,9 @@ class StorageProbe(Base):
             semantic = {}
             self.semantic_probe = semantic
             threading.Thread(
-                target=invoke_settings_uia, args=(semantic,), daemon=True
+                target=invoke_settings_uia,
+                args=(semantic, self.settings_accessibility['hwnd']),
+                daemon=True,
             ).start()
             yield from self.wait(
                 lambda: self.active_debug is not None or 'error' in semantic,
@@ -286,12 +251,18 @@ class StorageProbe(Base):
             yield from self.wait(lambda: name.text == 'ciwin', 'Name input missing')
             yield from self.action('Speichern')
             yield from self.wait(
-                lambda: len(self.persistence.store.records) == 1,
-                'Named comparison missing',
+                lambda: (
+                    len(self.persistence.store.records) == 1
+                    and self.active_selector is not None
+                ),
+                'Named comparison callback/list missing',
             )
             if self.active_selector:
                 self.click(self.active_selector[3])
-                yield 0.4
+                yield from self.wait_click(
+                    lambda: self.active_selector is None,
+                    'Saved list closed before next action',
+                )
             self.click(self.settings_button)
             yield 0.4
             export_path = base / 'NTE_Vergleiche_CI.json'

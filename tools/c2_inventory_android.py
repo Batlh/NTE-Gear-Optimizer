@@ -227,12 +227,41 @@ try:
         lambda s: s['inputs']['current:ScaleDirect']['rect'], lambda s: s['page_scroll']
     )
     tap(rect, s, 'Aktuelle Gesamtwerte')
+    wait(
+        lambda s: s['inputs']['current:ScaleDirect']['focus'],
+        'Current field not focused',
+    )
+    # A tap initiates IME binding asynchronously. Send exactly one text event
+    # only after the actual current manager/service window state is ready.
+    from android_ime_state import read_ime_state
+
+    deadline = time.monotonic() + 20
+    while True:
+        manager = ui.adb('shell', 'dumpsys', 'input_method')
+        try:
+            shown = read_ime_state(manager)['shown']
+        except ValueError:
+            shown = False
+        if shown:
+            break
+        assert time.monotonic() < deadline, 'Current field IME not ready'
+        time.sleep(0.1)
+    (ui.out / 'current_total_ime_before.txt').write_text(
+        manager, encoding='utf-8', newline='\n'
+    )
     ui.adb('shell', 'input', 'text', '2560')
+    s = wait(
+        lambda s: s['inputs']['current:ScaleDirect']['text'] == '2560',
+        'Single OS text event not visible',
+    )
+    (ui.out / 'current_total_after_input.json').write_text(
+        json.dumps(s, ensure_ascii=False), encoding='utf-8', newline='\n'
+    )
+    ui.adb('shell', 'input', 'keyevent', '4')
     wait(
         lambda s: s['comparison_inputs']['current'].get('ScaleDirect') == '2560',
         'Current total input missing',
     )
-    ui.adb('shell', 'input', 'keyevent', '4')
     s = ui.fresh()
     tap(s['next'], s, 'Weiter')
     for slot in ('x', 'y'):
@@ -345,6 +374,17 @@ try:
     )
 except Exception:
     failure = traceback.format_exc()
+    try:
+        (ui.out / 'failure_probe.json').write_text(
+            json.dumps(ui.state(), ensure_ascii=False), encoding='utf-8', newline='\n'
+        )
+        (ui.out / 'failure_input_method.txt').write_text(
+            ui.adb('shell', 'dumpsys', 'input_method'), encoding='utf-8', newline='\n'
+        )
+    except Exception:
+        (ui.out / 'failure_diagnostic_error.txt').write_text(
+            traceback.format_exc(), encoding='utf-8', newline='\n'
+        )
 finally:
     result = {
         'status': 'FAIL' if failure else 'PASS',

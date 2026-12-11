@@ -15,8 +15,11 @@ root = Path(__file__).resolve().parents[1]
 base = root / 'build/c1_storage_windows'
 base.mkdir(parents=True, exist_ok=True)
 if len(sys.argv) == 1:
-    for mode in ('prepare', 'reopen'):
-        subprocess.run([sys.executable, __file__, mode], check=True)
+    codes = [
+        subprocess.run([sys.executable, __file__, mode], check=False).returncode
+        for mode in ('prepare', 'reopen')
+    ]
+    assert codes == [0, 0], codes
     raise SystemExit(0)
 mode = sys.argv[1]
 assert mode in ('prepare', 'reopen')
@@ -100,6 +103,8 @@ def invoke_settings_uia(state):
     script = r"""
 Add-Type -AssemblyName UIAutomationClient
 Add-Type -AssemblyName UIAutomationTypes
+$proxies = [System.Reflection.Assembly]::Load('UIAutomationClientsideProviders, Version=4.0.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35')
+[System.Windows.Automation.ClientSettings]::RegisterClientSideProviderAssembly($proxies.GetName())
 $condition = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ProcessIdProperty, __PID__)
 $root = [System.Windows.Automation.AutomationElement]::RootElement.FindFirst([System.Windows.Automation.TreeScope]::Children, $condition)
 if ($null -eq $root) { throw 'Own app root absent' }
@@ -114,7 +119,7 @@ if ($null -eq $button) { throw 'Native Einstellungen target absent' }
 if ($button.Current.IsOffscreen -or -not $button.Current.IsEnabled) { throw 'Settings semantic target not visible/enabled' }
 $pattern = $button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern)
 $pattern.Invoke()
-@{name=$button.Current.Name; control_type=$button.Current.ControlType.ProgrammaticName; offscreen=$button.Current.IsOffscreen; pid=$button.Current.ProcessId; invoke='PASS'; targets=$targets} | ConvertTo-Json -Compress
+@{name=$button.Current.Name; control_type=$button.Current.ControlType.ProgrammaticName; offscreen=$button.Current.IsOffscreen; pid=$button.Current.ProcessId; invoke='PASS'; targets=$targets; proxy_assembly=$proxies.FullName} | ConvertTo-Json -Compress
 """.replace('__PID__', str(os.getpid()))
     result = subprocess.run(
         ['powershell.exe', '-NoProfile', '-NonInteractive', '-Command', script],
@@ -241,19 +246,35 @@ class StorageProbe(Base):
                 'UIA settings invoke not delivered',
                 25,
             )
-            assert 'error' not in semantic, semantic
             yield from self.wait(
                 lambda: 'uia' in semantic or 'error' in semantic, 'UIA result absent'
             )
-            assert 'error' not in semantic, semantic
-            assert semantic['uia']['name'] == 'Einstellungen'
-            self.evidence.append(
-                {
-                    'name': 'WINDOWS_SETTINGS_UIA_NAME_INVOKE',
-                    'status': 'PASS',
-                    'uia': semantic['uia'],
-                }
-            )
+            if 'error' in semantic:
+                # Preserve FAIL. Independent physical mouse/storage cases can
+                # still give useful evidence; no API/app-state injection.
+                self.evidence.append(
+                    {
+                        'name': 'WINDOWS_SETTINGS_UIA_NAME_INVOKE',
+                        'status': 'FAIL',
+                        'error': semantic['error'],
+                    }
+                )
+                self.semantic_failure = semantic['error']
+                self.click(self.settings_button)
+                yield from self.wait(
+                    lambda: self.active_debug is not None,
+                    'Ordinary settings click did not open',
+                )
+            else:
+                assert semantic['uia']['name'] == 'Einstellungen'
+                assert semantic['uia']['control_type'] == 'ControlType.Button'
+                self.evidence.append(
+                    {
+                        'name': 'WINDOWS_SETTINGS_UIA_NAME_INVOKE',
+                        'status': 'PASS',
+                        'uia': semantic['uia'],
+                    }
+                )
             assert not any(
                 k.startswith('Bildschirm anlassen') for k in self.active_debug[1]
             )
@@ -415,6 +436,7 @@ class StorageProbe(Base):
             )
             self.capture_view(out, 'saved_202')
         yield 0.5
+        assert not getattr(self, 'semantic_failure', None), self.semantic_failure
 
 
 app = StorageProbe()

@@ -482,6 +482,11 @@ keinen Gerätetest mit nativer Samsung-Bildfrequenz.
 
 ## Phase 2C-2b – Inventarleistung
 
+Bekannt offen: Das Inventar-Scrollziel ist in der Windows-CI noch nicht
+erreicht. Eine experimentelle Vorzeichnung der Zeilen wurde nach schlechteren
+Messwerten verworfen; diese Testfassung nutzt die Originaldarstellung mit
+festem Zeilenpool. Der Samsung-Test darf erst nach Review beginnen.
+
 Nur nach Review-Freigabe installieren; Update ohne Deinstallation, Signatur bleibt gleich.
 Die Datei INVENTAR_TEST_2000_SYNTHETISCH.json enthält ausschließlich synthetische Teststücke, keine eigenen Drops. Über Einstellungen → Inventar → Inventar importieren laden; die importierten Stücke sind an ihren SYNTHETIC-Quellen erkennbar. Ein unverändert erneuter Import wird übersprungen; nichts wird still ersetzt.
 

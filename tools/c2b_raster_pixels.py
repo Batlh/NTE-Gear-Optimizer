@@ -6,6 +6,23 @@ from ctypes import wintypes
 
 def compare_rows(app, scroll, out):
     assert os.environ.get('GITHUB_ACTIONS') == 'true' and sys.platform == 'win32'
+    if getattr(scroll, 'raster_enabled', None) is False:
+        # The failed optimization was withdrawn from production. There is
+        # no second rendering path to compare; do not call this pixel PASS.
+        assert not scroll.row_caches and not any(scroll.raster_stats().values())
+        (out / 'row_native_pixel_comparison.json').write_text(
+            json.dumps(
+                {
+                    'status': 'NOT_APPLICABLE_EXPERIMENT_WITHDRAWN',
+                    'active_path': 'ORIGINAL_LIVE_CANVAS',
+                    'source': 'PERFORMANCE_FINDINGS_03.json; failed experimental screenshots retained',
+                }
+            )
+            + '\n',
+            encoding='utf-8',
+            newline='\n',
+        )
+        return []
     from PIL import ImageGrab, ImageChops
     from kivy.core.window import Window
 

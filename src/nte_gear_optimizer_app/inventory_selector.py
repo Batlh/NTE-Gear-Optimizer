@@ -23,6 +23,7 @@ def visible_indexes(count, height, stride, scroll_y):
 
 class InventorySelector(ResponsiveScrollView):
     bounded_pool = True
+    raster_enabled = False
 
     def __init__(self, entries, current, callback, debug=None, **kwargs):
         self.trace = debug.trace if debug else None
@@ -62,11 +63,10 @@ class InventorySelector(ResponsiveScrollView):
             row = SelectorRow(size_hint=(None, None))
             self.pool.append(row)
             self.layout_manager.add_widget(row)
-            from .row_raster_cache import RowRasterCache
-
-            self.row_caches.append(
-                RowRasterCache(row, lambda cb: Clock.create_trigger(cb, -1))
-            )
+            # Keep original live canvas. The retained row-FBO experiment was
+            # withdrawn: native Draw/motion results regressed and its strict
+            # visual guard failed. An empty cache list is explicit evidence
+            # that no experimental capture/replacement is active.
             self.pool_stats['constructed'] += 1
         for row in self.pool:
             row.size = (self.width, self.stride - dp(4))

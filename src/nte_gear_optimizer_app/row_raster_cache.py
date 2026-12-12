@@ -1,4 +1,9 @@
-"""Bounded reusable row render targets. Widgets/IDs/touch handling stay live.
+"""WITHDRAWN experiment, retained as required; not instantiated by the app.
+
+Native Windows results: Draw up to 86ms and strict pixel guard failed.
+The production inventory selector uses its original live row canvas.
+
+Bounded reusable row render targets. Widgets/IDs/touch handling stay live.
 
 No Kivy import until the native backend is actually constructed on the UI
 thread. Pending/failed captures always restore the original canvas: an old

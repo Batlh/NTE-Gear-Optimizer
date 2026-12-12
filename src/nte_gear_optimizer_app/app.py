@@ -1655,7 +1655,23 @@ class ComparisonApp(App):
         if self.persistence.store.current and self.persistence.store.current.get(
             'inventory_refs'
         ):
-            self.inventory_menu.ensure(self.settings_menu.refresh_integrity_notice)
+            # Saved comparison inputs are independently available. Reference
+            # inventory I/O must not compete with the first interactive frame.
+            def after_first_frame(*_):
+                Window.unbind(on_flip=after_first_frame)
+
+                def load_references(dt):
+                    if (
+                        self.inventory_menu.store is None
+                        and not self.inventory_menu.loading
+                    ):
+                        self.inventory_menu.ensure(
+                            self.settings_menu.refresh_integrity_notice
+                        )
+
+                Clock.schedule_once(load_references, 0)
+
+            Window.bind(on_flip=after_first_frame)
 
         if platform == 'android':
             from .android_ci import install_probe

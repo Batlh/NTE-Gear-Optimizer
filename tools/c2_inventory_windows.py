@@ -146,6 +146,45 @@ class InventoryProbe(Parent):
         yield 0.4
         assert 'error' not in state, state
 
+    def inventory_drag(self, scroll, direction):
+        from ctypes import wintypes
+
+        before = scroll.scroll_y
+        native = ns['ns']['native_button']
+        native(scroll, None)
+        point = wintypes.POINT()
+        ctypes.windll.user32.GetCursorPos(ctypes.byref(point))
+        self.inventory_drag_done = False
+        self.inventory_drag_error = None
+
+        def gesture():
+            try:
+                ctypes.windll.user32.mouse_event(0x0002, 0, 0, 0, 0)
+                started = time.perf_counter()
+                for i in range(1, 97):
+                    time.sleep(max(0, started + i / 120 - time.perf_counter()))
+                    ctypes.windll.user32.SetCursorPos(
+                        point.x, point.y + direction * round(i * 180 / 96)
+                    )
+            except Exception as error:
+                self.inventory_drag_error = str(error)
+            finally:
+                ctypes.windll.user32.mouse_event(0x0004, 0, 0, 0, 0)
+                self.inventory_drag_done = True
+
+        threading.Thread(target=gesture, daemon=True).start()
+        yield from self.wait(
+            lambda: (
+                self.inventory_drag_done
+                and not self.active_touches
+                and self.debug.scroll_observer.metrics.current is None
+            ),
+            'Native scroll settle',
+            30,
+        )
+        assert self.inventory_drag_error is None, self.inventory_drag_error
+        assert scroll.scroll_y != before
+
     def scenarios(self):
         self.file_dialog_runs = []
         if phase == 'prepare':
@@ -383,41 +422,8 @@ class InventoryProbe(Parent):
 
             scroll = self.active_selector[2]
             pool_before = dict(getattr(scroll, 'pool_stats', {}))
-            before = scroll.scroll_y
-            native = ns['ns']['native_button']
-            native(scroll, None)
-            point = wintypes.POINT()
-            ctypes.windll.user32.GetCursorPos(ctypes.byref(point))
-            self.inventory_drag_done = False
-            self.inventory_drag_error = None
-
-            def gesture():
-                try:
-                    ctypes.windll.user32.mouse_event(0x0002, 0, 0, 0, 0)
-                    started = time.perf_counter()
-                    for i in range(1, 97):
-                        time.sleep(max(0, started + i / 120 - time.perf_counter()))
-                        ctypes.windll.user32.SetCursorPos(
-                            point.x, point.y - round(i * 180 / 96)
-                        )
-                except Exception as error:
-                    self.inventory_drag_error = str(error)
-                finally:
-                    ctypes.windll.user32.mouse_event(0x0004, 0, 0, 0, 0)
-                    self.inventory_drag_done = True
-
-            threading.Thread(target=gesture, daemon=True).start()
-            yield from self.wait(
-                lambda: (
-                    self.inventory_drag_done
-                    and not self.active_touches
-                    and self.debug.scroll_observer.metrics.current is None
-                ),
-                'Native scroll settle',
-                30,
-            )
-            assert self.inventory_drag_error is None, self.inventory_drag_error
-            assert scroll.scroll_y != before
+            for direction in (-1, 1, -1):
+                yield from self.inventory_drag(scroll, direction)
             profile = self.debug.scroll_observer.summary()
             pool_after = dict(getattr(scroll, 'pool_stats', {}))
             assert pool_after['constructed'] == pool_before['constructed'], (
@@ -452,6 +458,71 @@ class InventoryProbe(Parent):
                 }
             )
             self.capture_view(out, 'inventory_2000')
+            # Additive causal diagnostics only, NEVER substituted for the
+            # normal three-gesture product profile saved above.
+            from kivy.core.window import Window
+
+            diagnostic_before = {
+                g['touch_id'] for g in self.debug.scroll_observer.summary()['gestures']
+            }
+            self.debug.variants.settings.request('gpu_finish', True)
+            yield 0.6
+            assert self.debug.variants.settings.flags['gpu_finish']
+            try:
+                yield from self.inventory_drag(scroll, 1)
+                (out / 'inventory_DIAGNOSTIC_GPU_WAIT.json').write_text(
+                    json.dumps(
+                        {
+                            'scope': 'DIAGNOSTIC_GPU_SYNC_PERTURBS_TIMING_NOT_GOAL_PROOF',
+                            'gesture_records': [
+                                g
+                                for g in self.debug.scroll_observer.summary()[
+                                    'gestures'
+                                ]
+                                if g['touch_id'] not in diagnostic_before
+                            ],
+                        },
+                        ensure_ascii=False,
+                    ),
+                    encoding='utf-8',
+                    newline='\n',
+                )
+            finally:
+                self.debug.variants.settings.request('gpu_finish', False)
+            yield 0.6
+            # Keep all widgets, input state and formulas intact; suppress only
+            # the underlying page canvas in this CI-only diagnostic gesture.
+            # Modal list stays visible. Restore exact canvas position even on
+            # failure; no such suppression exists in the shipped application.
+            diagnostic_before = {
+                g['touch_id'] for g in self.debug.scroll_observer.summary()['gestures']
+            }
+            canvas = Window.canvas
+            background = self.root_box.canvas
+            original_position = canvas.children.index(background)
+            canvas.remove(background)
+            try:
+                yield from self.inventory_drag(scroll, -1)
+                (out / 'inventory_DIAGNOSTIC_NO_PAGE_DRAW.json').write_text(
+                    json.dumps(
+                        {
+                            'scope': 'DIAGNOSTIC_UNDERLYING_PAGE_CANVAS_REMOVED_NOT_GOAL_PROOF',
+                            'gesture_records': [
+                                g
+                                for g in self.debug.scroll_observer.summary()[
+                                    'gestures'
+                                ]
+                                if g['touch_id'] not in diagnostic_before
+                            ],
+                        },
+                        ensure_ascii=False,
+                    ),
+                    encoding='utf-8',
+                    newline='\n',
+                )
+            finally:
+                canvas.insert(original_position, background)
+            yield 0.6
         yield 0.5
 
 

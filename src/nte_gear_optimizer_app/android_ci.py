@@ -357,6 +357,10 @@ def install_probe(app):
                 'load_ms': app.inventory_menu.last_load_ms,
                 'selector_warmup': app.inventory_menu.selector_warmup.snapshot(),
                 'list_visible_ms': app.inventory_menu.last_list_visible_ms,
+                'raster_stats': app.active_selector[2].raster_stats()
+                if app.active_selector
+                and hasattr(app.active_selector[2], 'raster_stats')
+                else {},
                 'pool_stats': dict(getattr(app.active_selector[2], 'pool_stats', {}))
                 if app.active_selector
                 else {},

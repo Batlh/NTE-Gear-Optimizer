@@ -444,11 +444,19 @@ class InventoryProbe(Parent):
             from ctypes import wintypes
 
             scroll = self.active_selector[2]
+            from c2b_raster_pixels import compare_rows
+
+            yield from compare_rows(self, scroll, out)
+            raster_before = scroll.raster_stats()
             pool_before = dict(getattr(scroll, 'pool_stats', {}))
             for direction in (-1, 1, -1):
                 yield from self.inventory_drag(scroll, direction)
             profile = self.debug.scroll_observer.summary()
             pool_after = dict(getattr(scroll, 'pool_stats', {}))
+            assert scroll.raster_stats()['failures'] == 0
+            assert (
+                scroll.raster_stats()['allocations'] == raster_before['allocations']
+            ), 'Render targets were not fully warmed before gesture'
             assert pool_after['constructed'] == pool_before['constructed'], (
                 'Widget creation during inventory gesture'
             )
@@ -458,6 +466,7 @@ class InventoryProbe(Parent):
             (out / 'inventory_pool_measurement.json').write_text(
                 json.dumps(
                     {
+                        'raster_stats': scroll.raster_stats(),
                         'before': pool_before,
                         'after': pool_after,
                         'list_first_visible_ms': self.inventory_menu.last_list_visible_ms,

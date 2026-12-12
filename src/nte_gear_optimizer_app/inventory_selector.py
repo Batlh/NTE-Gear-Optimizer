@@ -32,6 +32,7 @@ class InventorySelector(ResponsiveScrollView):
         self.entries = tuple(entries)
         self.current = current
         self.geometry_active = False
+        self.row_caches = []
         self.pool = []
         self.rows = {}
         self.pool_stats = {
@@ -61,6 +62,11 @@ class InventorySelector(ResponsiveScrollView):
             row = SelectorRow(size_hint=(None, None))
             self.pool.append(row)
             self.layout_manager.add_widget(row)
+            from .row_raster_cache import RowRasterCache
+
+            self.row_caches.append(
+                RowRasterCache(row, lambda cb: Clock.create_trigger(cb, -1))
+            )
             self.pool_stats['constructed'] += 1
         for row in self.pool:
             row.size = (self.width, self.stride - dp(4))
@@ -112,6 +118,12 @@ class InventorySelector(ResponsiveScrollView):
             row.disabled = True
         self.rows = keep
 
+    def raster_stats(self):
+        return {
+            key: sum(c.stats[key] for c in self.row_caches)
+            for key in ('allocations', 'captures', 'live_fallbacks', 'failures')
+        }
+
     def rendered_rows(self):
         return [(w.value, w.name, w) for _, w in sorted(self.rows.items())]
 
@@ -119,5 +131,7 @@ class InventorySelector(ResponsiveScrollView):
         self.select_callback = None
         self.render_variants = None
         self._geometry_trigger.cancel()
+        for cache in self.row_caches:
+            cache.close()
         for row in self.pool:
             row.press_valid = False

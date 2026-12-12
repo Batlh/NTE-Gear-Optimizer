@@ -446,7 +446,7 @@ class InventoryProbe(Parent):
             scroll = self.active_selector[2]
             from c2b_raster_pixels import compare_rows
 
-            yield from compare_rows(self, scroll, out)
+            pixel_rows = yield from compare_rows(self, scroll, out)
             raster_before = scroll.raster_stats()
             pool_before = dict(getattr(scroll, 'pool_stats', {}))
             for direction in (-1, 1, -1):
@@ -555,6 +555,9 @@ class InventoryProbe(Parent):
             finally:
                 canvas.insert(original_position, background)
             yield 0.6
+            # Preserve the strict pixel failure; performance files above are
+            # diagnostic evidence, never permission to promote a failed UI.
+            assert all(v['max_channel_delta'] <= 2 for v in pixel_rows), pixel_rows
         yield 0.5
 
 

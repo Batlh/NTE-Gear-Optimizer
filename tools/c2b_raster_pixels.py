@@ -20,16 +20,23 @@ def compare_rows(app, scroll, out):
     assert api.GetWindowRect(handle, ctypes.byref(bounds)) and api.ClientToScreen(
         handle, ctypes.byref(origin)
     )
+    # Let the independent scrollbar fade settle before either screenshot.
+    # Otherwise its animation can differ even with identical row rendering.
+    yield 1.2
+    cached = ImageGrab.grab(window=handle).convert('RGB')
+    # Pillow's HWND capture here contains the client image (900x700), not
+    # GetWindowRect's 916x739 frame. Do not shift row crops by the title bar.
+    assert cached.size == tuple(map(round, Window.size)), (cached.size, Window.size)
     vx, vy = scroll.to_window(scroll.x, scroll.y)
     boxes = []
     for _, _, row in scroll.rendered_rows():
         x, y = row.to_window(row.x, row.y)
         if y >= vy and y + row.height <= vy + scroll.height:
             box = (
-                round(origin.x - bounds.left + x),
-                round(origin.y - bounds.top + Window.height - y - row.height),
-                round(origin.x - bounds.left + x + row.width),
-                round(origin.y - bounds.top + Window.height - y),
+                round(x),
+                round(Window.height - y - row.height),
+                round(x + row.width),
+                round(Window.height - y),
             )
             boxes.append((row.value, box))
     assert boxes, 'No fully visible inventory row for native pixel comparison'
@@ -44,7 +51,6 @@ def compare_rows(app, scroll, out):
         for _, _, row in scroll.rendered_rows()
         if row.opacity > 0
     )
-    cached = ImageGrab.grab(window=handle).convert('RGB')
     cached.save(out / 'row_cache_native.png')
     for c in scroll.row_caches:
         c.live()
@@ -70,6 +76,10 @@ def compare_rows(app, scroll, out):
                 {
                     'scope': 'Actual isolated Windows window; all fully visible inventory rows, cache vs original same widgets/content. Only <=2/255 GPU rounding allowed.',
                     'rows': rows,
+                    'status': 'PASS'
+                    if all(v['max_channel_delta'] <= 2 for v in rows)
+                    else 'FAIL',
+                    'failure_deferred_until_after_performance': True,
                 },
                 indent=2,
             )
@@ -77,8 +87,10 @@ def compare_rows(app, scroll, out):
             encoding='utf-8',
             newline='\n',
         )
-        assert all(v['max_channel_delta'] <= 2 for v in rows), rows
     finally:
         for c in scroll.row_caches:
             c.invalidate()
     yield 0.35
+    # A failure remains a failed native job, but collect causal performance
+    # evidence first. No threshold/expectation is relaxed to produce PASS.
+    return rows

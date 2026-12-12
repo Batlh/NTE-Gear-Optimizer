@@ -160,6 +160,14 @@ class KivyRowBackend:
         if getattr(pending, 'is_triggered', False):
             pending.cancel()
             row.texture_update()
+        # KV canvas expressions are deferred until Builder.sync(). This
+        # capture runs before the normal pre-draw sync: row.pos/text may
+        # already be current while its vertices still use the old position.
+        # Synchronize after a pending label update and before offscreen draw.
+        # This runs only for a dirty/newly visible row, never for mere motion.
+        from kivy.lang import Builder
+
+        Builder.sync()
         frame.translation.x = -row.x
         frame.translation.y = -row.y
         with texture_binding_guard():

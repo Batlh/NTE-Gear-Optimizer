@@ -61,3 +61,48 @@ def test_user_opened_inventory_before_scheduled_load_is_not_started_twice(monkey
     app.inventory_menu.loading = True
     scheduled.pop()(0)
     assert not calls
+
+
+def test_manual_inventory_callback_also_finishes_reference_indicator(monkeypatch):
+    import time
+
+    source = Path(__file__).parents[1] / 'src/nte_gear_optimizer_app/inventory_menu.py'
+    node = next(
+        n
+        for n in ast.parse(source.read_text(encoding='utf-8')).body
+        if isinstance(n, ast.ClassDef) and n.name == 'InventoryMenu'
+    )
+    events = []
+
+    class Store:
+        def __init__(self, *args, **kwargs):
+            self.records = []
+            self.notices = []
+
+        def load(self):
+            return self
+
+    scope = {'InventoryStore': Store, 'perf_counter': time.perf_counter}
+    exec(compile(ast.Module(body=[node], type_ignores=[]), str(source), 'exec'), scope)
+    cls = scope['InventoryMenu']
+    menu = cls.__new__(cls)
+    menu.store = None
+    menu.loading = False
+    settings = SimpleNamespace(
+        refresh_integrity_notice=lambda: events.append('reference_notice'),
+        messages=[],
+        notice=lambda *a: None,
+    )
+    persistence = SimpleNamespace(
+        store=SimpleNamespace(records=[], app_version='test'),
+        emit=lambda *a, **kw: None,
+        submit=lambda worker, done: done(worker()),
+    )
+    menu.app = SimpleNamespace(
+        settings_menu=settings,
+        persistence=persistence,
+        user_data_dir='unused_fake',
+        vm=SimpleNamespace(catalog={}),
+    )
+    menu.ensure(lambda: events.append('manual_inventory'))
+    assert events == ['reference_notice', 'manual_inventory']

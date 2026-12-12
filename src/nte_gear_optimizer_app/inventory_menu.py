@@ -111,6 +111,10 @@ class InventoryMenu:
                 self.settings.notice(
                     'Inventarhinweise vorhanden; Einzelheiten unter Einstellungen → Hinweise.'
                 )
+            # A user can open the inventory before deferred startup I/O.
+            # Its own callback must still finish the existing reference notice.
+            if callback != self.settings.refresh_integrity_notice:
+                self.settings.refresh_integrity_notice()
             callback()
 
         self.p.submit(load, done)

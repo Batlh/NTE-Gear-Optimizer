@@ -4,6 +4,29 @@ import ctypes, json, os, subprocess, sys, threading, time
 from pathlib import Path
 
 assert os.environ.get('GITHUB_ACTIONS') == 'true' and sys.platform == 'win32'
+# Match the shipped TEST bundle's real metadata boundary, as a10 CI does.
+# No runtime flags are forced; GPU diagnostics remain unavailable outside a
+# metadata-marked test build. This file exists only in the isolated CI checkout.
+metadata_path = Path(__file__).resolve().parents[1] / 'BUILD_METADATA.json'
+if not metadata_path.exists():
+    metadata_path.write_text(
+        json.dumps(
+            {
+                'test_build': True,
+                'commit': os.environ['GITHUB_SHA'],
+                'emulator_test_only': False,
+                'app_version': '0.29.0 Phase 2C-2b (CI source test)',
+            }
+        )
+        + '\n',
+        encoding='utf-8',
+        newline='\n',
+    )
+else:
+    assert (
+        json.loads(metadata_path.read_text(encoding='utf-8')).get('test_build') is True
+    )
+
 if len(sys.argv) == 1:
     codes = []
     for args in [('prepare',), ('reopen',), ('reopen', 'bulk')]:

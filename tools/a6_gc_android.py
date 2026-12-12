@@ -206,6 +206,21 @@ finally:
         encoding='utf-8',
         newline='\n',
     )
-    (out / 'app_logcat.txt').write_text(ui.app_logs(), encoding='utf-8', newline='\n')
-    ui.collect_private_debug()
+    if failure:
+        # A dead PID is itself evidence, not permission to lose the system
+        # crash/exit reason. Keep the primary result and final assertion.
+        from native_failure_capture import capture_android_failure
+
+        capture_android_failure(
+            out,
+            ui.adb,
+            lambda: subprocess.check_output(['adb', 'exec-out', 'screencap', '-p']),
+            ui.app_logs,
+            ui.collect_private_debug,
+        )
+    else:
+        (out / 'app_logcat.txt').write_text(
+            ui.app_logs(), encoding='utf-8', newline='\n'
+        )
+        ui.collect_private_debug()
 assert not failure, failure

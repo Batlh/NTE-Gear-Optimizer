@@ -382,6 +382,7 @@ class InventoryProbe(Parent):
             from ctypes import wintypes
 
             scroll = self.active_selector[2]
+            pool_before = dict(getattr(scroll, 'pool_stats', {}))
             before = scroll.scroll_y
             native = ns['ns']['native_button']
             native(scroll, None)
@@ -418,6 +419,25 @@ class InventoryProbe(Parent):
             assert self.inventory_drag_error is None, self.inventory_drag_error
             assert scroll.scroll_y != before
             profile = self.debug.scroll_observer.summary()
+            pool_after = dict(getattr(scroll, 'pool_stats', {}))
+            assert pool_after['constructed'] == pool_before['constructed'], (
+                'Widget creation during inventory gesture'
+            )
+            assert pool_after['geometry_updates'] == pool_before['geometry_updates'], (
+                'List relayout during inventory gesture'
+            )
+            (out / 'inventory_pool_measurement.json').write_text(
+                json.dumps(
+                    {
+                        'before': pool_before,
+                        'after': pool_after,
+                        'list_first_visible_ms': self.inventory_menu.last_list_visible_ms,
+                        'scope': 'Actual native Windows OS drag; counters are production events, not configured expectations',
+                    }
+                ),
+                encoding='utf-8',
+                newline='\n',
+            )
             (out / 'inventory_2000_performance.json').write_text(
                 json.dumps(profile, ensure_ascii=False, indent=2),
                 encoding='utf-8',

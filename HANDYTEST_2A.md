@@ -478,3 +478,14 @@ keinen Gerätetest mit nativer Samsung-Bildfrequenz.
    bestätigte Übernahme ändert den Stempel. Kein Rechenverbot aus dem Stempel.
 8. Vergleiche im alten Format 2 importieren und im Format 3 mit Dateiart
    NTE_COMPARISONS exportieren. Bildschirm-anlassen und lesbare Kopfzeile prüfen.
+
+
+## Phase 2C-2b – Inventarleistung
+
+Nur nach Review-Freigabe installieren; Update ohne Deinstallation, Signatur bleibt gleich.
+Die Datei INVENTAR_TEST_2000_SYNTHETISCH.json enthält ausschließlich synthetische Teststücke, keine eigenen Drops. Über Einstellungen → Inventar → Inventar importieren laden; die importierten Stücke sind an ihren SYNTHETIC-Quellen erkennbar. Ein unverändert erneuter Import wird übersprungen; nichts wird still ersetzt.
+
+- Start mit leerem Inventar und nach dem Import vergleichen; erste Altdatei-Ladung wird weiterhin voll geprüft, der nächste normale Schreibvorgang legt den beschleunigten eigenen Prüfstand an.
+- Modul-, Kassetten- und Ark-Liste öffnen; erste Anzeige und erste Wischgeste getrennt beobachten. In beide Richtungen scrollen und vor/nach Umkehr ein Stück öffnen: ID und Inhalt müssen zur getippten Zeile gehören.
+- Kleine und schnelle Wischbewegungen, Ausrollen bis Stillstand, Hintergrund/Rückkehr, anschließend Stück öffnen. Keine neuen Zeichnungs-/Textfehler oder versehentliche Auswahl während Wischgesten.
+- Kurzbericht exportieren: Liste, Finger-Phase, Draw-Spitzen und Datenmenge angeben. CI-Werte ersetzen keine Messung der tatsächlichen Samsung-Anzeige.

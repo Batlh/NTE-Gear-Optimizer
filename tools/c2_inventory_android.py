@@ -359,6 +359,7 @@ try:
     assert 0 < len([r for r in s['modal']['rows'] if r['rect'] is not None]) < 50, (
         'Inventory list not virtualized'
     )
+    pool_before = dict(s['inventory']['pool_stats'])
     measured = []
     for reverse in (False, False, True):
         before_y = s['modal']['scroll_y']
@@ -380,12 +381,20 @@ try:
         ]
         assert new, 'No new native gesture evidence'
         measured.extend(new)
+    assert s['inventory']['pool_stats']['constructed'] == pool_before['constructed']
+    assert (
+        s['inventory']['pool_stats']['geometry_updates']
+        == pool_before['geometry_updates']
+    )
     gestures = measured
     assert gestures, 'No native scroll timing evidence'
     (ui.out / 'inventory_2000_performance.json').write_text(
         json.dumps(
             {
                 'display': s['performance_probe']['display'],
+                'pool_before': pool_before,
+                'pool_after': s['inventory']['pool_stats'],
+                'list_first_visible_ms': s['inventory']['list_visible_ms'],
                 'gestures': gestures,
                 'note': 'CI AVD timing; Samsung native refresh target requires device counterprobe.',
             },

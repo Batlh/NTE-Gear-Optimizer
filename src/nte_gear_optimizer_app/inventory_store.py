@@ -39,7 +39,61 @@ class InventoryStore:
         value = json.loads(payload.decode('utf-8'), object_pairs_hook=I._unique_pairs)
         return value, payload
 
-    def _generation(self, path):
+    def _validation_context(self):
+        # A cache is valid only for the same rules/catalog and build references.
+        # It is derived on commit, never supplied by an inventory import.
+        return {
+            'cache_version': '2C2B_VALIDATOR_1',
+            'schema_sha256': hashlib.sha256(canonical(I.contract())).hexdigest(),
+            'app_version': self.app_version,
+            'data_stamp': data_stamp(self.catalog),
+            'build_ids': sorted(self.build_ids),
+        }
+
+    def _validation_cache(self, result):
+        groups, indexes, diagnostics = [], {}, {}
+        for identifier, warnings in result['diagnostics'].items():
+            key = canonical(warnings)
+            if key not in indexes:
+                indexes[key] = len(groups)
+                groups.append(warnings)
+            diagnostics[identifier] = indexes[key]
+        return {
+            'context': self._validation_context(),
+            'accepted': [r['id'] for r in result['records']],
+            'deferred': [
+                {k: v for k, v in d.items() if k != 'record'}
+                | {'id': d['record']['id']}
+                for d in result['deferred']
+            ],
+            'warning_groups': groups,
+            'diagnostics': diagnostics,
+        }
+
+    def _cached_group(self, records, cache):
+        by_id = {r['id']: r for r in records}
+        accepted = cache['accepted']
+        deferred_ids = [d['id'] for d in cache['deferred']]
+        if (
+            len(by_id) != len(records)
+            or len(set(accepted + deferred_ids)) != len(records)
+            or set(accepted + deferred_ids) != set(by_id)
+        ):
+            raise I.InventoryError('INV-S01', 'Private Prüfzuordnung unvollständig')
+        return {
+            'records': [by_id[i] for i in accepted],
+            'deferred': [
+                {k: v for k, v in d.items() if k != 'id'} | {'record': by_id[d['id']]}
+                for d in cache['deferred']
+            ],
+            'rejected': [],
+            'diagnostics': {
+                i: list(cache['warning_groups'][n])
+                for i, n in cache['diagnostics'].items()
+            },
+        }
+
+    def _generation(self, path, *, force_full=False):
         pointer, _ = self._read_json(path)
         if pointer.get('storage_version') != 1:
             self.read_only = True
@@ -60,13 +114,34 @@ class InventoryStore:
             if len(payload) > I.MAX_BYTES:
                 raise I.InventoryError('INV-E03', 'Private Seite über 16 MiB')
             if hashlib.sha256(payload).hexdigest() != page['sha256']:
+                # Diagnose using the unchanged full import validator, then reject
+                # even a structurally valid but unexpectedly changed page.
+                I.validate_file(payload, catalog=self.catalog, build_ids=self.build_ids)
                 raise I.InventoryError('INV-T01', 'Private Seiten-Prüfsumme abweichend')
-            doc = I.decode(payload)
+            # Raw bytes are authenticated by the private generation metadata.
+            # Imported files never enter this path; commit fully validated them.
+            doc = json.loads(
+                payload.decode('utf-8'),
+                object_pairs_hook=I._unique_pairs,
+                parse_float=I._no_float,
+                parse_constant=I._no_float,
+                parse_int=I.integer_token,
+            )
             records.extend(doc['records'])
         # Relations span transport pages. Validate each once, then resolve
         # against all imported items, without a false per-page orphan failure.
         archives = meta.get('archived', [])
-        result = self._validate_group(records, archived=archives)
+        cache = meta.get('validated')
+        if (
+            not force_full
+            and cache
+            and cache.get('context') == self._validation_context()
+        ):
+            result = self._cached_group(records, cache)
+        else:
+            # Legacy private generations and changed contexts remain fully
+            # checked. Their next normal write installs a current cache.
+            result = self._validate_group(records, archived=archives)
         if not isinstance(archives, list) or any(
             not isinstance(v, str) for v in archives
         ):
@@ -139,7 +214,7 @@ class InventoryStore:
                 self.read_only = True
                 return self
             try:
-                result, archived = self._generation(backup)
+                result, archived = self._generation(backup, force_full=True)
                 self.notices.append(
                     'Inventar-Sicherung geladen; beschädigter Zeiger bleibt erhalten'
                 )
@@ -185,7 +260,16 @@ class InventoryStore:
         for i, payload in enumerate(pages):
             atomic_write(directory / f'part_{i + 1:06d}.json', payload)
             digests.append({'sha256': hashlib.sha256(payload).hexdigest()})
-        meta = canonical({'pages': digests, 'archived': sorted(tombstones)})
+        meta = canonical(
+            {
+                'pages': digests,
+                'archived': sorted(tombstones),
+                'validated': self._validation_cache(result),
+            }
+        )
+        if len(meta) > I.MAX_BYTES:
+            # Cache is optional: never impose a new total-inventory cap.
+            meta = canonical({'pages': digests, 'archived': sorted(tombstones)})
         atomic_write(directory / 'metadata.json', meta)
         pointer = canonical(
             {

@@ -24,7 +24,9 @@ class ScrollGraphics:
         self.body_ref = None
         self.stopped = False
         self.status = 'BASELINE'
-        self.recycled = any(c.__name__ == 'RecycleView' for c in type(scroll).__mro__)
+        self.recycled = bool(getattr(scroll, 'bounded_pool', False)) or any(
+            c.__name__ == 'RecycleView' for c in type(scroll).__mro__
+        )
         self.trigger = Clock.create_trigger(self.stage, -1)
         self.finalize_trigger = Clock.create_trigger(self.update, -1)
         self.layout_retries = 0

@@ -356,6 +356,10 @@ def install_probe(app):
                 'loading': app.inventory_menu.loading,
                 'load_ms': app.inventory_menu.last_load_ms,
                 'selector_warmup': app.inventory_menu.selector_warmup.snapshot(),
+                'list_visible_ms': app.inventory_menu.last_list_visible_ms,
+                'pool_stats': dict(getattr(app.active_selector[2], 'pool_stats', {}))
+                if app.active_selector
+                else {},
                 'record_count': len(app.inventory_menu.store.records)
                 if app.inventory_menu.store
                 else 0,

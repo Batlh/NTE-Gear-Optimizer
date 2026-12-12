@@ -28,6 +28,7 @@ class InventoryMenu:
         self.store = None
         self.loading = False
         self.last_load_ms = None
+        self.last_list_visible_ms = None
         self.draft = None
         self.form_input = None
         self.selected_type = 'MODULE'
@@ -156,9 +157,9 @@ class InventoryMenu:
             ],
         )
 
-    def select(self, title, entries, callback, current=None):
+    def select(self, title, entries, callback, current=None, *, pooled=False):
         self.app.selector_specs[title] = (entries, current)
-        self.app.open_selector(title, entries, callback)
+        self.app.open_selector(title, entries, callback, inventory_pool=pooled)
         if self.app.active_selector is not None:
             popup = self.app.active_selector[1]
             import weakref
@@ -170,6 +171,7 @@ class InventoryMenu:
             self.selector_warmup.request(popup.children[0], 'inventory_selector_entry')
 
     def show_list(self, kind, archived=False, callback=None):
+        opened_at = perf_counter()
         self.selected_type, self.show_archived = kind, archived
         rows = [
             r
@@ -193,7 +195,22 @@ class InventoryMenu:
             + {'MODULE': 'Module', 'CARTRIDGE': 'Kassetten', 'ARK': 'Arks'}[kind]
             + f' ({len(entries)})'
         )
-        self.select(title, entries, callback or self.record_menu)
+        self.select(title, entries, callback or self.record_menu, pooled=True)
+        from kivy.core.window import Window
+
+        popup = self.app.active_selector[1]
+
+        def shown(*_):
+            if (
+                self.app.active_selector is None
+                or self.app.active_selector[1] is not popup
+            ):
+                Window.unbind(on_flip=shown)
+            elif self.app.selector_rows:
+                self.last_list_visible_ms = (perf_counter() - opened_at) * 1000
+                Window.unbind(on_flip=shown)
+
+        Window.bind(on_flip=shown)
 
     def record_menu(self, identifier):
         r = next(r for r in self.store.records if r['id'] == identifier)

@@ -234,7 +234,7 @@ class ComparisonApp(App):
         self.body.add_widget(widget)
 
     @timed('selector_total', frame=True)
-    def open_selector(self, title, entries, callback):
+    def open_selector(self, title, entries, callback, *, inventory_pool=False):
         build_token = (
             self.debug.performance.start(
                 'selector_build', selector=title, step=self.vm.step + 1
@@ -282,7 +282,12 @@ class ComparisonApp(App):
             self.active_selector = None
             callback(value)
 
-        scroll = RecycledSelector(
+        selector_class = RecycledSelector
+        if inventory_pool:
+            from .inventory_selector import InventorySelector
+
+            selector_class = InventorySelector
+        scroll = selector_class(
             entries, self.selector_specs[title][1], select, self.debug
         )
         if self.debug:

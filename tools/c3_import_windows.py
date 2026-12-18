@@ -78,10 +78,16 @@ class ImportProbe(Parent):
             30,
         )
         self.capture_view(out, 'visible_import_progress')
-        self.click(self.active_debug[1]['Abbrechen'])
+        # Wait for the actual OS down/up and the product's accepted cancel.
+        # A completed preflight Future alone says nothing about cancellation;
+        # its pending UI callback may still enqueue a durable commit.
+        yield from self.action('Abbrechen')
         yield from self.wait(
-            lambda: all(f.done() for f in self.persistence.futures),
-            'Cancelled worker not finished',
+            lambda: (
+                control.snapshot()['cancelled']
+                and all(f.done() for f in self.persistence.futures)
+            ),
+            'Native cancel not accepted or worker not finished',
             30,
         )
         yield 0.2

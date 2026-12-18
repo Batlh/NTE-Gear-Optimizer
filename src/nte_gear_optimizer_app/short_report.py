@@ -91,6 +91,13 @@ def readable_event(row):
             'mode',
             'operation',
             'duration_ms',
+            'kind',
+            'accepted',
+            'marked',
+            'rejected',
+            'skipped',
+            'deferred',
+            'cancelled',
             'classification',
             'distance_px',
             'max_distance_px',
@@ -252,6 +259,10 @@ def render_short_report(payload):
             (scroll or {}).get('phase_draw_summary', {}),
             ensure_ascii=False,
             separators=(',', ':'),
+        ),
+        'Importe (Dauer, Mengen und Abbruch):',
+        json.dumps(
+            value.get('import_summary', {}), ensure_ascii=False, separators=(',', ':')
         ),
         'Scroll-Zusammenfassung:',
         json.dumps(

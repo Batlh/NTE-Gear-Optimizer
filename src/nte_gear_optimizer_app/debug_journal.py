@@ -377,6 +377,16 @@ class DebugJournal:
             ),
             'scope': 'Retained current/prior session only. GL surface flip is a presentation proxy, not physical display latency. The currently running export finishes after its file is generated; its completed duration is available in the next report.',
         }
+        imports = [
+            row
+            for row in payload['events']
+            if row.get('event') in ('import_stage', 'import_result')
+        ]
+        payload['import_summary'] = {
+            'events': imports[-20:],
+            'omitted_from_summary': max(0, len(imports) - 20),
+            'scope': 'Latest 20 import events in retained journal; duration/counts/cancellation are recorded observations.',
+        }
         if not full:
             from .short_report import render_short_report
 
@@ -412,6 +422,8 @@ class DebugJournal:
         ]
         heading += [
             '',
+            'Importe (Dauer, Mengen und Abbruch):',
+            json.dumps(payload['import_summary'], ensure_ascii=False, indent=2),
             'Aktueller Zustand:',
             json.dumps(payload['state'], ensure_ascii=False, indent=2),
             '',

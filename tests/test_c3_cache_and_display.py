@@ -77,3 +77,35 @@ def test_legacy_normalization_is_not_lost_on_next_restart(tmp_path):
     second = InventoryStore(tmp_path, catalog, '2C3').load()
     assert second.records == first.records
     assert json.loads(store.path.read_bytes())['commit_id'] == pointer['commit_id']
+
+
+def test_short_report_keeps_import_counts_after_recent_300_events(tmp_path):
+    from nte_gear_optimizer_app.debug_journal import DebugJournal, JSON_MARKER
+
+    journal = DebugJournal(tmp_path / 'journal')
+    journal.emit(
+        'import_result',
+        kind='inventory',
+        accepted=1999,
+        marked=1,
+        rejected=0,
+        skipped=0,
+        deferred=0,
+        duration_ms=4200,
+        cancelled=False,
+    )
+    journal.emit(
+        'import_stage',
+        kind='comparisons',
+        result='cancelled',
+        duration_ms=80,
+        cancelled=True,
+    )
+    for i in range(310):
+        journal.emit('test_observation', index=i)
+    report = journal.report({}, {}, full=False)
+    payload = json.loads(report.split(JSON_MARKER)[1])
+    assert len(payload['events']) == 300
+    assert payload['import_summary']['events'][0]['accepted'] == 1999
+    assert payload['import_summary']['events'][1]['cancelled'] is True
+    assert '4200' in report.split(JSON_MARKER)[0]

@@ -26,5 +26,5 @@ def test_cache_validator_scope_matches_current_order():
     script = (root / '.github/scripts/a10_cache_integrity.py').read_text(
         encoding='utf-8'
     )
-    assert "scope.startswith('nte-2C-2-')" in script
+    assert "scope.startswith('nte-2C-3-')" in script
     assert "scope.startswith('nte-2C-1-')" not in script

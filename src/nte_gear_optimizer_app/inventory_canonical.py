@@ -5,7 +5,7 @@ existing 8192-byte record / 4096-byte header / 16MiB file contracts.
 """
 
 from copy import deepcopy
-import hashlib, json
+import hashlib, json, re
 from .comparison_storage import NonCanonicalNumber
 
 
@@ -61,17 +61,27 @@ def _slow_canonical(value):
 
 def canonical(value):
     def needs_slow(node):
-        if type(node) is int:
-            return node.bit_length() > 1024
-        if node is None or type(node) is bool or isinstance(node, str):
-            return False
-        if isinstance(node, list):
-            return any(needs_slow(v) for v in node)
-        if isinstance(node, dict):
-            if any(not isinstance(key, str) for key in node):
-                raise ValueError('JSON keys must be strings')
-            return any(needs_slow(v) for v in node.values())
-        raise ValueError('Only canonical JSON integers, strings, booleans and null')
+        # Same complete type/key checks, without a Python call and generator
+        # at every JSON node. Large integers still use the bounded slow writer.
+        pending = [node]
+        while pending:
+            child = pending.pop()
+            if type(child) is int:
+                if child.bit_length() > 1024:
+                    return True
+            elif child is None or type(child) is bool or isinstance(child, str):
+                continue
+            elif isinstance(child, list):
+                pending.extend(child)
+            elif isinstance(child, dict):
+                if any(not isinstance(key, str) for key in child):
+                    raise ValueError('JSON keys must be strings')
+                pending.extend(child.values())
+            else:
+                raise ValueError(
+                    'Only canonical JSON integers, strings, booleans and null'
+                )
+        return False
 
     if needs_slow(value):
         return _slow_canonical(value)
@@ -99,3 +109,11 @@ def seal(record):
 def display_integer(value):
     text = integer_text(value)
     return text if len(text) <= 24 else text[:12] + '… (' + str(len(text)) + ' Ziffern)'
+
+
+def display_number(value):
+    """Display only; IDs, canonical values and input parsing stay unchanged."""
+    text = display_integer(value) if type(value) is int else str(value)
+    if re.fullmatch(r'-?[0-9]+(?:\.[0-9]+)?', text):
+        return text.replace('.', ',')
+    return text

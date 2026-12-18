@@ -531,7 +531,7 @@ def decode(payload):
     return value
 
 
-def import_records(payload, catalog, existing=()):
+def import_records(payload, catalog, existing=(), *, control=None):
     doc = decode(payload)
     names = {r['name'] for r in existing}
     records, rejected, notices, summary = [], [], [], []
@@ -545,6 +545,8 @@ def import_records(payload, catalog, existing=()):
     }:
         notices.append('Unbekannte Kopffelder ignoriert')
     for index, item in enumerate(doc['records']):
+        if control:
+            control.progress(index, len(doc['records']))
         try:
             record, ignored = validate_record(item, catalog)
             if any(
@@ -584,6 +586,8 @@ def import_records(payload, catalog, existing=()):
                     'reason': str(error),
                 }
             )
+    if control:
+        control.progress(len(doc['records']), len(doc['records']))
     return {
         'records': records,
         'rejected': rejected,
@@ -727,19 +731,21 @@ class ComparisonStore:
             self.keep_screen_on = prefs['keep_screen_on']
         return self
 
-    def commit(self, *, records=None, current=None, replace_current=False):
+    def commit(
+        self, *, records=None, current=None, replace_current=False, control=None
+    ):
         previous_records, previous_current = self.records, self.current
         if records is not None:
             self.records = records
         if replace_current:
             self.current = current
         try:
-            self.save()
+            self.save(control=control)
         except Exception:
             self.records, self.current = previous_records, previous_current
             raise
 
-    def save(self):
+    def save(self, *, control=None):
         if self.path in self.read_only:
             raise FutureFormat(
                 'Vergleiche nicht überschrieben: neuere oder ungesicherte Datei'
@@ -754,6 +760,8 @@ class ComparisonStore:
         )
         if len(payload) > MAX_BYTES:
             raise StorageError('Speicherdatei größer als 5 MB')
+        if control:
+            control.before_commit()
         atomic_write(self.path, payload)
 
     def save_settings(self, enabled):
@@ -835,9 +843,9 @@ class ComparisonStore:
         ]
         return canonical(envelope(records, data_stamp(self.catalog), self.app_version))
 
-    def import_file(self, payload):
-        result = import_records(payload, self.catalog, self.records)
+    def import_file(self, payload, *, control=None):
+        result = import_records(payload, self.catalog, self.records, control=control)
         if len(self.records) + len(result['records']) > MAX_RECORDS:
             raise StorageError('Maximal 1000 Vergleiche')
-        self.commit(records=self.records + result['records'])
+        self.commit(records=self.records + result['records'], control=control)
         return result

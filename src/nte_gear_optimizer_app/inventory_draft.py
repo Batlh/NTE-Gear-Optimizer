@@ -6,7 +6,7 @@ import re
 import uuid
 
 from .comparison_storage import data_stamp, utc_now
-from .inventory_canonical import seal, integer_token, display_integer
+from .inventory_canonical import seal, integer_token, display_integer, display_number
 from .inventory_codec import evidence, fact_value, validate_record, InventoryError
 
 
@@ -170,4 +170,4 @@ def summary(record):
     else:
         main = record.get('main_stat', {})
     value = fact_value(main.get('value'))
-    return f'{kind} · {rarity} · Stufe {display_integer(level) if level is not None else "unbekannt"} · Hauptwert {value if value is not None else "unbekannt"}'
+    return f'{kind} · {rarity} · Stufe {display_integer(level) if level is not None else "unbekannt"} · Hauptwert {display_number(value) if value is not None else "unbekannt"}'

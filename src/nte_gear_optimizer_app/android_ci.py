@@ -593,6 +593,8 @@ def install_probe(app):
             except Exception as error:
                 state['native_surface'] = {'error': type(error).__name__}
 
+        control = getattr(app.settings_menu, 'import_control', None)
+        state['import_progress'] = control.snapshot() if control is not None else None
         if app.active_selector:
             title, popup, scroll, cancel = app.active_selector
             state['modal'] = {

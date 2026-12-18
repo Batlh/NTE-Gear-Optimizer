@@ -234,7 +234,16 @@ class ComparisonApp(App):
         self.body.add_widget(widget)
 
     @timed('selector_total', frame=True)
-    def open_selector(self, title, entries, callback, *, inventory_pool=False):
+    def open_selector(
+        self,
+        title,
+        entries,
+        callback,
+        *,
+        inventory_pool=False,
+        close_label='Abbrechen',
+        summary=None,
+    ):
         build_token = (
             self.debug.performance.start(
                 'selector_build', selector=title, step=self.vm.step + 1
@@ -261,7 +270,7 @@ class ComparisonApp(App):
             pos=lambda w, v: setattr(background, 'pos', v),
             size=lambda w, v: setattr(background, 'size', v),
         )
-        layout.add_widget(self.label(title, 21))
+        layout.add_widget(self.label(title + ('\n' + summary if summary else ''), 21))
 
         def select(value):
             if self.debug:
@@ -287,13 +296,37 @@ class ComparisonApp(App):
             from .inventory_selector import InventorySelector
 
             selector_class = InventorySelector
-        scroll = selector_class(
-            entries, self.selector_specs[title][1], select, self.debug
-        )
-        if self.debug:
-            self.debug.scroll_observer.attach(scroll, 'selector:' + title)
-        popup.bind(on_dismiss=lambda *_: scroll.close())
+        # A lightweight placeholder preserves the probe interface until rows
+        # exist. Heavy RecycleView/pool construction starts after a real flip.
+        from .selector_shell import SelectorShell, after_first_flip
+
+        scroll = SelectorShell(entries)
         layout.add_widget(scroll)
+
+        def populate():
+            if self.active_selector is None or self.active_selector[1] is not popup:
+                return
+            rows = selector_class(
+                entries, self.selector_specs[title][1], select, self.debug
+            )
+            if self.debug:
+                self.debug.scroll_observer.attach(rows, 'selector:' + title)
+            popup.bind(on_dismiss=lambda *_: rows.close())
+            layout.remove_widget(scroll)
+            layout.add_widget(rows, index=1)
+            self.active_selector = (title, popup, rows, cancel)
+            if self.debug:
+                self.debug.trace.attach_tree(rows)
+                self.debug.journal.emit(
+                    'selector_rows_ready', selector=title, count=len(entries)
+                )
+            inventory = getattr(self, 'inventory_menu', None)
+            if inventory is not None and inventory_pool:
+                inventory.selector_warmup.request(
+                    layout, 'inventory_selector_rows_ready'
+                )
+
+        popup.bind(on_dismiss=lambda *_: scroll.close())
 
         def cancel_selection():
             if self.debug:
@@ -308,7 +341,7 @@ class ComparisonApp(App):
             popup.dismiss(animation=False)
             self.active_selector = None
 
-        cancel = self.button('Abbrechen', cancel_selection)
+        cancel = self.button(close_label, cancel_selection)
         layout.add_widget(cancel)
         popup.add_widget(layout)
         self.active_selector = (title, popup, scroll, cancel)
@@ -330,6 +363,7 @@ class ComparisonApp(App):
                 )
             )
         popup.open(animation=False)
+        after_first_flip(popup, populate)
         if self.debug:
             self.debug.trace.attach_tree(popup)
             self.debug.frame_profiler.queue_inventory(popup, 'selector:' + title)

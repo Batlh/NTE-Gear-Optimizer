@@ -30,6 +30,7 @@ class InventoryStore:
         self.notices = []
         self.diagnostics = {}
         self.read_only = False
+        self._upgrade = None
 
     def _read_json(self, path):
         with path.open('rb') as stream:
@@ -94,7 +95,7 @@ class InventoryStore:
         }
 
     def _generation(self, path, *, force_full=False):
-        pointer, _ = self._read_json(path)
+        pointer, original_pointer = self._read_json(path)
         if pointer.get('storage_version') != 1:
             self.read_only = True
             raise I.InventoryError(
@@ -139,16 +140,17 @@ class InventoryStore:
         ):
             result = self._cached_group(records, cache)
         else:
-            # Legacy private generations and changed contexts remain fully
-            # checked. Their next normal write installs a current cache.
+            # Full validation remains mandatory for legacy/changed contexts.
             result = self._validate_group(records, archived=archives)
+            if not force_full and path == self.path and not result['rejected']:
+                self._upgrade = (directory, meta, original_pointer)
         if not isinstance(archives, list) or any(
             not isinstance(v, str) for v in archives
         ):
             raise I.InventoryError('INV-S01', 'Archiv-Metadaten ungültig')
         return result, set(archives)
 
-    def _validate_group(self, records, *, archived=()):
+    def _validate_group(self, records, *, archived=(), control=None):
         # Per-page raw/size validation is mandatory, but relation resolution
         # uses the complete private generation (not a single export chunk).
         items = [r for r in records if r.get('record_type') != 'ASSIGNMENT']
@@ -162,6 +164,7 @@ class InventoryStore:
                 existing=items,
                 build_ids=self.build_ids,
                 archived=archived,
+                control=control,
             )
             for key in ('records', 'rejected', 'deferred'):
                 results[key].extend(result[key])
@@ -206,6 +209,7 @@ class InventoryStore:
         try:
             result, archived = self._generation(self.path)
         except (ValueError, OSError, KeyError, TypeError) as error:
+            self._upgrade = None
             self.notices.append('Inventar nicht geladen: ' + str(error))
             if self.read_only:
                 return self
@@ -231,9 +235,44 @@ class InventoryStore:
         self.deferred = result['deferred']
         self.archived = archived
         self.notices.extend(r['reason'] for r in result['rejected'])
+        if self._upgrade is not None:
+            try:
+                self._install_checked_cache(result)
+            except (OSError, ValueError, KeyError) as error:
+                self.notices.append('Prüf-Cache nicht gespeichert: ' + str(error))
         return self
 
-    def commit(self, *, records=None, deferred=None, archived=None):
+    def _install_checked_cache(self, result):
+        source, meta, original_pointer = self._upgrade
+        self._upgrade = None
+        updated = {**meta, 'validated': self._validation_cache(result)}
+        meta_bytes = canonical(updated)
+        if len(meta_bytes) > I.MAX_BYTES:
+            return  # Optional cache must never impose a new data limit.
+        generation = uuid.uuid4().hex
+        target = self.directory / 'commits' / generation
+        target.mkdir(parents=True, exist_ok=False)
+        for i, page in enumerate(meta['pages']):
+            name = f'part_{i + 1:06d}.json'
+            payload = (source / name).read_bytes()
+            if hashlib.sha256(payload).hexdigest() != page['sha256']:
+                raise I.InventoryError(
+                    'INV-T01', 'Seite während Cache-Aufbau verändert'
+                )
+            atomic_write(target / name, payload)  # Byte-identical user payload.
+        atomic_write(target / 'metadata.json', meta_bytes)
+        if self.path.read_bytes() != original_pointer:
+            raise I.InventoryError('INV-T01', 'Inventar während Cache-Aufbau verändert')
+        pointer = canonical(
+            {
+                'storage_version': 1,
+                'commit_id': generation,
+                'metadata_sha256': hashlib.sha256(meta_bytes).hexdigest(),
+            }
+        )
+        atomic_write(self.path, pointer)  # Previous generation retained via .bak.
+
+    def commit(self, *, records=None, deferred=None, archived=None, control=None):
         if self.read_only:
             raise I.InventoryError(
                 'INV-E02',
@@ -247,7 +286,7 @@ class InventoryStore:
             raise I.InventoryError(
                 'INV-I01', 'Doppelte Datensatz-ID in lokalem Inventar'
             )
-        result = self._validate_group(all_rows, archived=tombstones)
+        result = self._validate_group(all_rows, archived=tombstones, control=control)
         if result['rejected']:
             raise I.InventoryError(
                 result['rejected'][0]['code'], result['rejected'][0]['reason']
@@ -278,6 +317,8 @@ class InventoryStore:
                 'metadata_sha256': hashlib.sha256(meta).hexdigest(),
             }
         )
+        if control:
+            control.before_commit()
         atomic_write(self.path, pointer)
         self.records = result['records']
         self.diagnostics = result['diagnostics']
@@ -364,16 +405,19 @@ class InventoryStore:
         ]
         return I.export_chunks(rows, data_stamp(self.catalog), self.app_version)
 
-    def plan_import(self, payload):
+    def plan_import(self, payload, *, control=None):
         result = I.validate_file(
             payload,
             catalog=self.catalog,
             existing=self.records,
             build_ids=self.build_ids,
+            control=control,
         )
         old = {r['id']: r for r in self.all_records()}
         additions, conflicts, summary = [], [], []
         for row in result['records'] + [d['record'] for d in result['deferred']]:
+            if control:
+                control.check()
             existing = old.get(row['id'])
             if existing is None:
                 additions.append(row)
@@ -394,7 +438,7 @@ class InventoryStore:
             'summary': summary,
         }
 
-    def apply_import(self, plan, choices):
+    def apply_import(self, plan, choices, *, control=None):
         rows = deepcopy(self.all_records())
         rows.extend(deepcopy(plan['additions']))
         summary = deepcopy(plan['summary'])
@@ -432,5 +476,5 @@ class InventoryStore:
                 else r
                 for r in rows
             ]
-        self.commit(records=rows, deferred=[])
+        self.commit(records=rows, deferred=[], control=control)
         return summary

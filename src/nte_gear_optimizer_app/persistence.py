@@ -43,8 +43,6 @@ class PersistenceController:
         rows = []
         current = self.store.current
         if current:
-            if current['modified']:
-                rows.append('Verändert oder nicht vom Tool erzeugt')
             if current['data_stamp'] != data_stamp(self.vm.catalog):
                 rows.append('Anderer Datenstand – Ergebnis vorläufig')
         return list(dict.fromkeys(rows + self.store.notices))

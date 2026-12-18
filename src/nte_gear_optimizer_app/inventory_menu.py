@@ -17,7 +17,7 @@ from .inventory_draft import (
     SOURCE_ID,
 )
 from .inventory_fields import fields, display_choice
-from .inventory_canonical import integer_text, display_integer
+from .inventory_canonical import integer_text, display_integer, display_number
 from .inventory_codec import fact_value, InventoryError
 from .design_widgets import DesignTextInput
 
@@ -272,7 +272,13 @@ class InventoryMenu:
         for spec in fields(self.draft.record, self.app.vm.catalog):
             parent, key = pointer(self.draft.record, spec['path'])
             value = fact_value(parent[key])
-            shown = display_integer(value) if type(value) is int else str(value)
+            shown = (
+                display_number(value)
+                if spec['path'].endswith('.value')
+                else display_integer(value)
+                if type(value) is int
+                else str(value)
+            )
             text = (
                 {
                     'UNKNOWN': 'unbekannt',
@@ -808,7 +814,14 @@ class InventoryMenu:
             self.import_choices = {}
             self.resolve_conflict(0)
 
-        self.p.submit(lambda: self.store.plan_import(payload), ready)
+        from .import_ui import begin_import
+
+        self.import_control = begin_import(
+            self.settings,
+            lambda control: self.store.plan_import(payload, control=control),
+            ready,
+            kind='inventory_validation',
+        )
 
     def resolve_conflict(self, index):
         conflicts = self.import_plan['conflicts']
@@ -829,9 +842,19 @@ class InventoryMenu:
                 ('Vorhandenes Stück ersetzen', lambda: choose('replace')),
                 ('Als eigene Kopie übernehmen', lambda: choose('copy')),
                 ('Dieses Stück überspringen', lambda: choose('skip')),
-                ('Gesamten Import abbrechen', self.menu),
+                ('Gesamten Import abbrechen', self.cancel_import),
             ],
         )
+
+    def cancel_import(self):
+        self.import_control.cancel()
+        self.p.emit(
+            'import_stage',
+            kind='inventory',
+            result='cancelled',
+            **self.import_control.snapshot(),
+        )
+        self.settings.notice('Import abgebrochen; nichts übernommen.')
 
     def commit_import(self):
         plan = self.import_plan
@@ -863,9 +886,53 @@ class InventoryMenu:
                 for identifier, warnings in plan['diagnostics'].items()
                 for warning in warnings
             )
+            from .import_control import summary_counts, summary_text
+
+            outcomes = []
+            # The final validated records decide accepted/deferred, not merely
+            # the preflight additions. Warnings are details, never extra pieces.
+            old_summary = list(plan['summary'])
+            outcomes.extend(old_summary)
+            incoming = list(plan['additions'])
+            for conflict in plan['conflicts']:
+                choice = self.import_choices[conflict['incoming']['id']]
+                if choice == 'skip':
+                    outcomes.append({'result': 'übersprungen'})
+                else:
+                    incoming.append(conflict['incoming'])
+            deferred_ids = {d['record']['id'] for d in self.store.deferred}
+            for record in incoming:
+                outcomes.append(
+                    {
+                        'result': 'zurückgestellt'
+                        if record['id'] in deferred_ids
+                        else 'markiert'
+                        if record['modified']
+                        else 'übernommen'
+                    }
+                )
+            outcomes.extend({'result': 'abgewiesen'} for _ in plan['rejected'])
+            counts = summary_counts(outcomes)
+            self.p.emit(
+                'import_result',
+                kind='inventory',
+                **counts,
+                **self.import_control.snapshot(),
+            )
             self.settings.show_messages(
                 'Inventar-Import – Ergebnis je Stück',
                 details or ['Keine neuen Datensätze.'],
+                summary=summary_text(counts),
             )
 
-        self.p.submit(lambda: self.store.apply_import(plan, self.import_choices), done)
+        from .import_ui import begin_import
+
+        begin_import(
+            self.settings,
+            lambda control: self.store.apply_import(
+                plan, self.import_choices, control=control
+            ),
+            done,
+            kind='inventory_commit',
+            control=self.import_control,
+        )

@@ -439,7 +439,7 @@ class SettingsMenu:
 
         launch()
 
-    def show_messages(self, title, messages):
+    def show_messages(self, title, messages, *, summary=None):
         entries = [
             (str(i + 1) + '. ' + message[:200], str(i))
             for i, message in enumerate(messages)
@@ -450,38 +450,42 @@ class SettingsMenu:
             entries,
             lambda identifier: self.popup(
                 messages[int(identifier)][:2000],
-                [('Zurück', lambda: self.show_messages(title, messages))],
+                [
+                    (
+                        'Zurück',
+                        lambda: self.show_messages(title, messages, summary=summary),
+                    )
+                ],
             ),
+            close_label='Schließen',
+            summary=summary,
         )
 
     def import_payload(self, payload):
         if payload is None:
             return
+        from .import_ui import begin_import
+        from .import_control import summary_counts, summary_text
 
         def done(result):
-            text = (
-                str(len(result['records']))
-                + ' übernommen, '
-                + str(result['marked'])
-                + ' markiert, '
-                + str(len(result['rejected']))
-                + ' abgewiesen'
-            )
+            counts = summary_counts(result['summary'])
+            text = summary_text(counts)
             details = [
                 r['name'] + ': ' + r['result'] + ' – ' + r['reason']
                 for r in result['summary']
             ] + result['notices']
+            self.p.emit(
+                'import_result',
+                kind='comparisons',
+                **counts,
+                **self.import_control.snapshot(),
+            )
             self.notice(text)
-            actions = [('Schließen', lambda: None)]
-            if details:
-                self.messages.extend(details)
-                actions.insert(
-                    0,
-                    (
-                        'Gründe und Hinweise anzeigen',
-                        lambda: self.show_messages('Importhinweise', details),
-                    ),
-                )
-            self.popup(text, actions)
+            self.show_messages('Import – Ergebnis je Vergleich', details, summary=text)
 
-        self.p.submit(lambda: self.p.store.import_file(payload), done)
+        begin_import(
+            self,
+            lambda control: self.p.store.import_file(payload, control=control),
+            done,
+            kind='comparisons',
+        )

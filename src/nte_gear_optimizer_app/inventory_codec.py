@@ -403,14 +403,20 @@ def _validate_record(raw, *, catalog):
         # Review decision 4C4F606E...F70D6BD: stamp is input provenance,
         # not an engine ruleset selector. No INV-T04 gate in 2C-2.
         warn('INV-T03', 'anderer Datenstand – Ergebnis vorläufig')
-    return seal(record), warnings
+    # strip_extras has already produced an independently owned record.
+    record['checksum'] = checksum(record)
+    return record, warnings
 
 
 def semantic_content(record):
     return {k: v for k, v in record.items() if k not in ('checksum', 'updated_utc')}
 
 
-def validate_file(payload, *, catalog, existing=(), build_ids=(), archived=()):
+def validate_file(
+    payload, *, catalog, existing=(), build_ids=(), archived=(), control=None
+):
+    if control:
+        control.check()
     doc = decode(payload)
     records, rejected, diagnostics = [], [], {}
     candidates = doc['records']
@@ -421,6 +427,8 @@ def validate_file(payload, *, catalog, existing=(), build_ids=(), archived=()):
     )
     ambiguous = {key for key, count in counts.items() if count > 1}
     for i, raw in enumerate(candidates):
+        if control:
+            control.progress(i, len(candidates))
         try:
             if isinstance(raw, dict) and any(
                 isinstance(raw.get(key), str) and raw[key] in ambiguous
@@ -441,6 +449,8 @@ def validate_file(payload, *, catalog, existing=(), build_ids=(), archived=()):
                     'reason': str(error),
                 }
             )
+    if control:
+        control.progress(len(candidates), len(candidates))
     items = {
         r['id']: r for r in [*existing, *records] if r['record_type'] != 'ASSIGNMENT'
     }
@@ -457,6 +467,8 @@ def validate_file(payload, *, catalog, existing=(), build_ids=(), archived=()):
             planned[(r['item_id'], fact_value(r['build_id']))].append(r['id'])
     valid, deferred = [], []
     for r in records:
+        if control:
+            control.check()
         if r['record_type'] == 'ASSIGNMENT' and r['id'] not in archived:
             code = None
             if r['item_id'] not in items:

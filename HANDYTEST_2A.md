@@ -494,3 +494,17 @@ Die Datei INVENTAR_TEST_2000_SYNTHETISCH.json enthält ausschließlich synthetis
 - Modul-, Kassetten- und Ark-Liste öffnen; erste Anzeige und erste Wischgeste getrennt beobachten. In beide Richtungen scrollen und vor/nach Umkehr ein Stück öffnen: ID und Inhalt müssen zur getippten Zeile gehören.
 - Kleine und schnelle Wischbewegungen, Ausrollen bis Stillstand, Hintergrund/Rückkehr, anschließend Stück öffnen. Keine neuen Zeichnungs-/Textfehler oder versehentliche Auswahl während Wischgesten.
 - Kurzbericht exportieren: Liste, Finger-Phase, Draw-Spitzen und Datenmenge angeben. CI-Werte ersetzen keine Messung der tatsächlichen Samsung-Anzeige.
+
+
+## Phase 2C-3 - Import und Rueckmeldung
+
+Nur nach Review-Freigabe installieren; Update ohne Deinstallation. Keine Release-Freigabe.
+Der Samsung-Daumentest von 2C-2b ist laut Review Rev1 bestanden; dessen alte offenen Scrollmarken oben sind historische Vergleichswerte.
+
+- Vergleiche und Inventar importieren: Fortschritt muss sichtbar bleiben. Waehrend der Pruefung Abbrechen tippen: kein Vergleich/Stueck darf uebernommen werden, ein vorheriger Datenstand bleibt erhalten. Sobald die atomare Speicherung beginnt, ist Abbrechen gesperrt.
+- Synthetische Mischdatei INVENTAR_TEST_2000_SYNTHETISCH.json importieren; Dauer, Mengen und eventuellen Abbruch im Kurzbericht pruefen. Ziel auf Windows-CI <= 5 s; Samsung separat messen, AVD nur relativ.
+- Ergebnis: Summenzeile uebernommen/markiert/abgewiesen/uebersprungen, darunter Details je Stueck, Taste Schliessen. Gleiche Datei erneut: keine Duplikate, uebersprungene Stuecke zaehlen.
+- Charakter, Build, Ark, Leistungsart, Skalierung und Inventarlisten oeffnen: sofortiges sichtbares Dialoggeruest, danach Zeilen; beim schnellen Schliessen darf keine spaete Liste wieder erscheinen.
+- Veraenderten Vergleich laden: ein dauerhafter Warnhinweis, keine doppelte alte Warnzeile. Debug-Berichtkopf nennt die Phase aus dem installierten Build.
+- Inventarwerte mit Nachkommastellen werden mit Komma angezeigt; kanonische Exportwerte bleiben unveraendert. Einen alten eigenen Inventarstand voll pruefen lassen: neue Cache-Generation, alte Generation und .bak erhalten, Nutzdaten bytegleich.
+- ADB_TARGETS_2C3.tsv: Samsung-Zeilen sind historische Referenzen von 2C-2b, keine neu verifizierten 2C-3-Treffer. Zustand und Bildschirmmasse beachten; nicht blind skalieren.

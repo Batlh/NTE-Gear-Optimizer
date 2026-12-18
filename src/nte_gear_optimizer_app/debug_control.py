@@ -195,7 +195,7 @@ class DebugControl:
 
     def device(self):
         values = {
-            'app_version': '0.29.0 Phase 2A-10 (Teststand)',
+            'app_version': self.metadata.get('app_version', '0.29.0 (Entwicklung)'),
             'commit': self.metadata.get('commit', 'development-unbundled'),
             'version_code': None,
             'platform': platform,

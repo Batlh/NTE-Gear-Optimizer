@@ -142,7 +142,22 @@ class InventoryStore:
         else:
             # Full validation remains mandatory for legacy/changed contexts.
             result = self._validate_group(records, archived=archives)
-            if not force_full and path == self.path and not result['rejected']:
+            normalized = {r['id']: r for r in result['records']}
+            normalized.update(
+                {d['record']['id']: d['record'] for d in result['deferred']}
+            )
+            # Never cache raw pages if full validation had to normalize their
+            # contents (e.g. mark a changed record or strip unknown fields).
+            # A cache hit must return exactly the same records as a full load.
+            unchanged = len(normalized) == len(records) and all(
+                normalized.get(r.get('id')) == r for r in records
+            )
+            if (
+                not force_full
+                and path == self.path
+                and not result['rejected']
+                and unchanged
+            ):
                 self._upgrade = (directory, meta, original_pointer)
         if not isinstance(archives, list) or any(
             not isinstance(v, str) for v in archives

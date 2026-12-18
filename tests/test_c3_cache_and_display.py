@@ -48,3 +48,32 @@ def test_decimal_display_leaves_identifiers_and_canonical_input_alone():
     assert display_number('ARK_1.5') == 'ARK_1.5'
     assert display_number(80) == '80'
     assert canonical({'value': '37.5'}) == b'{"value":"37.5"}'
+
+
+def test_legacy_normalization_is_not_lost_on_next_restart(tmp_path):
+    catalog = load_extended_catalog()
+    store = InventoryStore(tmp_path, catalog, '2C3')
+    payload = (
+        Path(__file__).parent
+        / 'fixtures/inventory_2c2/inventory_examples/01_module.json'
+    ).read_bytes()
+    store.apply_import(store.plan_import(payload), {})
+    pointer = json.loads(store.path.read_bytes())
+    directory = store.directory / 'commits' / pointer['commit_id']
+    page = directory / 'part_000001.json'
+    doc = json.loads(page.read_bytes())
+    doc['records'][0]['checksum'] = '0' * 64
+    changed = canonical(doc)
+    page.write_bytes(changed)
+    meta = json.loads((directory / 'metadata.json').read_bytes())
+    meta.pop('validated')
+    meta['pages'][0]['sha256'] = hashlib.sha256(changed).hexdigest()
+    raw = canonical(meta)
+    (directory / 'metadata.json').write_bytes(raw)
+    pointer['metadata_sha256'] = hashlib.sha256(raw).hexdigest()
+    store.path.write_bytes(canonical(pointer))
+    first = InventoryStore(tmp_path, catalog, '2C3').load()
+    assert first.records[0]['modified'] is True
+    second = InventoryStore(tmp_path, catalog, '2C3').load()
+    assert second.records == first.records
+    assert json.loads(store.path.read_bytes())['commit_id'] == pointer['commit_id']

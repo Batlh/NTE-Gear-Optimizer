@@ -340,8 +340,17 @@ try:
         )
         assert any(r['modified'] for r in s['persistence']['records'])
         checks.append({'name': 'ANDROID_SAF_IMPORT_TAMPER_MARKED', 'status': 'PASS'})
-        if s.get('debug'):
-            action('Schließen')
+        s = wait(
+            lambda s: (
+                (s.get('modal') or {}).get('title') == 'Import – Ergebnis je Vergleich'
+            ),
+            'Comparison import result selector missing',
+        )
+        tap(s['modal']['cancel'], s, 'Schließen')
+        wait(
+            lambda s: not s.get('modal') and not s.get('debug'),
+            'Import result did not close',
+        )
     else:
         # Explicit allowed CI limitation, never a silently successful import.
         checks.append(
@@ -381,7 +390,13 @@ try:
     )
     if chosen['modified']:
         assert s['persistence']['current']['modified'] is True
-        assert 'Verändert oder nicht vom Tool erzeugt' in s['persistence']['notice']
+        assert (
+            s['persistence']['integrity_notice'].count(
+                '⚠ verändert – Herkunft oder Prüfsumme abweichend'
+            )
+            == 1
+        )
+        assert 'Verändert oder nicht vom Tool erzeugt' not in s['persistence']['notice']
         checks.append({'name': 'ANDROID_NAMED_LOAD_VISIBLE_MARKER', 'status': 'PASS'})
     else:
         checks.append({'name': 'ANDROID_NAMED_LOAD', 'status': 'PASS'})

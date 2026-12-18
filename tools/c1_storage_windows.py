@@ -527,7 +527,18 @@ class StorageProbe(Base):
             bulk_path.write_text(
                 json.dumps(bulk, ensure_ascii=False), encoding='utf-8', newline='\n'
             )
-            yield from self.action('Schließen')
+            yield from self.wait(
+                lambda: (
+                    self.active_selector is not None
+                    and self.active_selector[0] == 'Import – Ergebnis je Vergleich'
+                ),
+                'Comparison import result selector missing',
+            )
+            assert self.active_selector[3].text == 'Schließen'
+            self.click(self.active_selector[3])
+            yield from self.wait_click(
+                lambda: self.active_selector is None, 'Close comparison import result'
+            )
             self.click(self.settings_button)
             yield 0.4
             dialog = {}

@@ -288,29 +288,9 @@ try:
     ns['select_id'](None)
     cancel_layers()
     time.sleep(3.2)  # Existing background journal flush; no app mutation.
-    events = []
-    for index in (2, 1, 0):
-        log = subprocess.run(
-            [
-                'adb',
-                'exec-out',
-                'run-as',
-                PKG,
-                'cat',
-                f'files/nte_debug/logs/events_{index}.jsonl',
-            ],
-            capture_output=True,
-            text=True,
-            encoding='utf-8',
-            errors='replace',
-        )
-        if log.returncode == 0:
-            (ui.out / f'events_{index}.jsonl').write_text(
-                log.stdout, encoding='utf-8', newline='\n'
-            )
-            events.extend(
-                json.loads(line) for line in log.stdout.splitlines() if line.strip()
-            )
+    from native_journal import read_journal
+
+    events = read_journal(PKG, ui.out)
     assert events, 'No persisted app journal for latency evidence'
     measurements = []
     for boundary in boundaries:

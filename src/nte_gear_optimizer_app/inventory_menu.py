@@ -74,6 +74,13 @@ class InventoryMenu:
             )
             return
         self.loading = True
+        from kivy.clock import Clock
+
+        def loading_notice(_):
+            if self.loading:
+                self.settings.notice('Inventar wird geprüft …')
+
+        loading_tick = Clock.schedule_once(loading_notice, 1)
         directory = self.app.user_data_dir
         catalog = self.app.vm.catalog
         builds = {r['id'] for r in self.p.store.records}
@@ -90,8 +97,13 @@ class InventoryMenu:
                 return None, (perf_counter() - started) * 1000, str(error)
 
         def done(result):
+            loading_tick.cancel()
             self.store, self.last_load_ms, error = result
             self.loading = False
+            notice = getattr(self.app, 'persistence_notice', None)
+            if notice is not None and notice.text == 'Inventar wird geprüft …':
+                notice.text = ''
+                self.settings.refresh_integrity_notice()
             if error is not None:
                 self.settings.notice(
                     'Inventar konnte nicht geladen werden: '

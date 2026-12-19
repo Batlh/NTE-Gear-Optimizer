@@ -413,7 +413,14 @@ def semantic_content(record):
 
 
 def validate_file(
-    payload, *, catalog, existing=(), build_ids=(), archived=(), control=None
+    payload,
+    *,
+    catalog,
+    existing=(),
+    build_ids=(),
+    archived=(),
+    control=None,
+    _record_validator=None,
 ):
     if control:
         control.check()
@@ -437,7 +444,9 @@ def validate_file(
                 raise InventoryError(
                     'INV-I01', 'Mehrdeutige ID innerhalb der Eingangsgruppe'
                 )
-            record, warnings = validate_record(raw, catalog=catalog)
+            record, warnings = (_record_validator or validate_record)(
+                raw, catalog=catalog
+            )
             records.append(record)
             diagnostics[record['id']] = warnings
         except InventoryError as error:

@@ -8,7 +8,7 @@ sys.argv = [__file__, 'prepare']
 source = Path(__file__).with_name('c2_inventory_windows.py')
 prefix = source.read_text(encoding='utf-8').split('\napp = InventoryProbe()')[0]
 prefix = prefix.replace('build/c2_inventory_windows', 'build/c3_import_windows')
-prefix = prefix.replace('Phase 2C-2b (CI source test)', 'Phase 2C-3 (CI source test)')
+prefix = prefix.replace('Phase 2C-2b (CI source test)', 'Phase 2C-3b (CI source test)')
 ns = {'__file__': str(source), '__name__': '_c3_native_helpers'}
 exec(compile(prefix, str(source), 'exec'), ns)
 Parent, base, out, native_dialog = [
@@ -299,6 +299,11 @@ class ImportProbe(Parent):
             lambda: bool(self.selector_rows), 'Import result rows missing'
         )
         state = control.snapshot()
+        assert state['record_validations'] == 2000, state
+        history = state['progress_history']
+        assert [h['current'] for h in history] == sorted(
+            h['current'] for h in history
+        ), history
         assert self.active_selector[3].text == 'Schließen'
         self.capture_view(out, 'visible_import_result')
         frame = next(

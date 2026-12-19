@@ -1,5 +1,6 @@
 """Thread-safe progress and a single durable-import cancellation boundary."""
 
+from collections import deque
 from threading import Lock
 from time import perf_counter
 
@@ -15,7 +16,12 @@ class ImportControl:
         self.committing = False
         self.current = 0
         self.total = 0
-        self.stage = 'Prüfe'
+        self.stage = 'Lese Datei …'
+        self.step = 1
+        self.steps = 1
+        self.history = deque(maxlen=256)
+        self.record_validations = 0
+        self.record_reuses = 0
         self.started = perf_counter()
 
     def cancel(self):
@@ -30,11 +36,54 @@ class ImportControl:
             if self.cancelled:
                 raise ImportCancelled()
 
-    def progress(self, current, total, stage='Prüfe'):
+    def counted_record(self, *, reused=False):
+        with self.lock:
+            if reused:
+                self.record_reuses += 1
+            else:
+                self.record_validations += 1
+
+    def finish_unchanged(self):
         with self.lock:
             if self.cancelled:
                 raise ImportCancelled()
-            self.current, self.total, self.stage = current, total, stage
+            self.step = self.steps
+            self.stage = 'Unverändert'
+            self.current = self.total
+            self._observe()
+
+    def phase(self, step, steps, stage):
+        with self.lock:
+            if self.cancelled:
+                raise ImportCancelled()
+            self.step, self.steps, self.stage = step, steps, stage
+            self._observe()
+
+    def progress(self, current, total, stage=None):
+        with self.lock:
+            if self.cancelled:
+                raise ImportCancelled()
+            self.current = max(self.current, (self.step - 1) * total + current)
+            self.total = max(self.total, self.steps * total, self.current)
+            if stage is not None:
+                self.stage = stage
+            elif self.stage == 'Lese Datei …':
+                self.stage = 'Prüfe'
+            if current == 0 or current == total or current % 100 == 0:
+                self._observe()
+
+    def _observe(self):
+        # Called under the existing lock, only at phase/coarse progress boundaries.
+        self.history.append(
+            dict(
+                current=self.current,
+                total=self.total,
+                stage=self.stage,
+                step=self.step,
+                steps=self.steps,
+                elapsed_ms=round((perf_counter() - self.started) * 1000, 3),
+            )
+        )
 
     def before_commit(self):
         # Called after validation/serialization, immediately before the atomic
@@ -44,6 +93,7 @@ class ImportControl:
                 raise ImportCancelled()
             self.committing = True
             self.stage = 'Speichere'
+            self._observe()
 
     def snapshot(self):
         with self.lock:
@@ -51,6 +101,11 @@ class ImportControl:
                 current=self.current,
                 total=self.total,
                 stage=self.stage,
+                progress_history=list(self.history),
+                record_validations=self.record_validations,
+                record_reuses=self.record_reuses,
+                step=self.step,
+                steps=self.steps,
                 cancelled=self.cancelled,
                 committing=self.committing,
                 duration_ms=(perf_counter() - self.started) * 1000,

@@ -548,6 +548,8 @@ def import_records(payload, catalog, existing=(), *, control=None):
         if control:
             control.progress(index, len(doc['records']))
         try:
+            if control:
+                control.counted_record()
             record, ignored = validate_record(item, catalog)
             if any(
                 v['kind'] == 'INVALID' for v in record['state']['input_status'].values()
@@ -847,5 +849,8 @@ class ComparisonStore:
         result = import_records(payload, self.catalog, self.records, control=control)
         if len(self.records) + len(result['records']) > MAX_RECORDS:
             raise StorageError('Maximal 1000 Vergleiche')
-        self.commit(records=self.records + result['records'], control=control)
+        if result['records']:
+            self.commit(records=self.records + result['records'], control=control)
+        elif control:
+            control.check()
         return result

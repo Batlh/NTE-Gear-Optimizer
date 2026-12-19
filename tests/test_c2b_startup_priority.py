@@ -65,6 +65,14 @@ def test_user_opened_inventory_before_scheduled_load_is_not_started_twice(monkey
 
 def test_manual_inventory_callback_also_finishes_reference_indicator(monkeypatch):
     import time
+    import sys
+    from types import ModuleType
+
+    clock_module = ModuleType('kivy.clock')
+    clock_module.Clock = SimpleNamespace(
+        schedule_once=lambda callback, delay: SimpleNamespace(cancel=lambda: None)
+    )
+    monkeypatch.setitem(sys.modules, 'kivy.clock', clock_module)
 
     source = Path(__file__).parents[1] / 'src/nte_gear_optimizer_app/inventory_menu.py'
     node = next(

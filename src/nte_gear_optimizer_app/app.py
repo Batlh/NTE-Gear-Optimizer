@@ -1,6 +1,7 @@
 """Thin Kivy bindings; no calculation formulas live in widgets."""
 
 import os
+from time import perf_counter
 import json
 from pathlib import Path
 from importlib.resources import files
@@ -244,6 +245,7 @@ class ComparisonApp(App):
         close_label='Abbrechen',
         summary=None,
     ):
+        selector_opened = perf_counter()
         build_token = (
             self.debug.performance.start(
                 'selector_build', selector=title, step=self.vm.step + 1
@@ -318,7 +320,10 @@ class ComparisonApp(App):
             if self.debug:
                 self.debug.trace.attach_tree(rows)
                 self.debug.journal.emit(
-                    'selector_rows_ready', selector=title, count=len(entries)
+                    'selector_rows_ready',
+                    selector=title,
+                    count=len(entries),
+                    duration_ms=round((perf_counter() - selector_opened) * 1000, 3),
                 )
             inventory = getattr(self, 'inventory_menu', None)
             if inventory is not None and inventory_pool:
@@ -1570,8 +1575,8 @@ class ComparisonApp(App):
         if parts:
             row = BoxLayout(spacing=dp(8), size_hint_y=None, height=dp(58))
             for slot, label in [
-                ('x', 'Aktuelles Teil – aus Inventar'),
-                ('y', 'Neues Teil – aus Inventar'),
+                ('x', 'Aktuelles Teil\n– aus Inventar'),
+                ('y', 'Neues Teil\n– aus Inventar'),
             ]:
                 button = self.button(
                     label,

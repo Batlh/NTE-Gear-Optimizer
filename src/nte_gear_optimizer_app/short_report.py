@@ -260,6 +260,10 @@ def render_short_report(payload):
             ensure_ascii=False,
             separators=(',', ':'),
         ),
+        'Auswahlzeiten (Öffnen bis Zeilen bereit):',
+        json.dumps(
+            value.get('selector_summary', {}), ensure_ascii=False, separators=(',', ':')
+        ),
         'Importe (Dauer, Mengen und Abbruch):',
         json.dumps(
             value.get('import_summary', {}), ensure_ascii=False, separators=(',', ':')

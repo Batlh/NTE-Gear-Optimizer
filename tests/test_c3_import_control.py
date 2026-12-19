@@ -47,6 +47,10 @@ def test_cancel_at_last_gate_keeps_previous_generation_and_memory(prepared):
     store.apply_import(store.plan_import(payload), {})
     previous = store.path.read_bytes()
     records = deepcopy(store.records)
+    changed = json.loads(payload)
+    changed['records'][0]['id'] = '8e65b6c1-d5c3-4f66-9290-212f71eb9330'
+    changed['records'][0] = I.seal(changed['records'][0])
+    payload = I.canonical(changed)
     control = ImportControl()
     original = control.before_commit
 
@@ -64,7 +68,7 @@ def test_success_progress_and_original_rejections(prepared):
     store, payload = prepared
     control = ImportControl()
     plan = store.plan_import(payload, control=control)
-    assert control.snapshot()['total'] == 1
+    assert control.snapshot()['total'] == 2
     store.apply_import(plan, {}, control=control)
     assert control.snapshot()['committing'] and len(store.records) == 1
     bad = json.loads(payload)

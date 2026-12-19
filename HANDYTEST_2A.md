@@ -508,3 +508,15 @@ Der Samsung-Daumentest von 2C-2b ist laut Review Rev1 bestanden; dessen alte off
 - Veraenderten Vergleich laden: ein dauerhafter Warnhinweis, keine doppelte alte Warnzeile. Debug-Berichtkopf nennt die Phase aus dem installierten Build.
 - Inventarwerte mit Nachkommastellen werden mit Komma angezeigt; kanonische Exportwerte bleiben unveraendert. Einen alten eigenen Inventarstand voll pruefen lassen: neue Cache-Generation, alte Generation und .bak erhalten, Nutzdaten bytegleich.
 - ADB_TARGETS_2C3.tsv: Samsung-Zeilen sind historische Referenzen von 2C-2b, keine neu verifizierten 2C-3-Treffer. Zustand und Bildschirmmasse beachten; nicht blind skalieren.
+
+
+## Phase 2C-3b — Import einmal prüfen und lesbare Tasten
+
+Nur nach Review-Freigabe installieren, Update ohne Deinstallation. Keine Release-Freigabe.
+
+- Dieselbe synthetische2000er-Datei wie in2C-3 importieren: Fortschritt steigt, Phasen nennen Schritt1von2/Schritt2von2; beim Lesen zunächst „Lese Datei …“. Keine zweite vollständige Stückprüfung. Ziel auf Samsung höchstens15s, angestrebt10s; tatsächliche Zeit und Prüfzähler aus dem Bericht erfassen.
+- Während der Stückprüfung abbrechen: keine teilweise Übernahme. Dann vollständig importieren und dieselbe Datei erneut importieren. Der unveränderte Import überspringt alle Stücke, zeigt kein „Speichere“ und verändert keine eigenen Dateien.
+- In Schritt3 sind „Aktuelles Teil – aus Inventar“ und „Neues Teil – aus Inventar“ zweizeilig vollständig lesbar. Beide treffen ihr eigenes Ziel, auch mit größerer Systemschrift1,3. Keine Überlagerung mit Nachbartasten. Weitere Kernpfadtasten prüfen.
+- Kurzbericht nach vielen Aktionen exportieren: eigener Abschnitt „Auswahlzeiten“ mit Öffnen-bis-Zeilen-bereit, auch wenn die Auswahl nicht mehr in den letzten300 Ereignissen liegt. Importphasen, Dauer, Mengen und Abbruch bleiben erhalten.
+- Bei erstmaliger längerer Inventarprüfung erscheint nach etwa1s „Inventar wird geprüft …“, der Vergleich bleibt bedienbar; Hinweis verschwindet nach Abschluss. Reines App-Update ohne Format-/Regeländerung behält den gültigen Cache.
+- ADB-Ziele werden als CI-/AVD- oder historische Samsung-Referenz getrennt gekennzeichnet. Keine Windows-/AVD-Messung gilt als Samsung-Nachweis.

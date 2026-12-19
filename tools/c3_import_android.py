@@ -79,6 +79,11 @@ try:
         'Mixed import did not complete',
         180,
     )
+    assert s['import_progress']['record_validations'] == 2000, s['import_progress']
+    history = s['import_progress']['progress_history']
+    assert [h['current'] for h in history] == sorted(h['current'] for h in history), (
+        history
+    )
     checks.append(
         {
             'name': 'C3_AVD_MIXED_2000_IMPORT',

@@ -349,6 +349,26 @@ def install_probe(app):
             'debug_button': rect(app.debug_button),
             'settings_button': rect(app.settings_button),
             'inventory': {
+                'take_button_layout': {
+                    key: {
+                        'rect': rect(widget),
+                        'text': widget.text,
+                        'size': list(widget.size),
+                        'texture': list(widget.texture_size),
+                        'font_size': widget.font_size,
+                    }
+                    for key, widget in app.inventory_buttons.items()
+                }
+                if app.vm.step == 2
+                else {},
+                'metrics': {
+                    'density': __import__(
+                        'kivy.metrics', fromlist=['Metrics']
+                    ).Metrics.density,
+                    'fontscale': __import__(
+                        'kivy.metrics', fromlist=['Metrics']
+                    ).Metrics.fontscale,
+                },
                 'loaded': app.inventory_menu.store is not None,
                 'take_buttons': {k: rect(w) for k, w in app.inventory_buttons.items()}
                 if app.vm.step == 2

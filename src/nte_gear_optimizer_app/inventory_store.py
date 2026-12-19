@@ -31,6 +31,7 @@ class InventoryStore:
         self.diagnostics = {}
         self.read_only = False
         self._upgrade = None
+        self._import_validation = None
 
     def _read_json(self, path):
         with path.open('rb') as stream:
@@ -46,7 +47,6 @@ class InventoryStore:
         return {
             'cache_version': '2C2B_VALIDATOR_1',
             'schema_sha256': hashlib.sha256(canonical(I.contract())).hexdigest(),
-            'app_version': self.app_version,
             'data_stamp': data_stamp(self.catalog),
             'build_ids': sorted(self.build_ids),
         }
@@ -136,7 +136,10 @@ class InventoryStore:
         if (
             not force_full
             and cache
-            and cache.get('context') == self._validation_context()
+            and {
+                k: v for k, v in cache.get('context', {}).items() if k != 'app_version'
+            }
+            == self._validation_context()
         ):
             result = self._cached_group(records, cache)
         else:
@@ -165,14 +168,19 @@ class InventoryStore:
             raise I.InventoryError('INV-S01', 'Archiv-Metadaten ungültig')
         return result, set(archives)
 
-    def _validate_group(self, records, *, archived=(), control=None):
+    def _validate_group(
+        self, records, *, archived=(), control=None, _record_validator=None, _pages=None
+    ):
         # Per-page raw/size validation is mandatory, but relation resolution
         # uses the complete private generation (not a single export chunk).
         items = [r for r in records if r.get('record_type') != 'ASSIGNMENT']
         results = {'records': [], 'rejected': [], 'deferred': [], 'diagnostics': {}}
-        for payload in I.export_chunks(
-            records, data_stamp(self.catalog), self.app_version
-        ):
+        pages = (
+            _pages
+            if _pages is not None
+            else I.export_chunks(records, data_stamp(self.catalog), self.app_version)
+        )
+        for payload in pages:
             result = I.validate_file(
                 payload,
                 catalog=self.catalog,
@@ -180,6 +188,7 @@ class InventoryStore:
                 build_ids=self.build_ids,
                 archived=archived,
                 control=control,
+                _record_validator=_record_validator,
             )
             for key in ('records', 'rejected', 'deferred'):
                 results[key].extend(result[key])
@@ -287,7 +296,15 @@ class InventoryStore:
         )
         atomic_write(self.path, pointer)  # Previous generation retained via .bak.
 
-    def commit(self, *, records=None, deferred=None, archived=None, control=None):
+    def commit(
+        self,
+        *,
+        records=None,
+        deferred=None,
+        archived=None,
+        control=None,
+        _record_validator=None,
+    ):
         if self.read_only:
             raise I.InventoryError(
                 'INV-E02',
@@ -301,12 +318,20 @@ class InventoryStore:
             raise I.InventoryError(
                 'INV-I01', 'Doppelte Datensatz-ID in lokalem Inventar'
             )
-        result = self._validate_group(all_rows, archived=tombstones, control=control)
+        # These exact bounded transport bytes are both fully checked and saved;
+        # do not serialize every record a second time after validation.
+        pages = I.export_chunks(all_rows, data_stamp(self.catalog), self.app_version)
+        result = self._validate_group(
+            all_rows,
+            archived=tombstones,
+            control=control,
+            _record_validator=_record_validator,
+            _pages=pages,
+        )
         if result['rejected']:
             raise I.InventoryError(
                 result['rejected'][0]['code'], result['rejected'][0]['reason']
             )
-        pages = I.export_chunks(all_rows, data_stamp(self.catalog), self.app_version)
         generation = uuid.uuid4().hex
         directory = self.directory / 'commits' / generation
         directory.mkdir(parents=True, exist_ok=False)
@@ -421,12 +446,28 @@ class InventoryStore:
         return I.export_chunks(rows, data_stamp(self.catalog), self.app_version)
 
     def plan_import(self, payload, *, control=None):
+        # This memo is private to this operation, never supplied by a payload.
+        # Only exact normalized bytes validated in this plan may be reused.
+        if control:
+            control.phase(1, 2, 'Prüfe Stücke')
+        memo = {}
+        context = canonical(self.catalog)
+        self._import_validation = None
+
+        def remember(raw, *, catalog):
+            if control:
+                control.counted_record()
+            record, warnings = I.validate_record(raw, catalog=catalog)
+            memo[canonical(record)] = deepcopy((record, warnings))
+            return record, warnings
+
         result = I.validate_file(
             payload,
             catalog=self.catalog,
             existing=self.records,
             build_ids=self.build_ids,
             control=control,
+            _record_validator=remember,
         )
         old = {r['id']: r for r in self.all_records()}
         additions, conflicts, summary = [], [], []
@@ -446,12 +487,14 @@ class InventoryStore:
                 )
             else:
                 conflicts.append({'existing': existing, 'incoming': row})
-        return {
+        plan = {
             **result,
             'additions': additions,
             'conflicts': conflicts,
             'summary': summary,
         }
+        self._import_validation = (plan, context, memo)
+        return plan
 
     def apply_import(self, plan, choices, *, control=None):
         rows = deepcopy(self.all_records())
@@ -492,5 +535,37 @@ class InventoryStore:
                 else r
                 for r in rows
             ]
-        self.commit(records=rows, deferred=[], control=control)
+        validation = self._import_validation
+        self._import_validation = None  # One-shot; never retain across imports.
+        if control:
+            control.check()
+        if rows == self.all_records():
+            if control:
+                control.finish_unchanged()
+            return summary  # No directory, pointer, .bak or fake commit stage.
+
+        memo = {}
+        if (
+            validation
+            and validation[0] is plan
+            and validation[1] == canonical(self.catalog)
+        ):
+            memo = validation[2]
+
+        def reuse(raw, *, catalog):
+            value = memo.get(canonical(raw))
+            if value is not None:
+                if control:
+                    control.counted_record(reused=True)
+                return deepcopy(value)
+            # Changed/copy/remapped/unrelated records are fully validated.
+            if control:
+                control.counted_record()
+            return I.validate_record(raw, catalog=catalog)
+
+        if control:
+            control.phase(2, 2, 'Gleiche Bestand ab')
+        # Header/size/duplicates and all group relations are still evaluated on
+        # the final merged generation. Only exact per-record work is reused.
+        self.commit(records=rows, deferred=[], control=control, _record_validator=reuse)
         return summary

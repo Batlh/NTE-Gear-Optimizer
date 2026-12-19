@@ -4,6 +4,18 @@ from kivy.clock import Clock
 from .import_control import ImportControl, ImportCancelled
 
 
+def progress_text(state):
+    if not state['total']:
+        return 'Lese Datei …'
+    phase = f'Schritt {state.get("step", 1)} von {state.get("steps", 1)}: '
+    return (
+        phase
+        + state['stage']
+        + ' '
+        + f'{state["current"]:,} / {state["total"]:,}'.replace(',', '.')
+    )
+
+
 def begin_import(settings, action, done, *, kind, control=None):
     control = control or ImportControl()
     settings.import_control = control
@@ -16,18 +28,14 @@ def begin_import(settings, action, done, *, kind, control=None):
                 'Import wird bereits atomar gespeichert; Abbruch nicht mehr möglich.'
             )
 
-    popup = settings.popup('Prüfe Datei …', [('Abbrechen', cancel)])
+    popup = settings.popup('Lese Datei …', [('Abbrechen', cancel)])
     # AppDialog's title remains above the cancel button; never rebuild the page.
     title = popup.children[0].children[-1]
     buttons = settings.app.active_debug[1]
 
     def update(_):
         state = control.snapshot()
-        title.text = (
-            state['stage']
-            + ' '
-            + f'{state["current"]:,} / {state["total"]:,}'.replace(',', '.')
-        )
+        title.text = progress_text(state)
         buttons['Abbrechen'].disabled = state['committing']
 
     tick = Clock.schedule_interval(update, 1 / 30)

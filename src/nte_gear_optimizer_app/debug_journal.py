@@ -387,6 +387,22 @@ class DebugJournal:
             'omitted_from_summary': max(0, len(imports) - 20),
             'scope': 'Latest 20 import events in retained journal; duration/counts/cancellation are recorded observations.',
         }
+        selectors = {}
+        for row in payload['events']:
+            if row.get('event') == 'selector_rows_ready' and isinstance(
+                row.get('duration_ms'), (int, float)
+            ):
+                key = row.get('selector', 'UNKNOWN')
+                group = selectors.setdefault(
+                    key, {'count': 0, 'last_ms': 0, 'max_ms': 0}
+                )
+                group['count'] += 1
+                group['last_ms'] = row['duration_ms']
+                group['max_ms'] = max(group['max_ms'], row['duration_ms'])
+        payload['selector_summary'] = {
+            'by_selector': selectors,
+            'scope': 'Retained journal, independent of last300 events; open to rows ready, not first flip.',
+        }
         if not full:
             from .short_report import render_short_report
 

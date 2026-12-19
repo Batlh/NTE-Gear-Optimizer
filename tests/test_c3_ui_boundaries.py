@@ -218,3 +218,101 @@ def test_inventory_worker_captures_conflict_choices(monkeypatch):
     menu.import_choices = {'piece': 'replace'}
     pending[0][0](pending[0][1])
     assert calls[0][1] == {'piece': 'copy'}
+
+
+def inventory_import_harness(monkeypatch, store):
+    import sys, types
+
+    pending = []
+    module = types.ModuleType('nte_gear_optimizer_app.import_ui')
+
+    def begin(settings, action, done, **kw):
+        pending.append((action, done, kw['control']))
+        return kw['control']
+
+    module.begin_import = begin
+    monkeypatch.setitem(sys.modules, 'nte_gear_optimizer_app.import_ui', module)
+    fn = load_function(
+        'inventory_menu.py',
+        'import_payload',
+        {'__package__': 'nte_gear_optimizer_app'},
+        cls='InventoryMenu',
+    )
+    presented, resolved = [], []
+    menu = SimpleNamespace(
+        settings=object(),
+        store=store,
+        present_import_result=lambda *args: presented.append(args),
+        resolve_conflict=lambda index: resolved.append(index),
+    )
+    return fn, menu, pending, presented, resolved
+
+
+def test_inventory_no_conflict_uses_one_progress_transaction(monkeypatch):
+    plan, rows, calls = {'conflicts': []}, [{'result': 'accepted'}], []
+
+    def apply(actual, choices, *, control):
+        calls.append((actual, choices, control))
+        return rows
+
+    fn, menu, pending, presented, resolved = inventory_import_harness(
+        monkeypatch,
+        SimpleNamespace(plan_import=lambda *a, **k: plan, apply_import=apply),
+    )
+    fn(menu, b'payload')
+    action, done, control = pending[0]
+    done(action(control))
+    assert len(pending) == 1 and not resolved
+    assert calls == [(plan, {}, control)]
+    assert presented == [(plan, {}, control, rows)]
+
+
+def test_inventory_cancel_at_plan_commit_boundary_adopts_nothing(monkeypatch):
+    calls = []
+
+    def plan(payload, *, control):
+        assert control.cancel()
+        return {'conflicts': []}
+
+    fn, menu, pending, presented, _ = inventory_import_harness(
+        monkeypatch,
+        SimpleNamespace(plan_import=plan, apply_import=lambda *a, **k: calls.append(a)),
+    )
+    fn(menu, b'payload')
+    import pytest
+
+    with pytest.raises(ImportCancelled):
+        pending[0][0](pending[0][2])
+    assert not calls and not presented and len(pending) == 1
+
+
+def test_inventory_conflict_still_waits_for_explicit_choice(monkeypatch):
+    calls = []
+    plan = {'conflicts': [{'id': 'existing'}]}
+    fn, menu, pending, presented, resolved = inventory_import_harness(
+        monkeypatch,
+        SimpleNamespace(
+            plan_import=lambda *a, **k: plan,
+            apply_import=lambda *a, **k: calls.append(a),
+        ),
+    )
+    fn(menu, b'payload')
+    action, done, control = pending[0]
+    done(action(control))
+    assert resolved == [0] and menu.import_plan is plan and menu.import_choices == {}
+    assert not calls and not presented
+
+
+def test_inventory_no_conflict_completion_keeps_own_control(monkeypatch):
+    plan = {'conflicts': []}
+    fn, menu, pending, presented, _ = inventory_import_harness(
+        monkeypatch,
+        SimpleNamespace(
+            plan_import=lambda *a, **k: plan, apply_import=lambda *a, **k: []
+        ),
+    )
+    fn(menu, b'first')
+    fn(menu, b'second')
+    action, done, first = pending[0]
+    done(action(first))
+    assert presented[0][2] is first and first is not menu.import_control

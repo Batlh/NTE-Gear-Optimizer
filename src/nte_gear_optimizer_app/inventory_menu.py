@@ -809,18 +809,37 @@ class InventoryMenu:
         if payload is None:
             return
 
-        def ready(plan):
-            self.import_plan = plan
-            self.import_choices = {}
-            self.resolve_conflict(0)
-
+        from .import_control import ImportControl
         from .import_ui import begin_import
 
-        self.import_control = begin_import(
+        control = ImportControl()
+        self.import_control = control
+
+        def work(control):
+            plan = self.store.plan_import(payload, control=control)
+            control.check()
+            if plan['conflicts']:
+                return plan, None
+            # One progress surface spans validation and commit. Replacing the
+            # modal here could discard a real cancel tap during the handover.
+            rows = self.store.apply_import(plan, {}, control=control)
+            return plan, rows
+
+        def ready(result):
+            plan, rows = result
+            if rows is None:
+                self.import_plan = plan
+                self.import_choices = {}
+                self.resolve_conflict(0)
+            else:
+                self.present_import_result(plan, {}, control, rows)
+
+        begin_import(
             self.settings,
-            lambda control: self.store.plan_import(payload, control=control),
+            work,
             ready,
-            kind='inventory_validation',
+            kind='inventory',
+            control=control,
         )
 
     def resolve_conflict(self, index):
@@ -862,76 +881,7 @@ class InventoryMenu:
         control = self.import_control
 
         def done(summary_rows):
-            details = [
-                r['id'] + ': ' + r['result'] + ' – ' + r['reason'] for r in summary_rows
-            ]
-            for record in plan['additions']:
-                details.append(
-                    summary(record)
-                    + ' · '
-                    + record['id'][-6:]
-                    + ': '
-                    + ('markiert' if record['modified'] else 'übernommen')
-                )
-            details.extend(
-                str(r.get('id') or 'Datensatz ' + str(r.get('index', 0) + 1))
-                + ': abgewiesen – '
-                + r['reason']
-                for r in plan['rejected']
-            )
-            details.extend(
-                r['record']['id'] + ': zurückgestellt – ' + r['reason']
-                for r in plan['deferred']
-            )
-            details.extend(
-                identifier + ': ' + warning['message']
-                for identifier, warnings in plan['diagnostics'].items()
-                for warning in warnings
-            )
-            from .import_control import summary_counts, summary_text
-
-            outcomes = []
-            # The final validated records decide accepted/deferred, not merely
-            # the preflight additions. Warnings are details, never extra pieces.
-            old_summary = list(plan['summary'])
-            outcomes.extend(old_summary)
-            incoming = list(plan['additions'])
-            stored_ids = {
-                row['id']: row['stored_id']
-                for row in summary_rows
-                if 'stored_id' in row
-            }
-            for conflict in plan['conflicts']:
-                choice = choices[conflict['incoming']['id']]
-                if choice == 'skip':
-                    outcomes.append({'result': 'übersprungen'})
-                else:
-                    record = conflict['incoming']
-                    incoming.append({**record, 'id': stored_ids[record['id']]})
-            deferred_ids = {d['record']['id'] for d in self.store.deferred}
-            for record in incoming:
-                outcomes.append(
-                    {
-                        'result': 'zurückgestellt'
-                        if record['id'] in deferred_ids
-                        else 'markiert'
-                        if record['modified']
-                        else 'übernommen'
-                    }
-                )
-            outcomes.extend({'result': 'abgewiesen'} for _ in plan['rejected'])
-            counts = summary_counts(outcomes)
-            self.p.emit(
-                'import_result',
-                kind='inventory',
-                **counts,
-                **control.snapshot(),
-            )
-            self.settings.show_messages(
-                'Inventar-Import – Ergebnis je Stück',
-                details or ['Keine neuen Datensätze.'],
-                summary=summary_text(counts),
-            )
+            self.present_import_result(plan, choices, control, summary_rows)
 
         from .import_ui import begin_import
 
@@ -941,4 +891,74 @@ class InventoryMenu:
             done,
             kind='inventory_commit',
             control=control,
+        )
+
+    def present_import_result(self, plan, choices, control, summary_rows):
+        details = [
+            r['id'] + ': ' + r['result'] + ' – ' + r['reason'] for r in summary_rows
+        ]
+        for record in plan['additions']:
+            details.append(
+                summary(record)
+                + ' · '
+                + record['id'][-6:]
+                + ': '
+                + ('markiert' if record['modified'] else 'übernommen')
+            )
+        details.extend(
+            str(r.get('id') or 'Datensatz ' + str(r.get('index', 0) + 1))
+            + ': abgewiesen – '
+            + r['reason']
+            for r in plan['rejected']
+        )
+        details.extend(
+            r['record']['id'] + ': zurückgestellt – ' + r['reason']
+            for r in plan['deferred']
+        )
+        details.extend(
+            identifier + ': ' + warning['message']
+            for identifier, warnings in plan['diagnostics'].items()
+            for warning in warnings
+        )
+        from .import_control import summary_counts, summary_text
+
+        outcomes = []
+        # The final validated records decide accepted/deferred, not merely
+        # the preflight additions. Warnings are details, never extra pieces.
+        old_summary = list(plan['summary'])
+        outcomes.extend(old_summary)
+        incoming = list(plan['additions'])
+        stored_ids = {
+            row['id']: row['stored_id'] for row in summary_rows if 'stored_id' in row
+        }
+        for conflict in plan['conflicts']:
+            choice = choices[conflict['incoming']['id']]
+            if choice == 'skip':
+                outcomes.append({'result': 'übersprungen'})
+            else:
+                record = conflict['incoming']
+                incoming.append({**record, 'id': stored_ids[record['id']]})
+        deferred_ids = {d['record']['id'] for d in self.store.deferred}
+        for record in incoming:
+            outcomes.append(
+                {
+                    'result': 'zurückgestellt'
+                    if record['id'] in deferred_ids
+                    else 'markiert'
+                    if record['modified']
+                    else 'übernommen'
+                }
+            )
+        outcomes.extend({'result': 'abgewiesen'} for _ in plan['rejected'])
+        counts = summary_counts(outcomes)
+        self.p.emit(
+            'import_result',
+            kind='inventory',
+            **counts,
+            **control.snapshot(),
+        )
+        self.settings.show_messages(
+            'Inventar-Import – Ergebnis je Stück',
+            details or ['Keine neuen Datensätze.'],
+            summary=summary_text(counts),
         )

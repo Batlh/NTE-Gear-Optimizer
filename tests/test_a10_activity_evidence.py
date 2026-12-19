@@ -59,3 +59,27 @@ def test_root_back_reads_global_window_focus_not_windows_only_subsection():
         'dumpsys',
         'window',
     ]
+
+
+def test_duplicate_display_and_global_focus_are_same_resolved_home():
+    focus = (
+        FOCUS
+        + '\n'
+        + FOCUS.replace('abc', 'def').replace('/.Home', '/com.example.launcher.Home')
+    )
+    assert home_focus_evidence(HOME, focus, '', APP)['status'] == 'PASS'
+
+
+@pytest.mark.parametrize(
+    'other',
+    [
+        'mCurrentFocus=null',
+        'mCurrentFocus=Window{x u0 other.application/.Other}',
+        'mCurrentFocus=Window{x u0 com.example.launcher/.NotHome}',
+    ],
+)
+def test_any_conflicting_second_focus_rejects_duplicate_home(other):
+    assert (
+        home_focus_evidence(HOME, FOCUS + '\n' + other, '', APP)['status']
+        == 'UNVERIFIED'
+    )

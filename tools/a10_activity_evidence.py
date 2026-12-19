@@ -15,12 +15,27 @@ def home_focus_evidence(resolved, windows, activities, package):
         for line in activities.splitlines()
         if 'mResumedActivity:' in line or 'topResumedActivity=' in line
     ]
-    home = components[0].split('/')[0] if len(components) == 1 else None
+
+    def canonical_component(component):
+        owner, activity = component.split('/')
+        return (
+            owner + '/' + (owner + activity if activity.startswith('.') else activity)
+        )
+
+    # dumpsys can report the same HOME for both display and global focus.
+    # Require EVERY record to identify exactly that resolved component;
+    # a NULL, another window or contradictory resumed app still rejects it.
+    focused_components = []
+    for line in focus:
+        match = re.search(
+            r'mCurrentFocus=Window\{[^}]*?\s([A-Za-z0-9_.$]+/[A-Za-z0-9_.$]+)\}', line
+        )
+        focused_components.append(canonical_component(match[1]) if match else None)
+    home = canonical_component(components[0]) if len(components) == 1 else None
     passed = bool(
         home
-        and len(focus) == 1
-        and home + '/' in focus[0]
-        and package + '/' not in focus[0]
+        and focused_components
+        and all(component == home for component in focused_components)
         and all(package + '/' not in line for line in resumed)
     )
     return {

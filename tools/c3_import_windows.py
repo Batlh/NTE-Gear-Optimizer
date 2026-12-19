@@ -17,6 +17,35 @@ Parent, base, out, native_dialog = [
 
 
 class ImportProbe(Parent):
+    def capture_import_progress(self, control):
+        # A canvas/FBO export on the UI thread pauses event delivery while the
+        # import worker keeps running. It can finish before the intended tap.
+        # Read the real isolated CI window off-thread; no Kivy canvas access.
+        import ctypes
+        from ctypes import wintypes
+        from PIL import ImageGrab
+
+        find = ctypes.windll.user32.FindWindowW
+        find.restype = wintypes.HWND
+        find.argtypes = [wintypes.LPCWSTR, wintypes.LPCWSTR]
+        handle = find(None, self.title)
+        assert handle, 'CI application window not found'
+        capture = {'requested_progress': control.snapshot()}
+
+        def capture_window():
+            started = time.monotonic()
+            try:
+                capture['started_progress'] = control.snapshot()
+                ImageGrab.grab(window=handle).save(out / 'visible_import_progress.png')
+            except Exception as error:
+                capture['error'] = repr(error)
+            finally:
+                capture['duration_ms'] = (time.monotonic() - started) * 1000
+                capture['done'] = True
+
+        threading.Thread(target=capture_window, daemon=True).start()
+        return capture
+
     def observe_dialog_selector(self, action, label):
         sequence = self.debug.journal.seq
         yield from self.action(action)
@@ -225,7 +254,7 @@ class ImportProbe(Parent):
             'No intermediate progress',
             30,
         )
-        self.capture_view(out, 'visible_import_progress')
+        capture = self.capture_import_progress(control)
         # Wait for the actual OS down/up and the product's accepted cancel.
         # A completed preflight Future alone says nothing about cancellation;
         # its pending UI callback may still enqueue a durable commit.
@@ -238,6 +267,11 @@ class ImportProbe(Parent):
             'Native cancel not accepted or worker not finished',
             30,
         )
+        yield from self.wait(
+            lambda: capture.get('done', False), 'Progress capture unfinished'
+        )
+        assert 'error' not in capture, capture
+        self.evidence.append({'progress_capture': capture})
         yield 0.2
         assert not store.records
         assert (store.path.read_bytes() if store.path.exists() else None) == previous

@@ -153,3 +153,68 @@ def test_visible_progress_dialog_cancel_wins_before_worker_delivery():
     assert control.cancel()
     done(outcome)
     assert not delivered and tick.cancelled and emitted[-1]['result'] == 'cancelled'
+
+
+def test_comparison_completion_keeps_its_own_control(monkeypatch):
+    import sys, types
+
+    pending, emitted = [], []
+    module = types.ModuleType('nte_gear_optimizer_app.import_ui')
+
+    def begin(settings, action, done, **kw):
+        n = len(pending) + 1
+        control = SimpleNamespace(snapshot=lambda: dict(duration_ms=n))
+        settings.import_control = control
+        pending.append(done)
+        return control
+
+    module.begin_import = begin
+    monkeypatch.setitem(sys.modules, 'nte_gear_optimizer_app.import_ui', module)
+    fn = load_function(
+        'settings_menu.py',
+        'import_payload',
+        {'__package__': 'nte_gear_optimizer_app'},
+        cls='SettingsMenu',
+    )
+    settings = SimpleNamespace(
+        p=SimpleNamespace(store=None, emit=lambda *a, **kw: emitted.append(kw)),
+        notice=lambda *a: None,
+        show_messages=lambda *a, **kw: None,
+    )
+    fn(settings, b'first')
+    fn(settings, b'second')
+    pending[0]({'summary': [], 'notices': []})
+    assert emitted[-1]['duration_ms'] == 1
+
+
+def test_inventory_worker_captures_conflict_choices(monkeypatch):
+    import sys, types
+
+    pending = []
+    module = types.ModuleType('nte_gear_optimizer_app.import_ui')
+
+    def begin(settings, action, done, **kw):
+        pending.append((action, kw['control']))
+
+    module.begin_import = begin
+    monkeypatch.setitem(sys.modules, 'nte_gear_optimizer_app.import_ui', module)
+    fn = load_function(
+        'inventory_menu.py',
+        'commit_import',
+        {'__package__': 'nte_gear_optimizer_app'},
+        cls='InventoryMenu',
+    )
+    calls = []
+    menu = SimpleNamespace(
+        import_plan={'id': 'first'},
+        import_choices={'piece': 'copy'},
+        import_control=object(),
+        settings=object(),
+        store=SimpleNamespace(
+            apply_import=lambda plan, choices, **kw: calls.append((plan, choices))
+        ),
+    )
+    fn(menu)
+    menu.import_choices = {'piece': 'replace'}
+    pending[0][0](pending[0][1])
+    assert calls[0][1] == {'piece': 'copy'}

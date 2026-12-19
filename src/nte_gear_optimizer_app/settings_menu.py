@@ -478,12 +478,12 @@ class SettingsMenu:
                 'import_result',
                 kind='comparisons',
                 **counts,
-                **self.import_control.snapshot(),
+                **control.snapshot(),
             )
             self.notice(text)
             self.show_messages('Import – Ergebnis je Vergleich', details, summary=text)
 
-        begin_import(
+        control = begin_import(
             self,
             lambda control: self.p.store.import_file(payload, control=control),
             done,

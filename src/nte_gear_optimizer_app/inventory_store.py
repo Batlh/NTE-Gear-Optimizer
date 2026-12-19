@@ -477,6 +477,7 @@ class InventoryStore:
                 {
                     'id': identifier,
                     'result': choice,
+                    'stored_id': incoming['id'],
                     'reason': 'Ausdrückliche Konfliktentscheidung',
                 }
             )

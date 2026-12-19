@@ -858,6 +858,8 @@ class InventoryMenu:
 
     def commit_import(self):
         plan = self.import_plan
+        choices = dict(self.import_choices)
+        control = self.import_control
 
         def done(summary_rows):
             details = [
@@ -894,12 +896,18 @@ class InventoryMenu:
             old_summary = list(plan['summary'])
             outcomes.extend(old_summary)
             incoming = list(plan['additions'])
+            stored_ids = {
+                row['id']: row['stored_id']
+                for row in summary_rows
+                if 'stored_id' in row
+            }
             for conflict in plan['conflicts']:
-                choice = self.import_choices[conflict['incoming']['id']]
+                choice = choices[conflict['incoming']['id']]
                 if choice == 'skip':
                     outcomes.append({'result': 'übersprungen'})
                 else:
-                    incoming.append(conflict['incoming'])
+                    record = conflict['incoming']
+                    incoming.append({**record, 'id': stored_ids[record['id']]})
             deferred_ids = {d['record']['id'] for d in self.store.deferred}
             for record in incoming:
                 outcomes.append(
@@ -917,7 +925,7 @@ class InventoryMenu:
                 'import_result',
                 kind='inventory',
                 **counts,
-                **self.import_control.snapshot(),
+                **control.snapshot(),
             )
             self.settings.show_messages(
                 'Inventar-Import – Ergebnis je Stück',
@@ -929,10 +937,8 @@ class InventoryMenu:
 
         begin_import(
             self.settings,
-            lambda control: self.store.apply_import(
-                plan, self.import_choices, control=control
-            ),
+            lambda control: self.store.apply_import(plan, choices, control=control),
             done,
             kind='inventory_commit',
-            control=self.import_control,
+            control=control,
         )

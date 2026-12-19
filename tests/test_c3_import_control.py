@@ -152,3 +152,17 @@ def test_comparison_cancel_gate_rolls_back(tmp_path):
     with pytest.raises(ImportCancelled):
         store.import_file(payload, control=control)
     assert store.records == [] and not store.path.exists()
+
+
+def test_conflict_copy_reports_actual_stored_identity(prepared):
+    store, payload = prepared
+    store.apply_import(store.plan_import(payload), {})
+    doc = json.loads(payload)
+    doc['records'][0]['main_stats']['STAT_ATK']['value']['value'] = '85'
+    doc['records'][0] = I.seal(doc['records'][0])
+    plan = store.plan_import(I.canonical(doc))
+    original = doc['records'][0]['id']
+    result = store.apply_import(plan, {original: 'copy'})
+    row = next(row for row in result if row['result'] == 'copy')
+    assert row['stored_id'] != original
+    assert row['stored_id'] in {record['id'] for record in store.records}

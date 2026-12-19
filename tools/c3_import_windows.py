@@ -17,6 +17,154 @@ Parent, base, out, native_dialog = [
 
 
 class ImportProbe(Parent):
+    def observe_dialog_selector(self, action, label):
+        sequence = self.debug.journal.seq
+        yield from self.action(action)
+        yield from self.wait(
+            lambda: bool(self.selector_rows), 'Selector options missing: ' + label
+        )
+        yield 0.05
+        events = [row for row in self.debug.journal.events() if row['seq'] > sequence]
+        frames = [
+            row['duration_ms']
+            for row in events
+            if row.get('operation') == 'selector_total_first_frame'
+        ]
+        touches = [
+            row['duration_ms']
+            for row in events
+            if row.get('operation') == 'touch_to_action_frame'
+        ]
+        assert frames and touches, (label, events[-10:])
+        self.latencies.append(
+            {
+                'selector': label,
+                'selector_first_frame_ms': frames[-1],
+                'touch_to_action_frame_ms': touches[-1],
+                'goal_100ms': 'PASS' if max(frames[-1], touches[-1]) <= 100 else 'OPEN',
+            }
+        )
+
+    def inventory_form_selectors(self):
+        from nte_gear_optimizer_app.inventory_fields import fields
+
+        for kind in ('Module', 'Kassetten', 'Arks'):
+            yield from self.action(kind)
+            yield from self.action('Neues Stück')
+            specs = fields(self.inventory_menu.draft.record, self.vm.catalog)
+            for spec in specs:
+                if spec['kind'] != 'choice':
+                    continue
+                yield from self.observe_dialog_selector(
+                    spec['label'] + ':', kind + ' / ' + spec['path']
+                )
+                # The actual unknown row returns to the real form; no values
+                # are invented, no draft is saved and no piece is overwritten.
+                yield from self.select_id(None)
+            yield from self.action('Abbrechen')
+            yield from self.close_layers()
+            yield from self.inventory()
+        assert len(self.inventory_menu.store.records) == 2000
+
+    def assignment_selectors(self):
+        # A named comparison is only test setup, made through the existing UI.
+        yield from self.close_layers()
+        self.click(self.settings_button)
+        yield 0.3
+        yield from self.action('Vergleich speichern unter')
+        field = self.settings_menu.name_input
+        self.click(field)
+        yield from self.wait(lambda: field.focus, 'Comparison name focus')
+        ns['unicode_keys']('CI Selektor 2C3')
+        yield from self.action('Speichern')
+        yield from self.wait(
+            lambda: bool(self.persistence.store.records),
+            'Named test comparison missing',
+        )
+        yield from self.close_layers()
+        yield from self.inventory()
+        yield from self.action('Module')
+        yield from self.action('Aktive Stücke')
+        yield from self.wait(
+            lambda: bool(self.selector_rows), 'Module fixture list missing'
+        )
+        item = next(
+            row
+            for row in self.inventory_menu.store.records
+            if row['record_type'] == 'MODULE'
+        )
+        yield from self.select_id(item['id'])
+        yield from self.action('Zuordnungen')
+        yield from self.observe_dialog_selector(
+            'Geplant in', 'Zuordnung / Charakter (geplant)'
+        )
+        old_popup = self.active_selector[1]
+        row = next(
+            widget for value, _, widget in self.selector_rows if value == 'ADLER'
+        )
+        self.click(row)
+        yield from self.wait_click(
+            lambda: (
+                self.active_selector is not None
+                and self.active_selector[1] is not old_popup
+            ),
+            'Character selection opens planned comparison selector',
+        )
+        yield from self.wait(
+            lambda: bool(self.selector_rows), 'Planned comparison list missing'
+        )
+        yield 0.1
+        event = next(
+            row
+            for row in reversed(self.debug.journal.events())
+            if row.get('operation') == 'selector_total_first_frame'
+            and row.get('selector') == 'Gespeicherten Vergleich wählen'
+        )
+        self.latencies.append(
+            {
+                'selector': 'Zuordnung / gespeicherter Vergleich',
+                'selector_first_frame_ms': event['duration_ms'],
+                'goal_100ms': 'PASS' if event['duration_ms'] <= 100 else 'OPEN',
+                'touch_scope': 'Opened by actual character-row selection; raw touch events retained',
+            }
+        )
+        self.click(self.active_selector[3])
+        yield from self.wait_click(
+            lambda: self.active_selector is None, 'Cancel planned assignment'
+        )
+        yield from self.inventory()
+        yield from self.action('Module')
+        yield from self.action('Aktive Stücke')
+        yield from self.wait(lambda: bool(self.selector_rows), 'Module list missing')
+        yield from self.select_id(item['id'])
+        yield from self.action('Zuordnungen')
+        yield from self.observe_dialog_selector(
+            'Ausgerüstet bei', 'Zuordnung / Charakter (ausgerüstet)'
+        )
+        yield from self.select_id('ADLER')
+        yield from self.wait(
+            lambda: any(
+                row['record_type'] == 'ASSIGNMENT'
+                for row in self.inventory_menu.store.records
+            ),
+            'Equipped test assignment missing',
+        )
+        yield from self.close_layers()
+        yield from self.inventory()
+        yield from self.action('Module')
+        yield from self.action('Aktive Stücke')
+        yield from self.wait(
+            lambda: bool(self.selector_rows), 'Assigned module list missing'
+        )
+        yield from self.select_id(item['id'])
+        yield from self.action('Zuordnungen')
+        yield from self.action('Ausgerüstet bei Adler')
+        yield from self.observe_dialog_selector(
+            'Erwachen-Stufe:', 'Zuordnung / Erwachen'
+        )
+        yield from self.select_id(None)
+        yield from self.close_layers()
+
     def native_import(self, path):
         state = {}
         self.file_dialog_runs.append(state)
@@ -119,6 +267,20 @@ class ImportProbe(Parent):
         state = control.snapshot()
         assert self.active_selector[3].text == 'Schließen'
         self.capture_view(out, 'visible_import_result')
+        frame = next(
+            row
+            for row in reversed(self.debug.journal.events())
+            if row.get('operation') == 'selector_total_first_frame'
+            and row.get('selector') == 'Inventar-Import – Ergebnis je Stück'
+        )
+        self.latencies.append(
+            {
+                'selector': 'Inventar-Import – Ergebnis je Stück',
+                'selector_first_frame_ms': frame['duration_ms'],
+                'touch_scope': 'Worker completion, no touch at this opening',
+                'goal_100ms': 'PASS' if frame['duration_ms'] <= 100 else 'OPEN',
+            }
+        )
         self.evidence.append(
             {
                 'name': 'C3_MIXED_2000_IMPORT',
@@ -159,6 +321,8 @@ class ImportProbe(Parent):
             )
             yield from self.close_layers()
             yield from self.inventory()
+        yield from self.inventory_form_selectors()
+        yield from self.assignment_selectors()
         (out / 'measurements.json').write_text(
             json.dumps(
                 {

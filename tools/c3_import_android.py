@@ -128,6 +128,165 @@ try:
         )
         cancel_layers()
         inventory()
+    # Read-only descriptors from the exact same staged source/catalog. Actual
+    # opening/unknown selection uses native taps, never model/property writes.
+    from nte_gear_optimizer_app.legacy_reference import load_extended_catalog
+    from nte_gear_optimizer_app.inventory_draft import new_record
+    from nte_gear_optimizer_app.inventory_fields import fields
+
+    catalog = load_extended_catalog()
+    for kind, record_type in [
+        ('Module', 'MODULE'),
+        ('Kassetten', 'CARTRIDGE'),
+        ('Arks', 'ARK'),
+    ]:
+        action(kind)
+        action('Neues Stück')
+        for spec in fields(new_record(record_type, catalog), catalog):
+            if spec['kind'] != 'choice':
+                continue
+            started_seq = ui.fresh()['performance_probe']['journal_seq']
+            action(spec['label'] + ':')
+            s = wait(
+                lambda s: (
+                    s.get('modal')
+                    and any(row.get('rect') for row in s['modal']['rows'])
+                ),
+                'Form selector options missing',
+            )
+            finished = s['performance_probe']['journal_seq']
+            boundaries.append(
+                {
+                    'selector': kind + ' / ' + spec['path'],
+                    'start_seq': started_seq,
+                    'end_seq': finished,
+                }
+            )
+            ns['select_id'](None)
+            wait(
+                lambda s: s.get('debug') is not None,
+                'Form not restored after unknown selection',
+            )
+        action('Abbrechen')
+        cancel_layers()
+        inventory()
+    assert ui.fresh()['inventory']['record_count'] == 2000
+    # Save the test comparison through native name input for planned-list data.
+    cancel_layers()
+    settings()
+    action('Vergleich speichern unter')
+    s = ui.fresh()
+    tap(s['persistence']['name_input']['rect'], s, 'Testvergleichsname')
+    wait(lambda s: s['persistence']['name_input']['focus'], 'Name focus missing')
+    ui.adb('shell', 'input', 'text', 'CI-Selektor-2C3')
+    wait(
+        lambda s: s['persistence']['name_input']['text'] == 'CI-Selektor-2C3',
+        'Name not entered',
+    )
+    ui.adb('shell', 'input', 'keyevent', '4')
+    action('Speichern')
+    wait(lambda s: bool(s['persistence']['records']), 'Named test comparison missing')
+    cancel_layers()
+    inventory()
+    action('Module')
+    action('Aktive Stücke')
+    s = wait(
+        lambda s: s.get('modal') and any(row.get('rect') for row in s['modal']['rows']),
+        'Module rows missing',
+    )
+    identifier = next(row['id'] for row in s['modal']['rows'] if row.get('rect'))
+    ns['select_id'](identifier)
+    action('Zuordnungen')
+    started_seq = ui.fresh()['performance_probe']['journal_seq']
+    action('Geplant in')
+    s = wait(
+        lambda s: s.get('modal') and any(row.get('rect') for row in s['modal']['rows']),
+        'Assignment character rows missing',
+    )
+    boundaries.append(
+        {
+            'selector': 'Zuordnung / Charakter',
+            'start_seq': started_seq,
+            'end_seq': s['performance_probe']['journal_seq'],
+        }
+    )
+    # Choosing a character opens the planned-build list without saving a plan.
+    started_seq = s['performance_probe']['journal_seq']
+    character = next(row['id'] for row in s['modal']['rows'] if row.get('rect'))
+    ns['select_id'](character)
+    s = wait(
+        lambda s: (
+            (s.get('modal') or {}).get('title') == 'Gespeicherten Vergleich wählen'
+            and any(row.get('rect') for row in s['modal']['rows'])
+        ),
+        'Planned comparison rows missing',
+    )
+    boundaries.append(
+        {
+            'selector': 'Zuordnung / gespeicherter Vergleich',
+            'start_seq': started_seq,
+            'end_seq': s['performance_probe']['journal_seq'],
+        }
+    )
+    cancel_layers()
+    inventory()
+    action('Module')
+    action('Aktive Stücke')
+    wait(
+        lambda s: s.get('modal') and any(row.get('rect') for row in s['modal']['rows']),
+        'Equipped module rows missing',
+    )
+    ns['select_id'](identifier)
+    action('Zuordnungen')
+    started_seq = ui.fresh()['performance_probe']['journal_seq']
+    action('Ausgerüstet bei')
+    s = wait(
+        lambda s: s.get('modal') and any(row.get('rect') for row in s['modal']['rows']),
+        'Equipped character rows missing',
+    )
+    boundaries.append(
+        {
+            'selector': 'Zuordnung / Charakter (ausgerüstet)',
+            'start_seq': started_seq,
+            'end_seq': s['performance_probe']['journal_seq'],
+        }
+    )
+    ns['select_id'](character)
+    wait(
+        lambda s: s['inventory']['record_count'] == 2001,
+        'Equipped synthetic assignment not saved',
+    )
+    cancel_layers()
+    inventory()
+    action('Module')
+    action('Aktive Stücke')
+    wait(
+        lambda s: s.get('modal') and any(row.get('rect') for row in s['modal']['rows']),
+        'Assigned module rows missing',
+    )
+    ns['select_id'](identifier)
+    action('Zuordnungen')
+    character_name = next(
+        row['CharacterName']
+        for row in catalog['Characters']
+        if row['CharacterID'] == character
+    )
+    action('Ausgerüstet bei ' + character_name)
+    started_seq = ui.fresh()['performance_probe']['journal_seq']
+    action('Erwachen-Stufe:')
+    s = wait(
+        lambda s: s.get('modal') and any(row.get('rect') for row in s['modal']['rows']),
+        'Awakening rows missing',
+    )
+    boundaries.append(
+        {
+            'selector': 'Zuordnung / Erwachen',
+            'start_seq': started_seq,
+            'end_seq': s['performance_probe']['journal_seq'],
+        }
+    )
+    ns['select_id'](None)
+    cancel_layers()
     time.sleep(3.2)  # Existing background journal flush; no app mutation.
     events = []
     for index in (2, 1, 0):

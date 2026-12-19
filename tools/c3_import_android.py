@@ -26,7 +26,43 @@ ui, PKG, wait, action, settings, tap, launch, inventory, cancel_layers, import_p
 ]
 checks, targets = ns['checks'], ns['targets']
 failure = None
-boundaries = []
+
+
+class BoundaryEvidence(list):
+    """Preserve each completed native timing before bounded app logs rotate."""
+
+    def __init__(self):
+        super().__init__()
+        self.events = {}
+        self.session = None
+        self.snapshots = []
+
+    def merge(self, rows):
+        for event in rows:
+            if self.session is None:
+                self.session = event['session']
+            assert event['session'] == self.session, (
+                'App restarted during selector test'
+            )
+            old = self.events.get(event['seq'])
+            assert old is None or old == event, 'Conflicting raw journal sequence'
+            self.events[event['seq']] = event
+
+    def append(self, boundary):
+        from native_journal import read_journal
+
+        # Timing ends BEFORE this diagnostic transfer. No app retention change,
+        # synthetic input, omitted assertion, or timing fallback is introduced.
+        time.sleep(3.2)
+        directory = ui.out / 'journal_snapshots' / f'{len(self) + 1:04d}'
+        directory.mkdir(parents=True, exist_ok=False)
+        rows = read_journal(PKG, directory)
+        self.merge(rows)
+        self.snapshots.append(directory.relative_to(ui.out).as_posix())
+        super().append(boundary)
+
+
+boundaries = BoundaryEvidence()
 try:
     assert ui.adb('get-serialno').strip().startswith('emulator-')
     ns['ns']['prepare_locale']()
@@ -340,8 +376,24 @@ try:
     time.sleep(3.2)  # Existing background journal flush; no app mutation.
     from native_journal import read_journal
 
-    events = read_journal(PKG, ui.out)
+    boundaries.merge(read_journal(PKG, ui.out))
+    events = [boundaries.events[key] for key in sorted(boundaries.events)]
     assert events, 'No persisted app journal for latency evidence'
+    (ui.out / 'journal_capture_index.json').write_text(
+        json.dumps(
+            {
+                'session': boundaries.session,
+                'snapshots': boundaries.snapshots,
+                'unique_events': len(events),
+                'includes_final_root_transfer': True,
+            },
+            ensure_ascii=False,
+            indent=2,
+        )
+        + '\n',
+        encoding='utf-8',
+        newline='\n',
+    )
     measurements = []
     for boundary in boundaries:
         actual = [

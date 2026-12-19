@@ -301,6 +301,9 @@ class ImportProbe(Parent):
         state = control.snapshot()
         assert state['record_validations'] == 2000, state
         history = state['progress_history']
+        assert [h['progress_percent'] for h in history] == sorted(
+            h['progress_percent'] for h in history
+        ), history
         assert [h['current'] for h in history] == sorted(
             h['current'] for h in history
         ), history

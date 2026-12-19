@@ -332,6 +332,8 @@ class InventoryStore:
             raise I.InventoryError(
                 result['rejected'][0]['code'], result['rejected'][0]['reason']
             )
+        if control:
+            control.phase(2, 2, 'Bereite Speicherung vor')
         generation = uuid.uuid4().hex
         directory = self.directory / 'commits' / generation
         directory.mkdir(parents=True, exist_ok=False)
@@ -458,7 +460,13 @@ class InventoryStore:
             if control:
                 control.counted_record()
             record, warnings = I.validate_record(raw, catalog=catalog)
-            memo[canonical(record)] = deepcopy((record, warnings))
+            encoded = canonical(record)
+            memo[encoded] = deepcopy(
+                (
+                    record,
+                    I.normalized_record_warnings(record, warnings, encoded=encoded),
+                )
+            )
             return record, warnings
 
         result = I.validate_file(

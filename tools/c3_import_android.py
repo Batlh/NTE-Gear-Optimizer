@@ -81,6 +81,9 @@ try:
     )
     assert s['import_progress']['record_validations'] == 2000, s['import_progress']
     history = s['import_progress']['progress_history']
+    assert [h['progress_percent'] for h in history] == sorted(
+        h['progress_percent'] for h in history
+    ), history
     assert [h['current'] for h in history] == sorted(h['current'] for h in history), (
         history
     )

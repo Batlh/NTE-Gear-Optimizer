@@ -408,6 +408,38 @@ def _validate_record(raw, *, catalog):
     return record, warnings
 
 
+def normalized_record_warnings(record, warnings, *, encoded):
+    """Diagnostics for the already checked normalized bytes, no second check.
+
+    Raw-checksum/stripped-extra notices apply to the incoming version only.
+    The private committed version is sealed and retains its modified marker.
+    Field warnings keep canonical transport traversal order, as before.
+    """
+    import copy
+
+    field_warnings = [
+        copy.deepcopy(w)
+        for w in warnings
+        if w['code'] not in ('INV-S02', 'INV-T01', 'INV-T02', 'INV-T03')
+    ]
+    if any(w['path'] != '$' for w in field_warnings):
+        order = {path: n for n, (path, _) in enumerate(walk(json.loads(encoded)))}
+        field_warnings = [w for w in field_warnings if w['path'] in order]
+        unknown = [w for w in field_warnings if w['code'] == 'INV-V04']
+        unknown.sort(key=lambda warning: order[warning['path']])
+        field_warnings = unknown + [w for w in field_warnings if w['code'] != 'INV-V04']
+    if record.get('modified'):
+        field_warnings.append(
+            {
+                'code': 'INV-T02',
+                'message': 'Bereits als verändert markiert; erst eigene Bearbeitung und Speichern bestätigt neuen Stand',
+                'path': '$',
+            }
+        )
+    field_warnings.extend(copy.deepcopy(w) for w in warnings if w['code'] == 'INV-T03')
+    return field_warnings
+
+
 def semantic_content(record):
     return {k: v for k, v in record.items() if k not in ('checksum', 'updated_utc')}
 

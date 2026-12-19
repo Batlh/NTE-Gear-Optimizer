@@ -25,6 +25,17 @@ Parent, out = ns['InventoryProbe'], ns['out']
 
 
 class ButtonProbe(Parent):
+    def click(self, widget):
+        # Keep the requested full-size mobile layout, but place each actual
+        # OS target on the hosted monitor. SetCursorPos otherwise clamps at
+        # the monitor edge when the tall window extends below the desktop.
+        from kivy.clock import Clock
+
+        x, y = widget.to_window(widget.center_x, widget.center_y)
+        Window.left = round(450 - x)
+        Window.top = round(400 - (Window.height - y))
+        Clock.schedule_once(lambda _: super(ButtonProbe, self).click(widget), 0.2)
+
     def scenarios(self):
         Window.size = (1080, 2210)
         yield 1

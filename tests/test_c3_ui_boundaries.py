@@ -148,7 +148,7 @@ def test_visible_progress_dialog_cancel_wins_before_worker_delivery():
     )
     control.progress(1234, 2000)
     scheduled[0](0)
-    assert title.text == 'Schritt 1 von 1: Prüfe 1.234 / 2.000'
+    assert title.text == 'Schritt 1 von 1: Prüfe – 62 % gesamt'
     worker, done = pending[0]
     outcome = worker()
     assert control.cancel()

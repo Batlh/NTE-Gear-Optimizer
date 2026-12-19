@@ -122,3 +122,44 @@ def test_cached_copy_is_not_mutated_by_relation_diagnostics(prepared):
     memo = deepcopy(store._import_validation[2])
     store.apply_import(plan, {})
     assert memo and store._import_validation is None
+
+
+@pytest.mark.parametrize('variant', ['checksum', 'extra', 'unknown'])
+def test_normalized_record_warnings_match_full_reference(prepared, variant):
+    store, raw = prepared
+    doc = json.loads(raw)
+    if variant == 'checksum':
+        doc['records'][0]['checksum'] = '0' * 64
+    elif variant == 'extra':
+        doc['records'][0]['synthetic_unknown_extra'] = 'synthetic non-fact metadata'
+    else:
+        doc = json.loads(
+            (
+                Path(__file__).parent
+                / 'fixtures/inventory_2c2/inventory_examples/06_unknown_values.json'
+            ).read_bytes()
+        )
+    with patch.object(I, 'validate_record', wraps=I.validate_record) as validate:
+        plan = store.plan_import(I.canonical(doc))
+        normalized = plan['additions'][0]
+        store.apply_import(plan, {})
+    assert validate.call_count == 1
+    expected_record, expected_warnings = I.validate_record(
+        json.loads(I.canonical(normalized)), catalog=store.catalog
+    )
+    assert store.records == [expected_record]
+    assert store.diagnostics[normalized['id']] == expected_warnings
+
+
+def test_progress_completes_when_merge_has_fewer_rows_than_input():
+    c = ImportControl()
+    values = []
+    c.phase(1, 2, 'Prüfe Stücke')
+    for i in range(5):
+        c.progress(i, 4)
+        values.append(c.snapshot()['progress_percent'])
+    c.phase(2, 2, 'Gleiche Bestand ab')
+    for i in range(3):
+        c.progress(i, 2)
+        values.append(c.snapshot()['progress_percent'])
+    assert values == sorted(values) and values[-1] == 100

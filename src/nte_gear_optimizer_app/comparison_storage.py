@@ -752,6 +752,8 @@ class ComparisonStore:
             raise FutureFormat(
                 'Vergleiche nicht überschrieben: neuere oder ungesicherte Datei'
             )
+        if control:
+            control.phase(1, 1, 'Bereite Speicherung vor')
         payload = canonical(
             envelope(
                 self.records,

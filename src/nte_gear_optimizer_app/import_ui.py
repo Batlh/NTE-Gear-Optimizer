@@ -8,12 +8,7 @@ def progress_text(state):
     if not state['total']:
         return 'Lese Datei …'
     phase = f'Schritt {state.get("step", 1)} von {state.get("steps", 1)}: '
-    return (
-        phase
-        + state['stage']
-        + ' '
-        + f'{state["current"]:,} / {state["total"]:,}'.replace(',', '.')
-    )
+    return phase + state['stage'] + f' – {state["progress_percent"]:.0f} % gesamt'
 
 
 def begin_import(settings, action, done, *, kind, control=None):

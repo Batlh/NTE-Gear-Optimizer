@@ -22,6 +22,9 @@ class ImportControl:
         self.history = deque(maxlen=256)
         self.record_validations = 0
         self.record_reuses = 0
+        self.progress_percent = 0.0
+        self.phase_current = 0
+        self.phase_total = 0
         self.started = perf_counter()
 
     def cancel(self):
@@ -50,6 +53,7 @@ class ImportControl:
             self.step = self.steps
             self.stage = 'Unverändert'
             self.current = self.total
+            self.progress_percent = 100.0
             self._observe()
 
     def phase(self, step, steps, stage):
@@ -57,12 +61,17 @@ class ImportControl:
             if self.cancelled:
                 raise ImportCancelled()
             self.step, self.steps, self.stage = step, steps, stage
+            self.phase_current = self.phase_total = 0
             self._observe()
 
     def progress(self, current, total, stage=None):
         with self.lock:
             if self.cancelled:
                 raise ImportCancelled()
+            self.phase_current, self.phase_total = current, total
+            if total:
+                percent = 100 * ((self.step - 1) + current / total) / self.steps
+                self.progress_percent = max(self.progress_percent, min(100.0, percent))
             self.current = max(self.current, (self.step - 1) * total + current)
             self.total = max(self.total, self.steps * total, self.current)
             if stage is not None:
@@ -78,6 +87,9 @@ class ImportControl:
             dict(
                 current=self.current,
                 total=self.total,
+                progress_percent=self.progress_percent,
+                phase_current=self.phase_current,
+                phase_total=self.phase_total,
                 stage=self.stage,
                 step=self.step,
                 steps=self.steps,
@@ -101,6 +113,9 @@ class ImportControl:
                 current=self.current,
                 total=self.total,
                 stage=self.stage,
+                progress_percent=self.progress_percent,
+                phase_current=self.phase_current,
+                phase_total=self.phase_total,
                 progress_history=list(self.history),
                 record_validations=self.record_validations,
                 record_reuses=self.record_reuses,

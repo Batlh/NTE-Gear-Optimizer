@@ -96,6 +96,48 @@ try:
         }
     )
     cancel_layers()
+    import re
+
+    def private_inventory_hashes():
+        listing = ui.adb('exec-out', 'run-as', PKG, 'find', 'files', '-type', 'f')
+        names = sorted(name for name in listing.splitlines() if '/inventory/' in name)
+        assert names, 'No private inventory files for no-write evidence'
+        result = {}
+        for name in names:
+            assert re.fullmatch(
+                r'files/[A-Za-z0-9_./-]+', name
+            ) and '..' not in name.split('/')
+            line = ui.adb('exec-out', 'run-as', PKG, 'sha256sum', name).strip()
+            digest = line.split()[0]
+            assert re.fullmatch(r'[a-f0-9]{64}', digest) and name in line, line
+            result[name] = digest
+        return result
+
+    before_hashes = private_inventory_hashes()
+    import_path(fixture)
+    s = wait(
+        lambda s: s.get('modal') is not None and s['inventory']['record_count'] == 2000,
+        'Unchanged repeated import result missing',
+        180,
+    )
+    unchanged = s['import_progress']
+    assert unchanged['record_validations'] == 2000 and not unchanged['committing'], (
+        unchanged
+    )
+    assert unchanged['stage'] == 'Unverändert' and unchanged['progress_percent'] == 100
+    after_hashes = private_inventory_hashes()
+    assert before_hashes == after_hashes
+    checks.append(
+        {
+            'name': 'C3_AVD_REPEAT_2000_NO_WRITES',
+            'status': 'PASS',
+            'before_inventory_hashes': before_hashes,
+            'after_inventory_hashes': after_hashes,
+            'progress': unchanged,
+            'performance_scope': 'AVD relative only; Samsung unverified',
+        }
+    )
+    cancel_layers()
     # Actual catalog selectors available on the current guided page.
     s = ui.fresh()
     for label in list(s.get('selectors', {})):

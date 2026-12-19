@@ -332,6 +332,53 @@ class ImportProbe(Parent):
             }
         )
         yield from self.close_layers()
+        # The Samsung report's slow case was an unchanged repeated import.
+        # Prove both its visible result and that every private inventory byte
+        # (including pointer/.bak/generation files) stays unchanged.
+        import hashlib
+
+        def private_hashes():
+            return {
+                p.relative_to(store.directory).as_posix(): hashlib.sha256(
+                    p.read_bytes()
+                ).hexdigest()
+                for p in store.directory.rglob('*')
+                if p.is_file()
+            }
+
+        before_hashes = private_hashes()
+        previous_control = control
+        yield from self.inventory()
+        yield from self.native_import(fixture)
+        yield from self.wait(
+            lambda: self.settings_menu.import_control is not previous_control,
+            'Repeated import did not start',
+        )
+        control = self.settings_menu.import_control
+        yield from self.wait(
+            lambda: self.active_selector is not None and bool(self.selector_rows),
+            'Unchanged import result missing',
+            90,
+        )
+        unchanged = control.snapshot()
+        assert (
+            unchanged['record_validations'] == 2000 and not unchanged['committing']
+        ), unchanged
+        assert (
+            unchanged['stage'] == 'Unverändert' and unchanged['progress_percent'] == 100
+        )
+        after_hashes = private_hashes()
+        assert before_hashes == after_hashes and len(store.records) == 2000
+        self.evidence.append(
+            {
+                'name': 'C3_REPEAT_2000_NO_WRITES',
+                'status': 'PASS',
+                'before_inventory_hashes': before_hashes,
+                'after_inventory_hashes': after_hashes,
+                **unchanged,
+            }
+        )
+        yield from self.close_layers()
         # Establish an actual user-selected profile before probing its lists.
         yield from self.choose('Charakter', 'ADLER')
         yield from self.choose('Leistungstyp', 'DAMAGE')

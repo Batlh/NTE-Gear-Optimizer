@@ -52,27 +52,42 @@ def state():
         'details': vm.details_display(show_all=True) if vm.last_result else [],
         'result': vm.last_result,
         'normalized': {
-            group: {
-                field: normalized(group, field, value)
-                for field, value in values.items()
-            }
-            for group, values in [
-                ('current', vm.current),
-                ('x', vm.item_x),
-                ('y', vm.item_y),
-                ('white', {'white_panel_base': vm.white_panel_base}),
-            ]
+            **{
+                group: {
+                    field: normalized(group, field, value)
+                    for field, value in values.items()
+                }
+                for group, values in [
+                    ('current', vm.current),
+                    ('x', vm.item_x),
+                    ('y', vm.item_y),
+                    ('white', {'white_panel_base': vm.white_panel_base}),
+                ]
+            },
+            'level': {
+                'ark_level': str(int(vm.ark_level.strip()))
+                if vm.ark_level.strip() and not ark_level_hint(vm.ark_level)
+                else None
+            },
         },
         'hints': {
-            group: {
-                field: numeric_hint(value, group=group, field=field)
-                for field, value in values.items()
-            }
-            for group, values in [
-                ('current', vm.current),
-                ('x', vm.item_x),
-                ('y', vm.item_y),
-            ]
+            **{
+                group: {
+                    field: numeric_hint(value, group=group, field=field)
+                    for field, value in values.items()
+                }
+                for group, values in [
+                    ('current', vm.current),
+                    ('x', vm.item_x),
+                    ('y', vm.item_y),
+                ]
+            },
+            'level': {'ark_level': ark_level_hint(vm.ark_level)},
+            'white': {
+                'white_panel_base': numeric_hint(
+                    vm.white_panel_base, group='white', field='WhitePanelBase'
+                )
+            },
         },
         'texts': {
             key: value

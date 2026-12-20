@@ -81,6 +81,10 @@ def until(page, expression, timeout=300000):
 
 def ready(page):
     until(page, 'window.__nte_state && window.__nte_state() !== undefined')
+    page.locator('#content h2').wait_for(state='visible')
+    page.evaluate(
+        '() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))'
+    )
 
 
 def select(page, prefix, label):
@@ -140,6 +144,7 @@ try:
                     )
                     listen(context, label, errors)
                     page = context.new_page()
+                    transferred_before = Handler.served_bytes
                     started = time.perf_counter()
                     page.goto(origin + '/')
                     ready(page)
@@ -147,6 +152,8 @@ try:
                         {
                             'case': label,
                             'kind': 'cold_unthrottled',
+                            'server_bytes_until_first_UI': Handler.served_bytes
+                            - transferred_before,
                             'ms': 1000 * (time.perf_counter() - started),
                         }
                     )

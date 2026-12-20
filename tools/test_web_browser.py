@@ -74,6 +74,10 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         pass
 
     def translate_path(self, path):
+        for prefix in ('/product-slow', '/product'):
+            if path.startswith(prefix + '/'):
+                original = Path(super().translate_path(path[len(prefix) :]))
+                return str(site.with_name('web') / original.relative_to(site))
         for prefix in ('/slow', '/retry', '/update'):
             if path.startswith(prefix + '/'):
                 path = path[len(prefix) :]
@@ -81,7 +85,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         return super().translate_path(path)
 
     def copyfile(self, source, output):
-        slow = self.path.startswith('/slow/')
+        slow = self.path.startswith(('/slow/', '/product-slow/'))
         if slow:
             time.sleep(0.15)
         while chunk := source.read(32768):
@@ -123,8 +127,8 @@ def ready(page):
 
 
 def select(page, prefix, label):
-    page.get_by_role('button', name=re.compile('^' + re.escape(prefix) + ':')).click()
-    page.locator('#options').get_by_role('button', name=label, exact=True).click()
+    page.get_by_role('button', name=re.compile('^' + re.escape(prefix) + ':')).tap()
+    page.locator('#options').get_by_role('button', name=label, exact=True).tap()
     page.wait_for_timeout(100)
 
 
@@ -217,7 +221,7 @@ def screenshot_csp_probe(browser):
 
 def retry_and_update(browser, browser_name):
     errors = []
-    context = browser.new_context()
+    context = browser.new_context(has_touch=True)
     listen(context, browser_name + '_retry', errors)
     page = context.new_page()
     Handler.retry_failures = 1
@@ -225,7 +229,7 @@ def retry_and_update(browser, browser_name):
     page.locator('#retry').wait_for(state='visible', timeout=120000)
     assert 'Rechenkern' in page.locator('#status').inner_text()
     assert page.locator('#next').is_disabled()
-    page.locator('#retry').click()
+    page.locator('#retry').tap()
     ready(page)
     assert Handler.retry_failures == 0
     assert not errors, errors
@@ -235,7 +239,7 @@ def retry_and_update(browser, browser_name):
     context.close()
 
     errors = []
-    context = browser.new_context()
+    context = browser.new_context(has_touch=True)
     listen(context, browser_name + '_update', errors)
     page = context.new_page()
     Handler.update_generation = 'A'
@@ -410,10 +414,10 @@ try:
                     select(page, 'Krit möglich?', 'nein')
                     select(page, 'Bruch relevant?', 'nein')
                     select(page, 'Zyklusreaktion', 'keine')
-                    page.locator('#next').click()
+                    page.locator('#next').tap()
                     until(page, 'window.__nte_state().step===1')
                     for button in page.locator('main .zero').all():
-                        button.click()
+                        button.tap()
                         page.wait_for_timeout(80)
                     field = page.locator('input[data-field="ScaleDirect"]')
                     field.fill('100')
@@ -432,10 +436,10 @@ try:
                         caret='initial',
                     )
                     audit(page)
-                    page.locator('#next').click()
+                    page.locator('#next').tap()
                     until(page, 'window.__nte_state().step===2')
                     for button in page.locator('main .zero').all():
-                        button.click()
+                        button.tap()
                         page.wait_for_timeout(80)
                     field = page.locator(
                         'input[data-group="y"][data-field="ScaleDirect"]'
@@ -449,7 +453,7 @@ try:
                         caret='initial',
                     )
                     audit(page)
-                    page.locator('#next').click()
+                    page.locator('#next').tap()
                     until(page, 'window.__nte_state().step===3')
                     assert (
                         page.evaluate('window.__nte_state().result.engine.Verdict')
@@ -461,7 +465,7 @@ try:
                         caret='initial',
                     )
                     audit(page)
-                    page.locator('#back').click()
+                    page.locator('#back').tap()
                     until(page, 'window.__nte_state().step===2')
                     assert (
                         page.locator(
@@ -469,11 +473,11 @@ try:
                         ).input_value()
                         == '10'
                     )
-                    page.locator('#next').click()
+                    page.locator('#next').tap()
                     until(page, 'window.__nte_state().step===3')
-                    page.locator('#debug').click()
+                    page.locator('#debug').tap()
                     with page.expect_download() as downloaded:
-                        page.locator('#export-debug').click()
+                        page.locator('#export-debug').tap()
                     report = downloaded.value
                     report.save_as(str(out / (label + '_debug.json')))
                     debug = json.loads((out / (label + '_debug.json')).read_bytes())
@@ -481,7 +485,7 @@ try:
                     page.evaluate(
                         "()=>{navigator.clipboard.writeText=async()=>{throw new DOMException('CI clipboard denied','NotAllowedError')}}"
                     )
-                    page.locator('#copy-debug').click()
+                    page.locator('#copy-debug').tap()
                     until(
                         page,
                         "document.getElementById('debug-note').textContent.startsWith('{')",
@@ -490,7 +494,7 @@ try:
                         json.loads(page.locator('#debug-note').inner_text())['commit']
                         == debug['commit']
                     )
-                    page.locator('#close-debug').click()
+                    page.locator('#close-debug').tap()
                     page.evaluate('navigator.serviceWorker.ready')
                     started = time.perf_counter()
                     page.reload()
@@ -507,7 +511,7 @@ try:
                     ready(page)
                     assert page.evaluate('window.__nte_state().result') is None
                     for _ in range(3):
-                        page.locator('#next').click()
+                        page.locator('#next').tap()
                         page.wait_for_timeout(100)
                     assert (
                         page.evaluate('window.__nte_state().result.engine.Verdict')
@@ -524,38 +528,49 @@ try:
                     )
                     context.close()
             retry_and_update(browser, browser_name)
-            # Measured per-resource server throttling; report is not labelled a
-            # browser-native aggregate bandwidth simulation.
-            context = browser.new_context(
-                viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True
-            )
-            errors = []
-            listen(context, browser_name + '_slow', errors)
-            page = context.new_page()
-            started = time.perf_counter()
-            page.goto(origin + '/slow/')
-            ready(page)
-            measurements.append(
-                {
-                    'case': browser_name,
-                    'kind': 'cold_server_shared_1_6Mbps_150ms',
-                    'ms': 1000 * (time.perf_counter() - started),
-                    'scope': 'Shared server-side1.6Mbps budget +150ms/request, Fast4G approximation; not native device radio',
-                }
-            )
-            page.evaluate('navigator.serviceWorker.ready')
-            started = time.perf_counter()
-            page.reload()
-            ready(page)
-            measurements.append(
-                {
-                    'case': browser_name,
-                    'kind': 'warm_shared_1_6Mbps_150ms',
-                    'ms': 1000 * (time.perf_counter() - started),
-                }
-            )
-            assert not errors, errors
-            context.close()
+            # Measure the exact production package, not the larger CI fixture package.
+            for prefix, throttle in (
+                ('/product/', 'unthrottled'),
+                ('/product-slow/', 'shared_1_6Mbps_150ms'),
+            ):
+                context = browser.new_context(
+                    viewport={'width': 390, 'height': 844},
+                    has_touch=True,
+                    is_mobile=True,
+                )
+                errors = []
+                listen(context, browser_name + '_production_' + throttle, errors)
+                page = context.new_page()
+                transferred_before = Handler.served_bytes
+                started = time.perf_counter()
+                page.goto(origin + prefix)
+                ready(page)
+                measurements.append(
+                    {
+                        'case': browser_name,
+                        'kind': 'production_cold_' + throttle,
+                        'ms': 1000 * (time.perf_counter() - started),
+                        'server_bytes_until_first_UI': Handler.served_bytes
+                        - transferred_before,
+                        'scope': 'Exact production directory web/, no qa.zip or CI probes; shared server bandwidth budget for slow route, not native radio.',
+                    }
+                )
+                page.evaluate('navigator.serviceWorker.ready')
+                started = time.perf_counter()
+                page.reload()
+                ready(page)
+                measurements.append(
+                    {
+                        'case': browser_name,
+                        'kind': 'production_warm_' + throttle,
+                        'ms': 1000 * (time.perf_counter() - started),
+                    }
+                )
+                context.set_offline(True)
+                page.reload()
+                ready(page)
+                assert not errors, errors
+                context.close()
             browser.close()
 except BaseException:
     failure = traceback.format_exc()
@@ -569,7 +584,12 @@ finally:
                 'measurements': measurements,
                 'network': network,
                 'server_bytes_served': Handler.served_bytes,
-                'package_bytes': sum(
+                'production_package_bytes': sum(
+                    p.stat().st_size
+                    for p in site.with_name('web').rglob('*')
+                    if p.is_file()
+                ),
+                'ci_package_bytes': sum(
                     p.stat().st_size for p in site.rglob('*') if p.is_file()
                 ),
                 'status': 'PASS' if len(results) == 18 and failure is None else 'FAIL',

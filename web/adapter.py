@@ -7,7 +7,10 @@ from nte_gear_optimizer_app.viewmodel import (
     normalize_field,
     ark_level_hint,
 )
-from nte_gear_optimizer_app.legacy_reference import load_extended_catalog
+from nte_gear_optimizer_app.legacy_reference import (
+    load_extended_catalog,
+    ark_display_name,
+)
 from nte_gear_optimizer_app import texts as T
 
 vm = ComparisonViewModel(catalog=load_extended_catalog())
@@ -15,7 +18,9 @@ vm = ComparisonViewModel(catalog=load_extended_catalog())
 
 def normalized(group, field, value):
     try:
-        return normalize_field(group, field, value)
+        return normalize_field(
+            group, 'WhitePanelBase' if field == 'white_panel_base' else field, value
+        )
     except ValueError:
         return None
 
@@ -40,6 +45,7 @@ def state():
         'branches': vm.branches(),
         'characters': vm.catalog['Characters'],
         'arks': vm.catalog['Arks'],
+        'ark_labels': {r['ArkID']: ark_display_name(r) for r in vm.catalog['Arks']},
         'ark_summary': vm.ark_summary(),
         'needs_white_base': vm.needs_white_base(),
         'compact': vm.compact_display() if vm.last_result else [],

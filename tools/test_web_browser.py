@@ -61,10 +61,19 @@ threading.Thread(target=server.serve_forever, daemon=True).start()
 origin = f'http://127.0.0.1:{server.server_port}'
 
 
+def until(page, expression, timeout=300000):
+    deadline = time.perf_counter() + timeout / 1000
+    while time.perf_counter() < deadline:
+        if page.evaluate('() => (' + expression + ')'):
+            return
+        if page.locator('#retry').is_visible():
+            raise RuntimeError(page.locator('#status').inner_text())
+        page.wait_for_timeout(100)
+    raise AssertionError('Timed out waiting for actual app state: ' + expression)
+
+
 def ready(page):
-    page.wait_for_function(
-        'window.__nte_state && window.__nte_state() !== undefined', timeout=300000
-    )
+    until(page, 'window.__nte_state && window.__nte_state() !== undefined')
 
 
 def select(page, prefix, label):
@@ -157,13 +166,21 @@ try:
                                 'status': 'PASS',
                             }
                         )
+                    character = page.evaluate(
+                        'window.__nte_state().characters[0].CharacterName'
+                    )
+                    select(page, 'Charakter', character)
+                    ark_label = page.evaluate(
+                        'window.__nte_state().ark_labels[window.__nte_state().arks[0].ArkID]'
+                    )
+                    select(page, 'Ark', ark_label)
                     select(page, 'Leistungstyp', 'Schaden')
                     select(page, 'Skalierung', 'ANG')
                     select(page, 'Krit möglich?', 'nein')
                     select(page, 'Bruch relevant?', 'nein')
                     select(page, 'Zyklusreaktion', 'keine')
                     page.locator('#next').click()
-                    page.wait_for_function('window.__nte_state().step===1')
+                    until(page, 'window.__nte_state().step===1')
                     for button in page.locator('main .zero').all():
                         button.click()
                         page.wait_for_timeout(80)
@@ -183,7 +200,7 @@ try:
                     )
                     audit(page)
                     page.locator('#next').click()
-                    page.wait_for_function('window.__nte_state().step===2')
+                    until(page, 'window.__nte_state().step===2')
                     for button in page.locator('main .zero').all():
                         button.click()
                         page.wait_for_timeout(80)
@@ -198,7 +215,7 @@ try:
                     )
                     audit(page)
                     page.locator('#next').click()
-                    page.wait_for_function('window.__nte_state().step===3')
+                    until(page, 'window.__nte_state().step===3')
                     assert (
                         page.evaluate('window.__nte_state().result.engine.Verdict')
                         == 'BETTER'
@@ -208,7 +225,7 @@ try:
                     )
                     audit(page)
                     page.locator('#back').click()
-                    page.wait_for_function('window.__nte_state().step===2')
+                    until(page, 'window.__nte_state().step===2')
                     assert (
                         page.locator(
                             'input[data-group="y"][data-field="ScaleDirect"]'
@@ -216,7 +233,7 @@ try:
                         == '10'
                     )
                     page.locator('#next').click()
-                    page.wait_for_function('window.__nte_state().step===3')
+                    until(page, 'window.__nte_state().step===3')
                     page.locator('#debug').click()
                     with page.expect_download() as downloaded:
                         page.locator('#export-debug').click()

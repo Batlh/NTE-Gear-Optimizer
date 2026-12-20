@@ -4,7 +4,7 @@ const $=id=>document.getElementById(id);
 let worker,state,metadata,sequence=0,waiting=new Map(),events=[],selection=[],startupGeneration=0,db=null,rpcTail=Promise.resolve(),storageNote="",persistent=false,activeTransaction=null,library;
 const log=(event,data={})=>{events.push({event,...data,ms:performance.now()});if(events.length>5000)events.shift();};
 const text=(tag,value,parent,cls)=>{const e=document.createElement(tag);e.textContent=value;if(cls)e.className=cls;parent.append(e);return e;};
-function send(message){return new Promise((resolve,reject)=>{const id=++sequence;waiting.set(id,{resolve,reject});worker.postMessage({...message,id});});}
+function send(message){return new Promise((resolve,reject)=>{const id=++sequence;waiting.set(id,{resolve,reject});worker.postMessage({...message,request_id:id});});}
 function storageStatus(){const messages=[storageNote,...(state?.storage?.warnings||[]),...(state?.storage?.notices||[])].filter(Boolean);$('storage-status').textContent=messages.length?[...new Set(messages)].join(' · '):(persistent?'Dauerhafte Speicherung vom Browser zugesagt.':'Lokal gespeichert; dauerhafte Aufbewahrung nicht garantiert. Bitte JSON sichern.');}
 function rpc(message){const operation=rpcTail.catch(()=>{}).then(async()=>{const value=await send(message);if(value&&typeof value==='object'&&value.files){try{if(!db)throw Error('Lokaler Browserspeicher nicht verfügbar');await writeFiles(db,value.files,tx=>{activeTransaction=tx;if(library)library.commitBoundary();});activeTransaction=null;await send({op:'store_ack',token:value.files.token});storageNote='';log('storage_committed',{files:Object.keys(value.files.files).length});}catch(error){activeTransaction=null;storageNote='Nur im Speicher: '+String(error)+'. Bitte als JSON sichern.';log('storage_error',{message:String(error),stack:error.stack});}delete value.files;}return value;});rpcTail=operation;return operation;}
 async function requestPersistence(){try{persistent=!!(navigator.storage?.persist&&await navigator.storage.persist());log('storage_persist',{granted:persistent});}catch(error){persistent=false;log('storage_persist',{granted:false,message:String(error)});}storageStatus();}
@@ -42,7 +42,7 @@ async function start(){
   await requestPersistence();
   worker=new Worker('./worker.js',{type:'module'});
   worker.onerror=e=>{const error=Error(e.message||'Worker konnte nicht geladen werden');for(const p of waiting.values())p.reject(error);waiting.clear();};
-  worker.onmessage=e=>{const m=e.data;if(m.type==='import_progress'){library.progress(m.snapshot);return;}if(m.type==='progress'){$('status').textContent=m.text;return;}log('worker',{type:m.type,duration_ms:m.duration_ms,slow:m.duration_ms>100,stack:m.stack});const p=waiting.get(m.id);if(!p)return;waiting.delete(m.id);m.type==='error'?p.reject(Object.assign(Error(m.message),{stack:m.stack})):p.resolve(m.value);};
+  worker.onmessage=e=>{const m=e.data;if(m.type==='import_progress'){library.progress(m.snapshot);return;}if(m.type==='progress'){$('status').textContent=m.text;return;}log('worker',{type:m.type,duration_ms:m.duration_ms,slow:m.duration_ms>100,stack:m.stack});const p=waiting.get(m.request_id);if(!p)return;waiting.delete(m.request_id);m.type==='error'?p.reject(Object.assign(Error(m.message),{stack:m.stack})):p.resolve(m.value);};
   state=await rpc({op:'init',files});$('status').textContent='';render();storageStatus();
  }catch(e){if(generation===startupGeneration)failure(e);}
 }

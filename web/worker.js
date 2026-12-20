@@ -76,7 +76,7 @@ async function handle(message){
    python.globals.set('transport_message',JSON.stringify(message));
    try{value=JSON.parse(python.runPython('web_dispatch(transport_message)'));}finally{python.globals.delete('transport_message');}
   }
-  postMessage({id:message.id,type:'result',value,duration_ms:performance.now()-started});
- }catch(error){postMessage({id:message.id,type:'error',message:String(error),stack:error.stack,duration_ms:performance.now()-started});}
+  postMessage({request_id:message.request_id,type:'result',value,duration_ms:performance.now()-started});
+ }catch(error){postMessage({request_id:message.request_id,type:'error',message:String(error),stack:error.stack,duration_ms:performance.now()-started});}
 }
 self.onmessage=event=>{queue=queue.then(()=>handle(event.data));};

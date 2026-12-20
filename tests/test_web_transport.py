@@ -122,3 +122,23 @@ def test_worker_embedded_python_parses_before_browser_execution():
     assert blocks
     for block in blocks:
         ast.parse(block)
+
+
+def test_real_sender_keeps_domain_id_separate_from_request_sequence():
+    import subprocess, json
+
+    source = (ROOT / 'web/app.js').read_text(encoding='utf-8')
+    body = source[
+        source.index('function send(message)') : source.index('function storageStatus')
+    ]
+    script = (
+        "const vm=require('node:vm');const messages=[];const context={sequence:0,waiting:new Map(),worker:{postMessage:value=>messages.push(value)}};vm.createContext(context);vm.runInContext("
+        + json.dumps(body)
+        + ",context);context.send({op:'store_archive',id:'ITEM_UUID'});context.send({op:'store_load_named',id:'COMPARISON_UUID'});console.log(JSON.stringify({messages,keys:[...context.waiting.keys()]}));"
+    )
+    observed = json.loads(subprocess.check_output(['node', '-e', script], text=True))
+    assert observed['messages'] == [
+        {'op': 'store_archive', 'id': 'ITEM_UUID', 'request_id': 1},
+        {'op': 'store_load_named', 'id': 'COMPARISON_UUID', 'request_id': 2},
+    ]
+    assert observed['keys'] == [1, 2]

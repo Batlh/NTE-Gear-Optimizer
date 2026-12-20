@@ -2,10 +2,10 @@ name: phase2a-app
 on:
   push:
     branches: [v029-phase2a]
-    paths-ignore: [tools/c3_*.py, tools/native_journal.py, tests/test_native_journal.py, tools/c2_inventory_*.py, .github/workflows/phase2c2-inventory.yml, tools/a7_variants_android.py, tools/a7_input_connection_android.py, .github/workflows/phase2a7-numeric.yml, tools/a3_*.py, tools/a4_*.py, tools/a5_*.py, .github/workflows/phase2a5-profile.yml, .github/workflows/phase2a5-controlled.yml, .github/workflows/phase2a5-keyboard-poll.yml, .github/workflows/phase2a3-cause.yml, .github/workflows/phase2a4-performance.yml]
+    paths-ignore: [web/**, tools/build_web.py, tools/test_web_browser.py, requirements-web.txt, tests/test_web_transport.py, .github/workflows/phase2b1-web.yml, tools/c3_*.py, tools/native_journal.py, tests/test_native_journal.py, tools/c2_inventory_*.py, .github/workflows/phase2c2-inventory.yml, tools/a7_variants_android.py, tools/a7_input_connection_android.py, .github/workflows/phase2a7-numeric.yml, tools/a3_*.py, tools/a4_*.py, tools/a5_*.py, .github/workflows/phase2a5-profile.yml, .github/workflows/phase2a5-controlled.yml, .github/workflows/phase2a5-keyboard-poll.yml, .github/workflows/phase2a3-cause.yml, .github/workflows/phase2a4-performance.yml]
   pull_request:
     branches: [v029-phase2a]
-    paths-ignore: [tools/c3_*.py, tools/native_journal.py, tests/test_native_journal.py, tools/c2_inventory_*.py, .github/workflows/phase2c2-inventory.yml, tools/a7_variants_android.py, tools/a7_input_connection_android.py, .github/workflows/phase2a7-numeric.yml, tools/a3_*.py, tools/a4_*.py, tools/a5_*.py, .github/workflows/phase2a5-profile.yml, .github/workflows/phase2a5-controlled.yml, .github/workflows/phase2a5-keyboard-poll.yml, .github/workflows/phase2a3-cause.yml, .github/workflows/phase2a4-performance.yml]
+    paths-ignore: [web/**, tools/build_web.py, tools/test_web_browser.py, requirements-web.txt, tests/test_web_transport.py, .github/workflows/phase2b1-web.yml, tools/c3_*.py, tools/native_journal.py, tests/test_native_journal.py, tools/c2_inventory_*.py, .github/workflows/phase2c2-inventory.yml, tools/a7_variants_android.py, tools/a7_input_connection_android.py, .github/workflows/phase2a7-numeric.yml, tools/a3_*.py, tools/a4_*.py, tools/a5_*.py, .github/workflows/phase2a5-profile.yml, .github/workflows/phase2a5-controlled.yml, .github/workflows/phase2a5-keyboard-poll.yml, .github/workflows/phase2a3-cause.yml, .github/workflows/phase2a4-performance.yml]
 permissions:
   contents: read
 jobs:

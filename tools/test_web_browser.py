@@ -508,272 +508,269 @@ def prevent_test_driver_style_injection():
 
 try:
     prevent_test_driver_style_injection()
-    with sync_playwright() as pw:
-        for browser_name in ('chromium', 'webkit'):
-            browser = getattr(pw, browser_name).launch()
-            if browser_name == 'webkit':
-                screenshot_csp_probe(browser)
-            for width, height in ((375, 667), (390, 844), (430, 932)):
-                for scale in (1, 1.3):
-                    label = f'{browser_name}_{width}_{height}_{scale}'
-                    errors = []
-                    context = browser.new_context(
-                        viewport={'width': width, 'height': height},
-                        has_touch=True,
-                        is_mobile=True,
-                        accept_downloads=True,
-                    )
-                    if scale == 1.3:
-                        context.add_init_script(
-                            "document.addEventListener('DOMContentLoaded',()=>document.documentElement.classList.add('font-large'),{once:true})"
-                        )
-                    listen(context, label, errors)
-                    page = context.new_page()
-                    transferred_before = Handler.served_bytes
-                    started = time.perf_counter()
-                    page.goto(origin + '/')
-                    ready(page)
-                    measurements.append(
-                        {
-                            'case': label,
-                            'kind': 'cold_unthrottled',
-                            'server_bytes_until_first_UI': Handler.served_bytes
-                            - transferred_before,
-                            'ms': 1000 * (time.perf_counter() - started),
-                        }
-                    )
-                    if scale == 1.3:
-                        page.evaluate(
-                            "document.documentElement.classList.add('font-large')"
-                        )
-                    page.screenshot(
-                        path=str(out / (label + '_step1.png')),
-                        full_page=True,
-                        caret='initial',
-                    )
-                    audit(page)
-                    if (width, height, scale) == (375, 667, 1):
-                        actual = page.evaluate(
-                            "async()=>await window.__nte_rpc({op:'parity'})"
-                        )
-                        assert actual == expected, 'Worker/CPython byte mismatch'
-                        results.append(
-                            {
-                                'case': label,
-                                'kind': 'PARITY',
-                                'core_cases': 67,
-                                'opb10_vectors': 22,
-                                'mutations': native['mutations'],
-                                'status': 'PASS',
-                            }
-                        )
-                    character = page.evaluate(
-                        'window.__nte_state().characters[0].CharacterName'
-                    )
-                    select(page, 'Charakter', character)
-                    ark_label = page.evaluate(
-                        'window.__nte_state().ark_labels[window.__nte_state().arks[0].ArkID]'
-                    )
-                    select(page, 'Ark', ark_label)
-                    select(page, 'Leistungstyp', 'Schaden')
-                    select(page, 'Skalierung', 'ANG')
-                    select(page, 'Krit möglich?', 'nein')
-                    select(page, 'Bruch relevant?', 'nein')
-                    select(page, 'Zyklusreaktion', 'keine')
-                    page.locator('#next').tap()
-                    until(page, 'window.__nte_state().step===1')
-                    for button in page.locator('main .zero').all():
-                        button.tap()
-                        page.wait_for_timeout(80)
-                    field = page.locator('input[data-field="ScaleDirect"]')
-                    field.fill('100')
-                    field.press('Tab')
-                    bonus = page.locator('input[data-field="UniversalPP"]')
-                    bonus.fill('2.560')
-                    bonus.press('Tab')
-                    page.wait_for_timeout(100)
-                    assert '2,56' in page.locator('main').inner_text()
-                    bonus.fill('1,5')
-                    bonus.press('Tab')
-                    page.wait_for_timeout(100)
-                    page.screenshot(
-                        path=str(out / (label + '_step2.png')),
-                        full_page=True,
-                        caret='initial',
-                    )
-                    audit(page)
-                    page.locator('#next').tap()
-                    until(page, 'window.__nte_state().step===2')
-                    for button in page.locator('main .zero').all():
-                        button.tap()
-                        page.wait_for_timeout(80)
-                    field = page.locator(
-                        'input[data-group="y"][data-field="ScaleDirect"]'
-                    )
-                    field.fill('10')
-                    field.press('Tab')
-                    page.wait_for_timeout(100)
-                    page.screenshot(
-                        path=str(out / (label + '_step3.png')),
-                        full_page=True,
-                        caret='initial',
-                    )
-                    audit(page)
-                    page.locator('#next').tap()
-                    until(page, 'window.__nte_state().step===3')
-                    assert (
-                        page.evaluate('window.__nte_state().result.engine.Verdict')
-                        == 'BETTER'
-                    )
-                    page.screenshot(
-                        path=str(out / (label + '_step4.png')),
-                        full_page=True,
-                        caret='initial',
-                    )
-                    audit(page)
-                    page.locator('#back').tap()
-                    until(page, 'window.__nte_state().step===2')
-                    assert (
-                        page.locator(
-                            'input[data-group="y"][data-field="ScaleDirect"]'
-                        ).input_value()
-                        == '10'
-                    )
-                    page.locator('#next').tap()
-                    until(page, 'window.__nte_state().step===3')
-                    page.locator('#debug').tap()
-                    with page.expect_download() as downloaded:
-                        page.locator('#export-debug').tap()
-                    report = downloaded.value
-                    report.save_as(str(out / (label + '_debug.json')))
-                    debug = json.loads((out / (label + '_debug.json')).read_bytes())
-                    assert debug['app_version'] and debug['commit'] and debug['events']
-                    page.evaluate(
-                        "()=>{navigator.clipboard.writeText=async()=>{throw new DOMException('CI clipboard denied','NotAllowedError')}}"
-                    )
-                    page.locator('#copy-debug').tap()
-                    until(
-                        page,
-                        "document.getElementById('debug-note').textContent.startsWith('{')",
-                    )
-                    assert (
-                        json.loads(page.locator('#debug-note').inner_text())['commit']
-                        == debug['commit']
-                    )
-                    page.locator('#close-debug').tap()
-                    page.evaluate('navigator.serviceWorker.ready')
-                    started = time.perf_counter()
-                    page.reload()
-                    ready(page)
-                    measurements.append(
-                        {
-                            'case': label,
-                            'kind': 'warm',
-                            'ms': 1000 * (time.perf_counter() - started),
-                        }
-                    )
-                    context.set_offline(True)
-                    page.reload()
-                    ready(page)
-                    assert (
-                        page.evaluate('window.__nte_state().result.engine.Verdict')
-                        == 'BETTER'
-                    )
-                    page.locator('#back').tap()
-                    until(page, 'window.__nte_state().step===2')
-                    page.locator('#back').tap()
-                    until(page, 'window.__nte_state().step===1')
-                    page.locator('input[data-field="ScaleDirect"]').fill('')
-                    page.locator('input[data-field="ScaleDirect"]').press('Tab')
-                    page.locator('#next').tap()
-                    until(page, 'window.__nte_state().step===2')
-                    page.locator('#next').tap()
-                    until(page, 'window.__nte_state().step===3')
-                    assert (
-                        page.evaluate('window.__nte_state().result.engine.Verdict')
-                        is None
-                    )
-                    assert 'Was fehlt' in page.locator('main').inner_text()
-                    assert not errors, errors
-                    results.append(
-                        {
-                            'case': label,
-                            'kind': 'UI_OFFLINE_DEBUG_MISSING_INPUT',
-                            'status': 'PASS',
-                        }
-                    )
-                    context.set_offline(False)
-                    new_views(page, label, out, fixtures, until, audit)
-                    results.append(
-                        {
-                            'case': label,
-                            'kind': 'LIBRARY_INVENTORY_CONFLICT_ARCHIVE_TAKE',
-                            'status': 'PASS',
-                        }
-                    )
-                    print(label, 'PASS', flush=True)
-                    context.close()
-            full_storage(
-                browser,
-                browser_name,
-                origin,
-                out,
-                fixtures,
-                ready,
-                until,
-                listen,
-                results,
-                measurements,
-                metadata,
-            )
-            cache_loss(browser, browser_name)
-            retry_and_update(browser, browser_name)
-            # Measure the exact production package, not the larger CI fixture package.
-            for prefix, throttle in (
-                ('/product/', 'unthrottled'),
-                ('/product-fast/', 'gzip_Fast4G_9Mbps_170ms'),
-                ('/product-slow/', 'gzip_1_6Mbps_150ms'),
-            ):
+    pw = sync_playwright().start()
+    for browser_name in ('chromium', 'webkit'):
+        browser = getattr(pw, browser_name).launch()
+        if browser_name == 'webkit':
+            screenshot_csp_probe(browser)
+        for width, height in ((375, 667), (390, 844), (430, 932)):
+            for scale in (1, 1.3):
+                label = f'{browser_name}_{width}_{height}_{scale}'
+                errors = []
                 context = browser.new_context(
-                    viewport={'width': 390, 'height': 844},
+                    viewport={'width': width, 'height': height},
                     has_touch=True,
                     is_mobile=True,
+                    accept_downloads=True,
                 )
-                errors = []
-                listen(context, browser_name + '_production_' + throttle, errors)
+                if scale == 1.3:
+                    context.add_init_script(
+                        "document.addEventListener('DOMContentLoaded',()=>document.documentElement.classList.add('font-large'),{once:true})"
+                    )
+                listen(context, label, errors)
                 page = context.new_page()
                 transferred_before = Handler.served_bytes
                 started = time.perf_counter()
-                page.goto(origin + prefix)
+                page.goto(origin + '/')
                 ready(page)
                 measurements.append(
                     {
-                        'case': browser_name,
-                        'kind': 'production_cold_' + throttle,
-                        'ms': 1000 * (time.perf_counter() - started),
+                        'case': label,
+                        'kind': 'cold_unthrottled',
                         'server_bytes_until_first_UI': Handler.served_bytes
                         - transferred_before,
-                        'scope': 'Exact production package; gzip; shared aggregate server profiles, not native device radio.',
+                        'ms': 1000 * (time.perf_counter() - started),
                     }
                 )
+                if scale == 1.3:
+                    page.evaluate(
+                        "document.documentElement.classList.add('font-large')"
+                    )
+                page.screenshot(
+                    path=str(out / (label + '_step1.png')),
+                    full_page=True,
+                    caret='initial',
+                )
+                audit(page)
+                if (width, height, scale) == (375, 667, 1):
+                    actual = page.evaluate(
+                        "async()=>await window.__nte_rpc({op:'parity'})"
+                    )
+                    assert actual == expected, 'Worker/CPython byte mismatch'
+                    results.append(
+                        {
+                            'case': label,
+                            'kind': 'PARITY',
+                            'core_cases': 67,
+                            'opb10_vectors': 22,
+                            'mutations': native['mutations'],
+                            'status': 'PASS',
+                        }
+                    )
+                character = page.evaluate(
+                    'window.__nte_state().characters[0].CharacterName'
+                )
+                select(page, 'Charakter', character)
+                ark_label = page.evaluate(
+                    'window.__nte_state().ark_labels[window.__nte_state().arks[0].ArkID]'
+                )
+                select(page, 'Ark', ark_label)
+                select(page, 'Leistungstyp', 'Schaden')
+                select(page, 'Skalierung', 'ANG')
+                select(page, 'Krit möglich?', 'nein')
+                select(page, 'Bruch relevant?', 'nein')
+                select(page, 'Zyklusreaktion', 'keine')
+                page.locator('#next').tap()
+                until(page, 'window.__nte_state().step===1')
+                for button in page.locator('main .zero').all():
+                    button.tap()
+                    page.wait_for_timeout(80)
+                field = page.locator('input[data-field="ScaleDirect"]')
+                field.fill('100')
+                field.press('Tab')
+                bonus = page.locator('input[data-field="UniversalPP"]')
+                bonus.fill('2.560')
+                bonus.press('Tab')
+                page.wait_for_timeout(100)
+                assert '2,56' in page.locator('main').inner_text()
+                bonus.fill('1,5')
+                bonus.press('Tab')
+                page.wait_for_timeout(100)
+                page.screenshot(
+                    path=str(out / (label + '_step2.png')),
+                    full_page=True,
+                    caret='initial',
+                )
+                audit(page)
+                page.locator('#next').tap()
+                until(page, 'window.__nte_state().step===2')
+                for button in page.locator('main .zero').all():
+                    button.tap()
+                    page.wait_for_timeout(80)
+                field = page.locator('input[data-group="y"][data-field="ScaleDirect"]')
+                field.fill('10')
+                field.press('Tab')
+                page.wait_for_timeout(100)
+                page.screenshot(
+                    path=str(out / (label + '_step3.png')),
+                    full_page=True,
+                    caret='initial',
+                )
+                audit(page)
+                page.locator('#next').tap()
+                until(page, 'window.__nte_state().step===3')
+                assert (
+                    page.evaluate('window.__nte_state().result.engine.Verdict')
+                    == 'BETTER'
+                )
+                page.screenshot(
+                    path=str(out / (label + '_step4.png')),
+                    full_page=True,
+                    caret='initial',
+                )
+                audit(page)
+                page.locator('#back').tap()
+                until(page, 'window.__nte_state().step===2')
+                assert (
+                    page.locator(
+                        'input[data-group="y"][data-field="ScaleDirect"]'
+                    ).input_value()
+                    == '10'
+                )
+                page.locator('#next').tap()
+                until(page, 'window.__nte_state().step===3')
+                page.locator('#debug').tap()
+                with page.expect_download() as downloaded:
+                    page.locator('#export-debug').tap()
+                report = downloaded.value
+                report.save_as(str(out / (label + '_debug.json')))
+                debug = json.loads((out / (label + '_debug.json')).read_bytes())
+                assert debug['app_version'] and debug['commit'] and debug['events']
+                page.evaluate(
+                    "()=>{navigator.clipboard.writeText=async()=>{throw new DOMException('CI clipboard denied','NotAllowedError')}}"
+                )
+                page.locator('#copy-debug').tap()
+                until(
+                    page,
+                    "document.getElementById('debug-note').textContent.startsWith('{')",
+                )
+                assert (
+                    json.loads(page.locator('#debug-note').inner_text())['commit']
+                    == debug['commit']
+                )
+                page.locator('#close-debug').tap()
                 page.evaluate('navigator.serviceWorker.ready')
                 started = time.perf_counter()
                 page.reload()
                 ready(page)
                 measurements.append(
                     {
-                        'case': browser_name,
-                        'kind': 'production_warm_' + throttle,
+                        'case': label,
+                        'kind': 'warm',
                         'ms': 1000 * (time.perf_counter() - started),
                     }
                 )
                 context.set_offline(True)
                 page.reload()
                 ready(page)
+                assert (
+                    page.evaluate('window.__nte_state().result.engine.Verdict')
+                    == 'BETTER'
+                )
+                page.locator('#back').tap()
+                until(page, 'window.__nte_state().step===2')
+                page.locator('#back').tap()
+                until(page, 'window.__nte_state().step===1')
+                page.locator('input[data-field="ScaleDirect"]').fill('')
+                page.locator('input[data-field="ScaleDirect"]').press('Tab')
+                page.locator('#next').tap()
+                until(page, 'window.__nte_state().step===2')
+                page.locator('#next').tap()
+                until(page, 'window.__nte_state().step===3')
+                assert (
+                    page.evaluate('window.__nte_state().result.engine.Verdict') is None
+                )
+                assert 'Was fehlt' in page.locator('main').inner_text()
                 assert not errors, errors
+                results.append(
+                    {
+                        'case': label,
+                        'kind': 'UI_OFFLINE_DEBUG_MISSING_INPUT',
+                        'status': 'PASS',
+                    }
+                )
+                context.set_offline(False)
+                new_views(page, label, out, fixtures, until, audit)
+                results.append(
+                    {
+                        'case': label,
+                        'kind': 'LIBRARY_INVENTORY_CONFLICT_ARCHIVE_TAKE',
+                        'status': 'PASS',
+                    }
+                )
+                print(label, 'PASS', flush=True)
                 context.close()
-            print(browser_name, 'all browser cases complete', flush=True)
-            browser.close()
+        full_storage(
+            browser,
+            browser_name,
+            origin,
+            out,
+            fixtures,
+            ready,
+            until,
+            listen,
+            results,
+            measurements,
+            metadata,
+        )
+        cache_loss(browser, browser_name)
+        retry_and_update(browser, browser_name)
+        # Measure the exact production package, not the larger CI fixture package.
+        for prefix, throttle in (
+            ('/product/', 'unthrottled'),
+            ('/product-fast/', 'gzip_Fast4G_9Mbps_170ms'),
+            ('/product-slow/', 'gzip_1_6Mbps_150ms'),
+        ):
+            context = browser.new_context(
+                viewport={'width': 390, 'height': 844},
+                has_touch=True,
+                is_mobile=True,
+            )
+            errors = []
+            listen(context, browser_name + '_production_' + throttle, errors)
+            page = context.new_page()
+            transferred_before = Handler.served_bytes
+            started = time.perf_counter()
+            page.goto(origin + prefix)
+            ready(page)
+            measurements.append(
+                {
+                    'case': browser_name,
+                    'kind': 'production_cold_' + throttle,
+                    'ms': 1000 * (time.perf_counter() - started),
+                    'server_bytes_until_first_UI': Handler.served_bytes
+                    - transferred_before,
+                    'scope': 'Exact production package; gzip; shared aggregate server profiles, not native device radio.',
+                }
+            )
+            page.evaluate('navigator.serviceWorker.ready')
+            started = time.perf_counter()
+            page.reload()
+            ready(page)
+            measurements.append(
+                {
+                    'case': browser_name,
+                    'kind': 'production_warm_' + throttle,
+                    'ms': 1000 * (time.perf_counter() - started),
+                }
+            )
+            context.set_offline(True)
+            page.reload()
+            ready(page)
+            assert not errors, errors
+            context.close()
+        print(browser_name, 'all browser cases complete', flush=True)
+        browser.close()
 except BaseException:
     failure = traceback.format_exc()
     try:
@@ -793,6 +790,11 @@ except BaseException:
         )
     raise
 finally:
+    try:
+        if 'pw' in globals():
+            pw.stop()
+    except Exception:
+        pass
     server.shutdown()
     (out / 'results.json').write_text(
         json.dumps(

@@ -59,6 +59,10 @@ def new_views(page, label, out, fixtures, until, audit):
     page.get_by_role('button', name='Inventar', exact=True).tap()
     page.locator('.inventory-row button').first.tap()
     page.get_by_role('button', name='Archivieren', exact=True).tap()
+    page.evaluate('async()=>await window.__nte_idle()')
+    assert not page.locator('#library-notice').inner_text(), page.locator(
+        '#library-notice'
+    ).inner_text()
     page.get_by_role('button', name='Archiv anzeigen', exact=True).tap()
     page.locator('.inventory-row button').first.wait_for(state='visible')
     page.screenshot(

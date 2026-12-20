@@ -776,6 +776,21 @@ try:
             browser.close()
 except BaseException:
     failure = traceback.format_exc()
+    try:
+        if not page.is_closed():
+            observed = page.evaluate(
+                "()=>({title:document.getElementById('library-title')?.textContent,notice:document.getElementById('library-notice')?.textContent,body:document.body.innerText,storage:window.__nte_state?.()?.storage,debug:window.__nte_debug_report?JSON.parse(window.__nte_debug_report()):null})"
+            )
+            (out / 'FAILURE_VIEW.json').write_text(
+                json.dumps(observed, ensure_ascii=False, indent=2) + '\n',
+                encoding='utf-8',
+                newline='\n',
+            )
+            page.screenshot(path=str(out / 'FAILURE_VIEWPORT.png'), caret='initial')
+    except Exception as diagnostic_error:
+        (out / 'FAILURE_DIAGNOSTIC_ERROR.txt').write_text(
+            str(diagnostic_error), encoding='utf-8', newline='\n'
+        )
     raise
 finally:
     server.shutdown()

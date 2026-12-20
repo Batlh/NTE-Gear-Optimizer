@@ -58,4 +58,4 @@ $('retry').onclick=start;$('next').onclick=()=>act({op:state.step===3?'calculate
 const report=()=>JSON.stringify({app_version:metadata?.app_version,commit:metadata?.commit,browser:navigator.userAgent,events,slowest:events.filter(e=>e.duration_ms).sort((a,b)=>b.duration_ms-a.duration_ms).slice(0,10)},null,2);
 $('export-debug').onclick=()=>{try{const url=URL.createObjectURL(new Blob([report()],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='NTE_Web_Debug.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch(e){$('debug-note').textContent='Download nicht möglich. Bitte Bericht kopieren.';log('error',{message:String(e),stack:e.stack});}};
 $('copy-debug').onclick=async()=>{try{await navigator.clipboard.writeText(report());$('debug-note').textContent='Bericht kopiert.';}catch(e){$('debug-note').textContent=report();}};
-window.__nte_rpc=rpc;window.__nte_state=()=>state;window.__nte_idle=()=>rpcTail;start();
+window.__nte_debug_report=report;window.__nte_rpc=rpc;window.__nte_state=()=>state;window.__nte_idle=()=>rpcTail;start();

@@ -774,7 +774,9 @@ try:
 except BaseException:
     failure = traceback.format_exc()
     try:
-        if not page.is_closed():
+        live_pages = [p for c in browser.contexts for p in c.pages if not p.is_closed()]
+        if live_pages:
+            page = live_pages[-1]
             observed = page.evaluate(
                 "()=>({title:document.getElementById('library-title')?.textContent,notice:document.getElementById('library-notice')?.textContent,body:document.body.innerText,storage:window.__nte_state?.()?.storage,debug:window.__nte_debug_report?JSON.parse(window.__nte_debug_report()):null})"
             )

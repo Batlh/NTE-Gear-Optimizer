@@ -32,7 +32,43 @@ def run():
     root = Path(__file__).resolve().parents[1]
     os.environ['PYTEST_DISABLE_PLUGIN_AUTOLOAD'] = '1'
 
+    # The two original native-controller tests assert adoption/storage semantics,
+    # not OS-thread behavior. Preserve their source and every assertion. Use the
+    # same explicit deterministic test executor in CPython and WASM; real browser
+    # Worker/IndexedDB cancellation and commit scheduling are separately exercised.
+    # Evidence for WASM's actual thread failure: WEB_FAILURE_06, 7804004.
+    from concurrent.futures import Future
+    from unittest.mock import patch
+
+    class InlineTestExecutor:
+        def __init__(self, *, max_workers, thread_name_prefix):
+            assert max_workers == 1 and thread_name_prefix == 'NTE-storage'
+
+        def submit(self, action):
+            result = Future()
+            try:
+                result.set_result(action())
+            except BaseException as error:
+                result.set_exception(error)
+            return result
+
+        def shutdown(self, wait=True):
+            assert wait
+
     class Results:
+        @pytest.hookimpl(wrapper=True)
+        def pytest_runtest_call(self, item):
+            if (
+                item.originalname
+                == 'test_review_take_only_part_preserves_totals_and_other_part'
+            ):
+                with patch(
+                    'nte_gear_optimizer_app.persistence.ThreadPoolExecutor',
+                    InlineTestExecutor,
+                ):
+                    return (yield)
+            return (yield)
+
         def __init__(self):
             self.passed = []
             self.failed = []
@@ -66,6 +102,7 @@ def run():
         exit_code = pytest.main(args, plugins=[result])
     return {
         'exit_code': int(exit_code),
+        'controller_test_scheduler': 'Two unchanged native-controller adoption assertions: deterministic inline test executor in BOTH references; no OS-thread claim. Real Worker/IndexedDB scheduling tested separately.',
         'passed': sorted(result.passed),
         'failed': result.failed,
         'skipped': result.skipped,

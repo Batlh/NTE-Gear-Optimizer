@@ -4,6 +4,8 @@ import os
 
 assert os.environ.get('GITHUB_ACTIONS') == 'true', 'Browser execution is CI-only'
 import functools
+import hashlib
+import playwright
 import http.server
 import json
 import re
@@ -30,6 +32,37 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     bandwidth_lock = threading.Lock()
     next_byte_time = 0.0
     served_bytes = 0
+    retry_failures = 1
+    update_generation = 'A'
+
+    def do_GET(self):
+        if self.path == '/retry/python.zip' and type(self).retry_failures:
+            type(self).retry_failures -= 1
+            self.send_error(503, 'CI intentional one-shot load failure')
+            return
+        if self.path in ('/update/build.json', '/update/sw.js'):
+            raw = (site / self.path.rsplit('/', 1)[1]).read_bytes()
+            if self.path.endswith('build.json'):
+                obj = json.loads(raw)
+                obj['ci_update_marker'] = type(self).update_generation
+                raw = json.dumps(obj).encode('utf-8')
+                content_type = 'application/json'
+            else:
+                raw = raw.replace(
+                    b"'; const FILES=",
+                    (
+                        '-CI_' + type(self).update_generation + "'; const FILES="
+                    ).encode(),
+                )
+                content_type = 'text/javascript'
+            self.send_response(200)
+            self.send_header('Content-Type', content_type)
+            self.send_header('Content-Length', str(len(raw)))
+            self.send_header('Cache-Control', 'no-store')
+            self.end_headers()
+            self.wfile.write(raw)
+            return
+        super().do_GET()
 
     def end_headers(self):
         self.send_header('Content-Security-Policy', CSP)
@@ -41,8 +74,10 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         pass
 
     def translate_path(self, path):
-        if path.startswith('/slow/'):
-            path = path[5:]
+        for prefix in ('/slow', '/retry', '/update'):
+            if path.startswith(prefix + '/'):
+                path = path[len(prefix) :]
+                break
         return super().translate_path(path)
 
     def copyfile(self, source, output):
@@ -129,7 +164,8 @@ def listen(context, label, errors):
 
 
 def screenshot_csp_probe(browser):
-    # Separate diagnostic fixture, never part of the production web package.
+    # Separate fixture verifies the precise driver fix eliminates the injection.
+    # Unpatched 1.66.0 reproduction retained in WEB_FAILURE_07: both modes 1 CSP event.
     fixture = site / '__ci_screenshot_probe.html'
     fixture.write_text(
         '<!doctype html><html><body><label>CI only<input autofocus></label></body></html>',
@@ -173,13 +209,134 @@ def screenshot_csp_probe(browser):
         encoding='utf-8',
         newline='\n',
     )
-    assert default_count > 0 and initial_count == 0, (
-        'Screenshot observer cause not reproduced; inspect diagnostic evidence'
+    assert default_count == 0 and initial_count == 0, (
+        'Test driver still injects styles; inspect diagnostic evidence'
     )
     context.close()
 
 
+def retry_and_update(browser, browser_name):
+    errors = []
+    context = browser.new_context()
+    listen(context, browser_name + '_retry', errors)
+    page = context.new_page()
+    Handler.retry_failures = 1
+    page.goto(origin + '/retry/')
+    page.locator('#retry').wait_for(state='visible', timeout=120000)
+    assert 'Rechenkern' in page.locator('#status').inner_text()
+    assert page.locator('#next').is_disabled()
+    page.locator('#retry').click()
+    ready(page)
+    assert Handler.retry_failures == 0
+    assert not errors, errors
+    results.append(
+        {'case': browser_name, 'kind': 'LOAD_FAILURE_RETRY', 'status': 'PASS'}
+    )
+    context.close()
+
+    errors = []
+    context = browser.new_context()
+    listen(context, browser_name + '_update', errors)
+    page = context.new_page()
+    Handler.update_generation = 'A'
+    page.goto(origin + '/update/')
+    ready(page)
+    page.evaluate('navigator.serviceWorker.ready')
+    page.reload()
+    ready(page)
+    until(page, 'navigator.serviceWorker.controller !== null')
+    marker = "async()=> (await (await fetch('./build.json')).json()).ci_update_marker"
+    assert page.evaluate(marker) == 'A'
+    Handler.update_generation = 'B'
+    page.evaluate(
+        'async()=>await (await navigator.serviceWorker.getRegistration()).update()'
+    )
+    deadline = time.perf_counter() + 120
+    while not page.evaluate(
+        'async()=>!!(await navigator.serviceWorker.getRegistration()).waiting'
+    ):
+        assert time.perf_counter() < deadline, 'Updated worker did not wait'
+        page.wait_for_timeout(200)
+    assert page.evaluate(marker) == 'A', 'Old client mixed the new build metadata'
+    page.reload()
+    ready(page)
+    assert page.evaluate(marker) == 'A', (
+        'Reload while old client exists must stay consistent'
+    )
+    page.close()
+    time.sleep(0.5)  # No old controlled client remains; allow activation task.
+    page = context.new_page()
+    page.goto(origin + '/update/')
+    ready(page)
+    # The waiting worker is allowed to activate only after all old clients close.
+    until(page, 'navigator.serviceWorker.controller !== null')
+    assert page.evaluate(marker) == 'B', (
+        'New client did not receive complete new generation'
+    )
+    context.set_offline(True)
+    page.reload()
+    ready(page)
+    assert page.evaluate(marker) == 'B'
+    assert not errors, errors
+    results.append(
+        {
+            'case': browser_name,
+            'kind': 'SW_UPDATE_NO_MIXED_GENERATION_OFFLINE',
+            'status': 'PASS',
+            'fixture': 'CI-only build.json marker and SW version overlays; production files unchanged',
+        }
+    )
+    context.close()
+
+
+def prevent_test_driver_style_injection():
+    # Playwright 1.66.0 WebKit screenshot preparation appends an inline body{}
+    # stylesheet even for caret='initial'. Disable only this observer mutation;
+    # no product code, browser CSP, console assertion, or animation is changed.
+    # Source: microsoft/playwright v1.66.0 screenshotter.ts lines45-53,
+    # webkit/wkPage.ts shouldToggleStyleSheetToSyncAnimations().
+    driver = Path(playwright.__file__).parent / 'driver/package'
+    pattern = re.compile(
+        r'(shouldToggleStyleSheetToSyncAnimations\(\)\s*\{\s*return )true(;\s*\})'
+    )
+    matches = []
+    for path in driver.rglob('*.js'):
+        raw = path.read_bytes()
+        if b'shouldToggleStyleSheetToSyncAnimations' not in raw:
+            continue
+        content = raw.decode('utf-8')
+        if pattern.search(content):
+            matches.append((path, raw, content))
+    assert len(matches) == 1, (
+        'Pinned test-driver structure changed; do not broaden patch'
+    )
+    path, original, content = matches[0]
+    fixed, count = pattern.subn(r'\g<1>false\g<2>', content)
+    assert count == 1
+    backup = out / 'PLAYWRIGHT_DRIVER_ORIGINAL.js'
+    backup.write_bytes(original)
+    path.write_text(fixed, encoding='utf-8', newline='\n')
+    (out / 'PLAYWRIGHT_OBSERVER_FIX.json').write_text(
+        json.dumps(
+            {
+                'version': '1.66.0',
+                'file': path.relative_to(driver).as_posix(),
+                'sha256_before': hashlib.sha256(original).hexdigest(),
+                'sha256_after': hashlib.sha256(path.read_bytes()).hexdigest(),
+                'exact_change': 'shouldToggleStyleSheetToSyncAnimations returns false instead of true',
+                'reason': 'Avoid test-only inline body{} stylesheet insertion under strict CSP. No product-policy exception.',
+                'source': 'https://github.com/microsoft/playwright/blob/v1.66.0/packages/playwright-core/src/server/screenshotter.ts#L45-L53',
+            },
+            indent=2,
+        )
+        + '\n',
+        encoding='utf-8',
+        newline='\n',
+    )
+
+
 try:
+    prevent_test_driver_style_injection()
     with sync_playwright() as pw:
         for browser_name in ('chromium', 'webkit'):
             browser = getattr(pw, browser_name).launch()
@@ -316,6 +473,18 @@ try:
                     report.save_as(str(out / (label + '_debug.json')))
                     debug = json.loads((out / (label + '_debug.json')).read_bytes())
                     assert debug['app_version'] and debug['commit'] and debug['events']
+                    page.evaluate(
+                        "()=>{navigator.clipboard.writeText=async()=>{throw new DOMException('CI clipboard denied','NotAllowedError')}}"
+                    )
+                    page.locator('#copy-debug').click()
+                    until(
+                        page,
+                        "document.getElementById('debug-note').textContent.startsWith('{')",
+                    )
+                    assert (
+                        json.loads(page.locator('#debug-note').inner_text())['commit']
+                        == debug['commit']
+                    )
                     page.locator('#close-debug').click()
                     page.evaluate('navigator.serviceWorker.ready')
                     started = time.perf_counter()
@@ -349,6 +518,7 @@ try:
                         }
                     )
                     context.close()
+            retry_and_update(browser, browser_name)
             # Measured per-resource server throttling; report is not labelled a
             # browser-native aggregate bandwidth simulation.
             context = browser.new_context(
@@ -397,7 +567,7 @@ finally:
                 'package_bytes': sum(
                     p.stat().st_size for p in site.rglob('*') if p.is_file()
                 ),
-                'status': 'PASS' if len(results) == 14 and failure is None else 'FAIL',
+                'status': 'PASS' if len(results) == 18 and failure is None else 'FAIL',
                 'failure': failure,
             },
             ensure_ascii=False,

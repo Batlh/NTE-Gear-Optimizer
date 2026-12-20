@@ -297,12 +297,17 @@ def prevent_test_driver_style_injection():
     # webkit/wkPage.ts shouldToggleStyleSheetToSyncAnimations().
     driver = Path(playwright.__file__).parent / 'driver/package'
     pattern = re.compile(
-        r'(shouldToggleStyleSheetToSyncAnimations\(\)\s*\{\s*return )true(;\s*\})'
+        re.escape(
+            'const syncAnimations = this._page.delegate.shouldToggleStyleSheetToSyncAnimations();'
+        )
     )
     matches = []
     for path in driver.rglob('*.js'):
         raw = path.read_bytes()
-        if b'shouldToggleStyleSheetToSyncAnimations' not in raw:
+        if (
+            b'const syncAnimations = this._page.delegate.shouldToggleStyleSheetToSyncAnimations();'
+            not in raw
+        ):
             continue
         content = raw.decode('utf-8')
         if pattern.search(content):
@@ -311,7 +316,7 @@ def prevent_test_driver_style_injection():
         'Pinned test-driver structure changed; do not broaden patch'
     )
     path, original, content = matches[0]
-    fixed, count = pattern.subn(r'\g<1>false\g<2>', content)
+    fixed, count = pattern.subn('const syncAnimations = false;', content)
     assert count == 1
     backup = out / 'PLAYWRIGHT_DRIVER_ORIGINAL.js'
     backup.write_bytes(original)
@@ -323,7 +328,7 @@ def prevent_test_driver_style_injection():
                 'file': path.relative_to(driver).as_posix(),
                 'sha256_before': hashlib.sha256(original).hexdigest(),
                 'sha256_after': hashlib.sha256(path.read_bytes()).hexdigest(),
-                'exact_change': 'shouldToggleStyleSheetToSyncAnimations returns false instead of true',
+                'exact_change': 'Screenshot preparation: const syncAnimations = false; (omit test-only inline animation-flush stylesheet)',
                 'reason': 'Avoid test-only inline body{} stylesheet insertion under strict CSP. No product-policy exception.',
                 'source': 'https://github.com/microsoft/playwright/blob/v1.66.0/packages/playwright-core/src/server/screenshotter.ts#L45-L53',
             },

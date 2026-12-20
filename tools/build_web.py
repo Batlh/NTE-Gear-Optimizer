@@ -39,7 +39,7 @@ def build(destination, runtime_archive, *, ci=False):
     # Pyodide core only; no scientific wheels or optional packages.
     names = (
         'pyodide.mjs',
-        'pyodide.asm.js',
+        'pyodide.asm.mjs',
         'pyodide.asm.wasm',
         'python_stdlib.zip',
         'pyodide-lock.json',

@@ -128,10 +128,63 @@ def listen(context, label, errors):
     )
 
 
+def screenshot_csp_probe(browser):
+    # Separate diagnostic fixture, never part of the production web package.
+    fixture = site / '__ci_screenshot_probe.html'
+    fixture.write_text(
+        '<!doctype html><html><body><label>CI only<input autofocus></label></body></html>',
+        encoding='utf-8',
+        newline='\n',
+    )
+    context = browser.new_context()
+    page = context.new_page()
+    messages = []
+    page.on(
+        'console',
+        lambda msg: (
+            messages.append({'text': msg.text, 'location': msg.location})
+            if re.search('Content.Security.Policy|style-src', msg.text, re.I)
+            else None
+        ),
+    )
+    page.goto(origin + '/__ci_screenshot_probe.html')
+    page.locator('input').focus()
+    before = len(messages)
+    page.screenshot(path=str(out / 'CSP_SCREENSHOT_DEFAULT_DIAGNOSTIC.png'))
+    page.wait_for_timeout(100)
+    default_count = len(messages) - before
+    before = len(messages)
+    page.screenshot(
+        path=str(out / 'CSP_SCREENSHOT_CARET_INITIAL_DIAGNOSTIC.png'), caret='initial'
+    )
+    page.wait_for_timeout(100)
+    initial_count = len(messages) - before
+    (out / 'CSP_SCREENSHOT_OBSERVER_PROBE.json').write_text(
+        json.dumps(
+            {
+                'scope': 'Separate CI diagnostic HTML, not product page. Deliberately test default screenshot against strict header CSP. Main app console assertions remain unchanged.',
+                'default_screenshot_blocked_style_events': default_count,
+                'caret_initial_blocked_style_events': initial_count,
+                'messages': messages,
+            },
+            indent=2,
+        )
+        + '\n',
+        encoding='utf-8',
+        newline='\n',
+    )
+    assert default_count > 0 and initial_count == 0, (
+        'Screenshot observer cause not reproduced; inspect diagnostic evidence'
+    )
+    context.close()
+
+
 try:
     with sync_playwright() as pw:
         for browser_name in ('chromium', 'webkit'):
             browser = getattr(pw, browser_name).launch()
+            if browser_name == 'webkit':
+                screenshot_csp_probe(browser)
             for width, height in ((375, 667), (390, 844), (430, 932)):
                 for scale in (1, 1.3):
                     label = f'{browser_name}_{width}_{height}_{scale}'
@@ -162,7 +215,9 @@ try:
                             "document.documentElement.classList.add('font-large')"
                         )
                     page.screenshot(
-                        path=str(out / (label + '_step1.png')), full_page=True
+                        path=str(out / (label + '_step1.png')),
+                        full_page=True,
+                        caret='initial',
                     )
                     audit(page)
                     if (width, height, scale) == (375, 667, 1):
@@ -210,7 +265,9 @@ try:
                     bonus.press('Tab')
                     page.wait_for_timeout(100)
                     page.screenshot(
-                        path=str(out / (label + '_step2.png')), full_page=True
+                        path=str(out / (label + '_step2.png')),
+                        full_page=True,
+                        caret='initial',
                     )
                     audit(page)
                     page.locator('#next').click()
@@ -225,7 +282,9 @@ try:
                     field.press('Tab')
                     page.wait_for_timeout(100)
                     page.screenshot(
-                        path=str(out / (label + '_step3.png')), full_page=True
+                        path=str(out / (label + '_step3.png')),
+                        full_page=True,
+                        caret='initial',
                     )
                     audit(page)
                     page.locator('#next').click()
@@ -235,7 +294,9 @@ try:
                         == 'BETTER'
                     )
                     page.screenshot(
-                        path=str(out / (label + '_step4.png')), full_page=True
+                        path=str(out / (label + '_step4.png')),
+                        full_page=True,
+                        caret='initial',
                     )
                     audit(page)
                     page.locator('#back').click()

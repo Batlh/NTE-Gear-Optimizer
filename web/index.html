@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; img-src 'self' data:; style-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>NTE Gear Optimizer</title><link rel="stylesheet" href="./app.css"><script type="module" src="./app.js"></script></head>
+<body><header><img src="./kiwi.png" alt="Kiwi" width="48" height="48"><div><h1>NTE Gear Optimizer</h1><p>inoffiziell · in Entwicklung</p></div></header>
+<p>Speichern folgt in einer späteren Version. Beim Neuladen gehen Eingaben verloren.</p>
+<p id="status" role="status">Lade Rechenkern …</p><button id="retry" hidden>Erneut versuchen</button>
+<main id="content" aria-live="polite"></main><nav><button id="back" disabled>Zurück</button><button id="next" disabled>Weiter</button></nav>
+<footer><p>Statischer relativer Vergleich, keine Kampf- oder DPS-Simulation.</p><button id="debug">Debug</button></footer>
+<dialog id="selector"><h2 id="selector-title"></h2><label>Suche<input id="search" type="search"></label><div id="options"></div><button id="close-selector">Schließen</button></dialog>
+<dialog id="debug-dialog"><h2>Debug-Bericht</h2><p>Der Bericht enthält die hier eingegebenen Werte. Er wird nicht versendet.</p><button id="export-debug">Bericht herunterladen</button><button id="copy-debug">Bericht kopieren</button><pre id="debug-note"></pre><button id="close-debug">Schließen</button></dialog>
+</body></html>

@@ -520,3 +520,22 @@ Nur nach Review-Freigabe installieren, Update ohne Deinstallation. Keine Release
 - Kurzbericht nach vielen Aktionen exportieren: eigener Abschnitt „Auswahlzeiten“ mit Öffnen-bis-Zeilen-bereit, auch wenn die Auswahl nicht mehr in den letzten300 Ereignissen liegt. Importphasen, Dauer, Mengen und Abbruch bleiben erhalten.
 - Bei erstmaliger längerer Inventarprüfung erscheint nach etwa1s „Inventar wird geprüft …“, der Vergleich bleibt bedienbar; Hinweis verschwindet nach Abschluss. Reines App-Update ohne Format-/Regeländerung behält den gültigen Cache.
 - ADB-Ziele werden als CI-/AVD- oder historische Samsung-Referenz getrennt gekennzeichnet. Keine Windows-/AVD-Messung gilt als Samsung-Nachweis.
+
+
+## Web 2B-1 — späterer iPhone-Test
+
+Noch keine Veröffentlichung oder Vorschauadresse. Erst nach Freigabe und einer
+separat vereinbarten Adresse auf iPhone/iPad testen; CI-WebKit ersetzt den
+Gerätetest nicht. Das Webpaket speichert keine Eingaben und bietet kein Inventar.
+
+1. Bei 375×667,390×844,430×932 (CSS-Pixel) Auswahl, aktuelle Werte, aktuelles/neues
+   Teil und Ergebnis durchgehen. Zurück/Weiter müssen Werte erhalten.
+2. Punkt/Komma, unvollständige Eingaben und ausdrücklich gewählte Null prüfen.
+   Fehlend darf nicht still Null werden. Hilfe muss beim betroffenen Feld stehen.
+3. Systemschrift130%, breite Ark-/Profilnamen, Suche und Scrollen prüfen.
+   Tasten müssen mindestens44CSS-Pixel groß sein, kein waagerechtes Scrollen.
+4. Nach erstem vollständigem Laden erneut offline öffnen. Kalt-/Warmstart messen;
+   fehlender Rechenkern muss Ladefehler mit Wiederholen zeigen, keine leere Seite.
+5. Bei unbestimmtem Ergebnis Hinweise und bekannte Werte/Deltas lesen.
+   Debug-Bericht herunterladen; Kopieren als Rückfall prüfen. Keine Übertragung.
+6. Netzprotokoll und iOS-Version dem Review geben. Keine Freigabe allein aus CI.

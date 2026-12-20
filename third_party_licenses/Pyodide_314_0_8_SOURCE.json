@@ -1,0 +1,8 @@
+{
+  "component": "Pyodide",
+  "version": "314.0.8",
+  "license_url": "https://raw.githubusercontent.com/pyodide/pyodide/314.0.8/LICENSE",
+  "source_url": "https://github.com/pyodide/pyodide/tree/314.0.8",
+  "license_sha256": "1f256ecad192880510e84ad60474eab7589218784b9a50bc7ceee34c2b91f1d5",
+  "modified": false
+}

@@ -144,6 +144,14 @@ def build(destination, runtime_archive, *, ci=False):
         import importlib.util
         import importlib.metadata
 
+        # Native controller dependency for its two unchanged adoption regressions.
+        # CI only: production uses the thin Worker/IndexedDB scheduling boundary.
+        with zipfile.ZipFile(
+            destination / 'qa.zip', 'a', zipfile.ZIP_DEFLATED
+        ) as archive:
+            archive.write(
+                app / 'persistence.py', 'src/nte_gear_optimizer_app/persistence.py'
+            )
         # Test tooling stays in qa.zip; never in production python.zip/runtime.
         with zipfile.ZipFile(
             destination / 'qa.zip', 'a', zipfile.ZIP_DEFLATED

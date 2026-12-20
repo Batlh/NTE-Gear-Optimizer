@@ -151,6 +151,7 @@ def build(destination, runtime_archive, *, ci=False):
             for name in (
                 'pytest',
                 '_pytest',
+                'py',  # pytest's installed py.py compatibility shim
                 'pluggy',
                 'iniconfig',
                 'packaging',

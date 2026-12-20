@@ -13,6 +13,7 @@ import traceback
 import time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+from build_web import CSP
 
 site = Path(sys.argv[1]).resolve()
 out = Path(sys.argv[2])
@@ -29,6 +30,12 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     bandwidth_lock = threading.Lock()
     next_byte_time = 0.0
     served_bytes = 0
+
+    def end_headers(self):
+        self.send_header('Content-Security-Policy', CSP)
+        self.send_header('X-Content-Type-Options', 'nosniff')
+        self.send_header('Referrer-Policy', 'no-referrer')
+        super().end_headers()
 
     def log_message(self, *args):
         pass

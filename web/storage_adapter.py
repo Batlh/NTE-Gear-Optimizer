@@ -1,0 +1,437 @@
+"""Web I/O boundary around unchanged native Python stores, no duplicate codec.
+
+In Pyodide the stores write MEMFS using their original atomic/generation logic.
+Only their resulting raw UTF-8 files cross the boundary to one IndexedDB
+transaction. An ACK advances the durable baseline; an aborted write does not.
+"""
+
+from copy import deepcopy
+import hashlib
+from pathlib import Path, PurePosixPath
+import uuid
+
+from nte_gear_optimizer_app import comparison_storage as S
+from nte_gear_optimizer_app.inventory_store import InventoryStore
+from nte_gear_optimizer_app.inventory_draft import RecordDraft, new_record, summary
+from nte_gear_optimizer_app.inventory_fields import fields, display_choice
+from nte_gear_optimizer_app.inventory_adapter import adapt_piece, reference_status
+from nte_gear_optimizer_app.inventory_codec import fact_value
+from nte_gear_optimizer_app.inventory_canonical import display_integer, display_number
+from nte_gear_optimizer_app.numeric_domains import NUMERIC_FIELDS
+from nte_gear_optimizer_app.import_control import (
+    ImportControl,
+    summary_counts,
+    summary_text,
+)
+
+
+class WebStorage:
+    def __init__(self, vm, directory, version, *, emit=None):
+        self.vm, self.directory, self.version = vm, Path(directory), version
+        self.directory.mkdir(parents=True, exist_ok=True)
+        self.baseline = {}
+        self.pending = None
+        self.emit = emit or (lambda value: None)
+        self.import_control = None
+        self.storage_notices = []
+        self.plan = None
+        self.draft = None
+        self.comparisons = S.ComparisonStore(self.directory, vm.catalog, version)
+        self.inventory = InventoryStore(self.directory, vm.catalog, version)
+
+    def raw_files(self, scope='all'):
+        return {
+            p.relative_to(self.directory).as_posix(): p.read_text(
+                encoding='utf-8', newline=''
+            )
+            for p in sorted(self.directory.rglob('*'))
+            if p.is_file() and (scope != 'comparisons' or p.parent == self.directory)
+        }
+
+    @staticmethod
+    def hashes(files):
+        return {
+            name: hashlib.sha256(text.encode('utf-8')).hexdigest()
+            for name, text in files.items()
+        }
+
+    def hydrate(self, files):
+        for name, text in files.items():
+            path = PurePosixPath(name)
+            if path.is_absolute() or '..' in path.parts or '\\' in name:
+                self.storage_notices.append(
+                    'Lokale Datei mit ungültigem Pfad nicht geladen: ' + name
+                )
+                continue
+            target = self.directory / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(text, encoding='utf-8', newline='')
+        self.baseline = self.hashes(files)
+        self.comparisons.load()
+        if self.comparisons.current:
+            S.restore(self.vm, self.comparisons.current['state'])
+            if self.vm.step == 3:
+                self.vm.calculate()
+        self.inventory.build_ids = {r['id'] for r in self.comparisons.records}
+        self.inventory.load()
+
+    def stage(self, scope='all'):
+        files = self.raw_files(scope)
+        hashes = self.hashes(files)
+        scoped_baseline = {
+            n: v
+            for n, v in self.baseline.items()
+            if scope != 'comparisons' or '/' not in n
+        }
+        changed = {
+            n: text for n, text in files.items() if self.baseline.get(n) != hashes[n]
+        }
+        removed = sorted(set(scoped_baseline) - set(files))
+        if not changed and not removed:
+            return None
+        token = uuid.uuid4().hex
+        self.pending = (
+            token,
+            {
+                **{n: v for n, v in self.baseline.items() if n not in scoped_baseline},
+                **hashes,
+            },
+        )
+        return {'token': token, 'files': changed, 'removed': removed}
+
+    def ack(self, token):
+        if not self.pending or token != self.pending[0]:
+            raise S.StorageError('Speicherbestätigung gehört nicht zum Vorgang')
+        self.baseline = self.pending[1]
+        self.pending = None
+
+    def autosave(self, *, edited):
+        self.comparisons.save_current(self.vm, edited=edited)
+
+    def status(self):
+        current = self.comparisons.current
+        warning = []
+        if current and current['data_stamp'] != S.data_stamp(self.vm.catalog):
+            warning.append(
+                'Anderer Datenstand – vorläufig. Nur ausdrücklich auf aktuellen Stand übernehmen.'
+            )
+        if current and current['modified']:
+            warning.append('verändert')
+        references = {}
+        for slot, reference in (current or {}).get('inventory_refs', {}).items():
+            references[slot] = reference_status(
+                reference,
+                self.inventory.records,
+                self.inventory.archived,
+                getattr(self.vm, 'item_' + slot),
+            )
+        return {
+            'warnings': warning,
+            'notices': self.storage_notices
+            + self.comparisons.notices
+            + self.inventory.notices,
+            'named': [
+                {
+                    'id': r['id'],
+                    'name': r['name'],
+                    'modified': r['modified'],
+                    'foreign': r['data_stamp'] != S.data_stamp(self.vm.catalog),
+                }
+                for r in self.comparisons.records
+            ],
+            'inventory_count': len(self.inventory.all_records()),
+            'references': references,
+            'limits': {
+                'comparisons_bytes': S.MAX_BYTES,
+                'comparisons_records': S.MAX_RECORDS,
+            },
+        }
+
+    def find(self, identifier):
+        return next(r for r in self.inventory.all_records() if r['id'] == identifier)
+
+    def refs(self, identifier):
+        records = self.comparisons.records + (
+            [{**self.comparisons.current, 'name': 'Aktueller Vergleich (automatisch)'}]
+            if self.comparisons.current
+            else []
+        )
+        return [
+            r['name']
+            for r in records
+            if any(
+                v.get('item_id') == identifier
+                for v in r.get('inventory_refs', {}).values()
+            )
+        ]
+
+    def operation(self, message):
+        op = message['op']
+        if op == 'store_import':
+            self.import_control = WebProgress(self.emit)
+            import base64
+
+            payload = (
+                base64.b64decode(message['payload_b64'], validate=True)
+                if 'payload_b64' in message
+                else message['text'].encode('utf-8')
+            )
+            if message['type'] == 'comparisons':
+                result = self.comparisons.import_file(
+                    payload, control=self.import_control
+                )
+                counts = summary_counts(result['summary'])
+                return {
+                    'view': 'import_result',
+                    'rows': result['summary'],
+                    'counts': counts,
+                    'summary': summary_text(counts),
+                    'progress': self.import_control.snapshot(),
+                }
+            self.inventory.build_ids = {r['id'] for r in self.comparisons.records}
+            self.plan = self.inventory.plan_import(payload, control=self.import_control)
+            if self.plan['conflicts']:
+                return {
+                    'view': 'conflicts',
+                    'conflicts': [
+                        {
+                            'id': c['incoming']['id'],
+                            'existing': summary(c['existing']),
+                            'incoming': summary(c['incoming']),
+                        }
+                        for c in self.plan['conflicts']
+                    ],
+                }
+            return self.finish_import({})
+        elif op == 'store_import_choices':
+            return self.finish_import(message['choices'])
+        elif op == 'store_named':
+            return self.comparisons.save_named(
+                self.vm, message['name'], overwrite=message.get('confirmed', False)
+            )
+        if op == 'store_load_named':
+            record = next(
+                r for r in self.comparisons.records if r['id'] == message['id']
+            )
+            S.restore(self.vm, record['state'])
+            self.comparisons.current = deepcopy(record)
+            self.comparisons.save_current(self.vm)
+            if self.vm.step == 3:
+                self.vm.calculate()
+        elif op == 'store_rename':
+            self.comparisons.rename(message['id'], message['name'])
+        elif op == 'store_delete_named':
+            self.comparisons.delete(message['id'])
+        elif op == 'store_adopt_stamp':
+            self.comparisons.adopt_current_data_stamp(
+                confirmed=message.get('confirmed', False)
+            )
+        elif op == 'store_export':
+            chunks = (
+                self.inventory.export(message.get('kind'))
+                if message['type'] == 'inventory'
+                else [self.comparisons.export()]
+            )
+            return {'files': [p.decode('utf-8') for p in chunks]}
+        elif op == 'store_inventory_index':
+            archived = message.get('archived', False)
+            return {
+                'rows': [
+                    {
+                        'id': r['id'],
+                        'label': summary(r),
+                        'type': r['record_type'],
+                        'archived': r['id'] in self.inventory.archived,
+                    }
+                    for r in self.inventory.all_records()
+                    if (r['id'] in self.inventory.archived) == archived
+                    and (not message.get('kind') or r['record_type'] == message['kind'])
+                ]
+            }
+        elif op == 'store_draft':
+            record = (
+                self.find(message['id'])
+                if message.get('id')
+                else new_record(message['kind'], self.vm.catalog)
+            )
+            self.draft = RecordDraft(record, self.vm.catalog)
+            return self.form()
+        elif op == 'store_draft_field':
+            if message.get('unknown'):
+                self.draft.set_unknown(message['path'])
+            else:
+                field = next(
+                    f
+                    for f in fields(self.draft.record, self.vm.catalog)
+                    if f['path'] == message['path']
+                )
+                self.draft.set_value(
+                    message['path'],
+                    message['value'],
+                    integer=field['kind'] == 'integer',
+                    numeric=field['kind'] == 'decimal',
+                )
+            return self.form()
+        elif op == 'store_draft_save':
+            record, _ = self.draft.validated()
+            self.inventory.put(record, edited=True)
+        elif op == 'store_archive':
+            self.inventory.archive(message['id'])
+        elif op == 'store_restore':
+            self.inventory.restore(message['id'])
+        elif op == 'store_delete_preview':
+            return {'references': self.refs(message['id'])}
+        elif op == 'store_hard_delete':
+            self.inventory.hard_delete(
+                message['id'],
+                confirmed=message.get('confirmed', False),
+                acknowledged_refs=message.get('references', []),
+                references=self.refs(message['id']),
+            )
+        elif op == 'store_take_preview':
+            return self.take(message, False)
+        elif op == 'store_take':
+            return self.take(message, True)
+        else:
+            raise S.StorageError('Unbekannter Speichervorgang')
+
+    def finish_import(self, choices):
+        plan = self.plan
+        if plan is None:
+            raise S.StorageError('Kein offener Import')
+        changed = self.inventory.apply_import(
+            plan, choices, control=self.import_control
+        )
+        rows = deepcopy(plan['summary'])
+        remaps = {row['id']: row['stored_id'] for row in changed if 'stored_id' in row}
+        incoming = list(plan['additions'])
+        for conflict in plan['conflicts']:
+            item = conflict['incoming']
+            if choices[item['id']] == 'skip':
+                rows.append(
+                    {
+                        'id': item['id'],
+                        'result': 'übersprungen',
+                        'reason': 'Ausdrückliche Konfliktentscheidung',
+                    }
+                )
+            else:
+                incoming.append(item)
+        active = {r['id']: r for r in self.inventory.records}
+        deferred = {r['record']['id']: r for r in self.inventory.deferred}
+        for item in incoming:
+            identifier = remaps.get(item['id'], item['id'])
+            if identifier in deferred:
+                rows.append(
+                    {
+                        'id': identifier,
+                        'name': summary(item),
+                        'result': 'zurückgestellt',
+                        'reason': deferred[identifier]['reason'],
+                    }
+                )
+            else:
+                stored = active[identifier]
+                rows.append(
+                    {
+                        'id': identifier,
+                        'name': summary(stored),
+                        'result': 'markiert' if stored['modified'] else 'übernommen',
+                        'reason': 'Prüfsumme abweichend oder bereits verändert'
+                        if stored['modified']
+                        else 'Gültiges Stück',
+                    }
+                )
+        rows.extend(
+            {
+                'id': r.get('id') or str(r.get('index', 0) + 1),
+                'result': 'abgewiesen',
+                'reason': r['reason'],
+            }
+            for r in plan['rejected']
+        )
+        counts = summary_counts(rows)
+        self.plan = None
+        return {
+            'view': 'import_result',
+            'rows': rows,
+            'counts': counts,
+            'summary': summary_text(counts),
+            'progress': self.import_control.snapshot(),
+        }
+
+    def form(self):
+        form = fields(self.draft.record, self.vm.catalog)
+        for field in form:
+            value = self.draft.record
+            for key in field['path'].split('.'):
+                value = value[int(key)] if isinstance(value, list) else value[key]
+            value = fact_value(value)
+            field['display'] = (
+                ''
+                if value is None
+                else display_integer(value)
+                if field['kind'] == 'integer'
+                else display_number(value)
+                if field['kind'] == 'decimal'
+                else str(value)
+            )
+            field['choice_labels'] = {
+                str(v): display_choice(field['path'], v, self.vm.catalog)
+                for v in field['choices']
+            }
+        return {
+            'record': self.draft.record,
+            'fields': form,
+            'errors': self.draft.errors,
+            'raw_inputs': self.draft.raw_inputs,
+        }
+
+    def take(self, message, confirmed):
+        record = self.find(message['id'])
+        if record['id'] in self.inventory.archived:
+            raise S.StorageError('Archiviertes Stück zuerst wiederherstellen')
+        profile = {
+            **self.vm.release(),
+            **self.vm.profile(),
+            'ScalingStat': self.vm.input_scaling_stat(),
+        }
+        result = adapt_piece(
+            record, profile, input_fields=NUMERIC_FIELDS, slot=message['slot']
+        )
+        if confirmed:
+            setattr(self.vm, 'item_' + message['slot'], deepcopy(result['inputs']))
+            self.vm.last_result = None
+            self.comparisons.save_current(self.vm, edited=True)
+            current = deepcopy(self.comparisons.current)
+            current.setdefault('inventory_refs', {})[message['slot']] = deepcopy(
+                result['reference']
+            )
+            self.comparisons.commit(current=S.seal(current), replace_current=True)
+        return result
+
+
+class WebProgress(ImportControl):
+    """Only observation differs: original cancellation/validation rules retained.
+
+    Browser cancellation terminates the worker before any IndexedDB promotion;
+    reopening uses the previous atomic transaction, never these MEMFS writes.
+    """
+
+    def __init__(self, emit):
+        super().__init__()
+        self.emit = emit
+        self.emit(self.snapshot())
+
+    def phase(self, step, steps, stage):
+        super().phase(step, steps, stage)
+        self.emit(self.snapshot())
+
+    def progress(self, current, total, stage=None):
+        super().progress(current, total, stage)
+        if current == 0 or current == total or current % 100 == 0:
+            self.emit(self.snapshot())
+
+    def before_commit(self):
+        super().before_commit()
+        self.emit(self.snapshot())

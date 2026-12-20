@@ -4,6 +4,7 @@ import os
 
 assert os.environ.get('GITHUB_ACTIONS') == 'true', 'Browser execution is CI-only'
 import functools
+import gzip
 import hashlib
 import playwright
 import http.server
@@ -14,8 +15,10 @@ import threading
 import traceback
 import time
 from pathlib import Path
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, Error as PlaywrightError
 from build_web import CSP
+from prepare_web_fixtures import prepare
+from web_storage_browser_cases import new_views, full_storage
 
 site = Path(sys.argv[1]).resolve()
 out = Path(sys.argv[2])
@@ -26,43 +29,20 @@ failure = None
 network = []
 results = []
 measurements = []
+metadata = json.loads((site / 'build.json').read_bytes())
+fixtures = out / 'fixtures'
+prepare(fixtures, metadata)
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
     bandwidth_lock = threading.Lock()
-    next_byte_time = 0.0
+    next_times = {}
     served_bytes = 0
-    retry_failures = 1
+    retry_failures = 2
+    corrupt_pyzip = False
     update_generation = 'A'
-
-    def do_GET(self):
-        if self.path == '/retry/python.zip' and type(self).retry_failures:
-            type(self).retry_failures -= 1
-            self.send_error(503, 'CI intentional one-shot load failure')
-            return
-        if self.path in ('/update/build.json', '/update/sw.js'):
-            raw = (site / self.path.rsplit('/', 1)[1]).read_bytes()
-            if self.path.endswith('build.json'):
-                obj = json.loads(raw)
-                obj['ci_update_marker'] = type(self).update_generation
-                raw = json.dumps(obj).encode('utf-8')
-                content_type = 'application/json'
-            else:
-                raw = raw.replace(
-                    b"'; const FILES=",
-                    (
-                        '-CI_' + type(self).update_generation + "'; const FILES="
-                    ).encode(),
-                )
-                content_type = 'text/javascript'
-            self.send_response(200)
-            self.send_header('Content-Type', content_type)
-            self.send_header('Content-Length', str(len(raw)))
-            self.send_header('Cache-Control', 'no-store')
-            self.end_headers()
-            self.wfile.write(raw)
-            return
-        super().do_GET()
+    transfers = []
+    compressed = {}
 
     def end_headers(self):
         self.send_header('Content-Security-Policy', CSP)
@@ -74,30 +54,153 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         pass
 
     def translate_path(self, path):
-        for prefix in ('/product-slow', '/product'):
+        for prefix in ('/product-fast', '/product-slow', '/product'):
             if path.startswith(prefix + '/'):
                 original = Path(super().translate_path(path[len(prefix) :]))
                 return str(site.with_name('web') / original.relative_to(site))
-        for prefix in ('/slow', '/retry', '/update'):
+        for prefix in ('/slow', '/retry', '/update', '/cache-loss'):
             if path.startswith(prefix + '/'):
                 path = path[len(prefix) :]
                 break
         return super().translate_path(path)
 
-    def copyfile(self, source, output):
-        slow = self.path.startswith(('/slow/', '/product-slow/'))
-        if slow:
-            time.sleep(0.15)
-        while chunk := source.read(32768):
-            if slow:
+    def fixture_body(self, name):
+        raw = (site / name).read_bytes()
+        if name == 'build.json':
+            obj = json.loads(raw)
+            obj['ci_update_marker'] = type(self).update_generation
+            return json.dumps(obj).encode('utf-8')
+        if name == 'app.js':
+            return (
+                raw
+                + (
+                    '\nwindow.__ci_update_marker='
+                    + json.dumps(type(self).update_generation)
+                    + ';\n'
+                ).encode()
+            )
+        return raw
+
+    def do_GET(self):
+        path = self.path.split('?', 1)[0]
+        if path == '/retry/python.zip' and type(self).retry_failures:
+            type(self).retry_failures -= 1
+            self.send_error(503, 'CI intentional load failure')
+            return
+        if path.startswith('/update/') and path.rsplit('/', 1)[1] in (
+            'build.json',
+            'app.js',
+            'sw.js',
+        ):
+            name = path.rsplit('/', 1)[1]
+            if name == 'sw.js':
+                raw = (site / name).read_bytes().decode('utf-8')
+                raw = re.sub(
+                    r"const VERSION='([^']+)';",
+                    lambda m: (
+                        "const VERSION='"
+                        + m[1]
+                        + '-CI_'
+                        + type(self).update_generation
+                        + "';"
+                    ),
+                    raw,
+                )
+                manifest = json.loads(re.search(r'const FILES=(\{[^\n]*\});', raw)[1])
+                for item in ('build.json', 'app.js'):
+                    manifest[item] = hashlib.sha256(self.fixture_body(item)).hexdigest()
+                raw = re.sub(
+                    r'const FILES=\{[^\n]*\};',
+                    lambda m: (
+                        'const FILES=' + json.dumps(manifest, sort_keys=True) + ';'
+                    ),
+                    raw,
+                ).encode()
+            else:
+                raw = self.fixture_body(name)
+            file_type = (
+                'application/json' if name.endswith('.json') else 'text/javascript'
+            )
+        else:
+            target = Path(self.translate_path(path))
+            if target.is_dir():
+                target = target / 'index.html'
+            if not target.is_file():
+                self.send_error(404)
+                return
+            raw = target.read_bytes()
+            if path == '/cache-loss/python.zip' and type(self).corrupt_pyzip:
+                raw += b'CI wrong-version fixture'
+            file_type = self.guess_type(str(target))
+        etag = '"' + hashlib.sha256(raw).hexdigest() + '"'
+        if self.headers.get('If-None-Match') == etag:
+            self.send_response(304)
+            self.send_header('ETag', etag)
+            self.end_headers()
+            return
+        compress = 'gzip' in self.headers.get('Accept-Encoding', '')
+        key = hashlib.sha256(raw).hexdigest()
+        if compress:
+            if key not in self.compressed:
+                self.compressed[key] = gzip.compress(raw, compresslevel=6, mtime=0)
+            payload = self.compressed[key]
+        else:
+            payload = raw
+        profile = (
+            'fast'
+            if path.startswith('/product-fast/')
+            else 'slow'
+            if path.startswith(('/slow/', '/product-slow/'))
+            else None
+        )
+        rate, latency = (1125000, 0.17) if profile == 'fast' else (200000, 0.15)
+        self.send_response(200)
+        self.send_header('Content-Type', file_type)
+        self.send_header('Content-Length', str(len(payload)))
+        self.send_header('ETag', etag)
+        self.send_header(
+            'Cache-Control',
+            'no-store'
+            if path == '/cache-loss/python.zip'
+            else 'no-cache'
+            if path.endswith(('sw.js', 'index.html', 'build.json'))
+            or path.endswith('/')
+            else 'public,max-age=31536000',
+        )
+        self.send_header('Vary', 'Accept-Encoding')
+        if compress:
+            self.send_header('Content-Encoding', 'gzip')
+        self.end_headers()
+        if profile:
+            time.sleep(latency)
+        sent = 0
+        try:
+            for offset in range(0, len(payload), 32768):
+                chunk = payload[offset : offset + 32768]
+                if profile:
+                    with self.bandwidth_lock:
+                        now = time.perf_counter()
+                        reserved = max(self.next_times.get(profile, 0), now)
+                        self.next_times[profile] = reserved + len(chunk) / rate
+                    time.sleep(max(0, reserved - time.perf_counter()))
+                self.wfile.write(chunk)
+                sent += len(chunk)
                 with self.bandwidth_lock:
-                    now = time.perf_counter()
-                    reserved = max(type(self).next_byte_time, now)
-                    type(self).next_byte_time = reserved + len(chunk) / 200000
-                time.sleep(max(0, reserved - time.perf_counter()))
-            output.write(chunk)
+                    type(self).served_bytes += len(chunk)
+        except BrokenPipeError, ConnectionResetError:
+            pass
+        finally:
             with self.bandwidth_lock:
-                type(self).served_bytes += len(chunk)
+                self.transfers.append(
+                    {
+                        'path': path,
+                        'raw_bytes': len(raw),
+                        'transferred_bytes': sent,
+                        'gzip': compress,
+                        'profile': profile,
+                        'status': 200,
+                    }
+                )
 
 
 server = http.server.ThreadingHTTPServer(
@@ -110,8 +213,19 @@ origin = f'http://127.0.0.1:{server.server_port}'
 def until(page, expression, timeout=300000):
     deadline = time.perf_counter() + timeout / 1000
     while time.perf_counter() < deadline:
-        if page.evaluate('() => (' + expression + ')'):
-            return
+        try:
+            if page.evaluate('() => (' + expression + ')'):
+                return
+        except PlaywrightError as error:
+            if not any(
+                text in str(error)
+                for text in (
+                    'Execution context was destroyed',
+                    'Cannot find context',
+                    'navigation',
+                )
+            ):
+                raise
         if page.locator('#retry').is_visible():
             raise RuntimeError(page.locator('#status').inner_text())
         page.wait_for_timeout(100)
@@ -219,12 +333,58 @@ def screenshot_csp_probe(browser):
     context.close()
 
 
+def cache_loss(browser, browser_name):
+    errors = []
+    context = browser.new_context(has_touch=True)
+    listen(context, browser_name + '_cache_loss', errors)
+    page = context.new_page()
+    page.goto(origin + '/cache-loss/')
+    ready(page)
+    erase = "async()=>{const name=(await caches.keys()).find(n=>n.startsWith('nte-2B-2-'));const cache=await caches.open(name);await cache.delete(new URL('./python.zip',location));}"
+    exists = "async()=>{const name=(await caches.keys()).find(n=>n.startsWith('nte-2B-2-'));return !!(await(await caches.open(name)).match(new URL('./python.zip',location)));}"
+    page.evaluate(erase)
+    page.reload()
+    ready(page)
+    assert page.evaluate(exists)
+    context.set_offline(True)
+    page.evaluate(erase)
+    page.reload()
+    page.locator('#retry').wait_for(state='visible', timeout=120000)
+    assert (
+        'erneut versuchen' in page.locator('#status').inner_text().lower()
+        or 'rechenkern' in page.locator('#status').inner_text().lower()
+    )
+    context.set_offline(False)
+    Handler.corrupt_pyzip = True
+    page.locator('#retry').tap()
+    page.wait_for_timeout(1000)
+    page.locator('#retry').wait_for(state='visible', timeout=120000)
+    assert not page.evaluate(exists), 'Wrong-version response was cached'
+    Handler.corrupt_pyzip = False
+    page.locator('#retry').tap()
+    ready(page)
+    assert page.evaluate(exists)
+    context.set_offline(True)
+    page.reload()
+    ready(page)
+    assert not errors, errors
+    context.close()
+    results.append(
+        {
+            'case': browser_name,
+            'kind': 'CACHE_REPAIR_ONLINE_OFFLINE_EXACT_VERSION',
+            'status': 'PASS',
+            'fixture': 'python.zip no-store HTTP cache; missing SW entry, deliberately wrong network bytes rejected',
+        }
+    )
+
+
 def retry_and_update(browser, browser_name):
     errors = []
     context = browser.new_context(has_touch=True)
     listen(context, browser_name + '_retry', errors)
     page = context.new_page()
-    Handler.retry_failures = 1
+    Handler.retry_failures = 2
     page.goto(origin + '/retry/')
     page.locator('#retry').wait_for(state='visible', timeout=120000)
     assert 'Rechenkern' in page.locator('#status').inner_text()
@@ -251,6 +411,7 @@ def retry_and_update(browser, browser_name):
     until(page, 'navigator.serviceWorker.controller !== null')
     marker = "async()=> (await (await fetch('./build.json')).json()).ci_update_marker"
     assert page.evaluate(marker) == 'A'
+    assert page.evaluate('window.__ci_update_marker') == 'A'
     Handler.update_generation = 'B'
     page.evaluate(
         'async()=>await (await navigator.serviceWorker.getRegistration()).update()'
@@ -274,6 +435,7 @@ def retry_and_update(browser, browser_name):
     ready(page)
     # The waiting worker is allowed to activate only after all old clients close.
     until(page, 'navigator.serviceWorker.controller !== null')
+    assert page.evaluate('window.__ci_update_marker') == 'B'
     assert page.evaluate(marker) == 'B', (
         'New client did not receive complete new generation'
     )
@@ -361,6 +523,10 @@ try:
                         is_mobile=True,
                         accept_downloads=True,
                     )
+                    if scale == 1.3:
+                        context.add_init_script(
+                            "document.addEventListener('DOMContentLoaded',()=>document.documentElement.classList.add('font-large'),{once:true})"
+                        )
                     listen(context, label, errors)
                     page = context.new_page()
                     transferred_before = Handler.served_bytes
@@ -509,10 +675,20 @@ try:
                     context.set_offline(True)
                     page.reload()
                     ready(page)
-                    assert page.evaluate('window.__nte_state().result') is None
-                    for _ in range(3):
-                        page.locator('#next').tap()
-                        page.wait_for_timeout(100)
+                    assert (
+                        page.evaluate('window.__nte_state().result.engine.Verdict')
+                        == 'BETTER'
+                    )
+                    page.locator('#back').tap()
+                    until(page, 'window.__nte_state().step===2')
+                    page.locator('#back').tap()
+                    until(page, 'window.__nte_state().step===1')
+                    page.locator('input[data-field="ScaleDirect"]').fill('')
+                    page.locator('input[data-field="ScaleDirect"]').press('Tab')
+                    page.locator('#next').tap()
+                    until(page, 'window.__nte_state().step===2')
+                    page.locator('#next').tap()
+                    until(page, 'window.__nte_state().step===3')
                     assert (
                         page.evaluate('window.__nte_state().result.engine.Verdict')
                         is None
@@ -526,12 +702,37 @@ try:
                             'status': 'PASS',
                         }
                     )
+                    context.set_offline(False)
+                    new_views(page, label, out, fixtures, until, audit)
+                    results.append(
+                        {
+                            'case': label,
+                            'kind': 'LIBRARY_INVENTORY_CONFLICT_ARCHIVE_TAKE',
+                            'status': 'PASS',
+                        }
+                    )
+                    print(label, 'PASS', flush=True)
                     context.close()
+            full_storage(
+                browser,
+                browser_name,
+                origin,
+                out,
+                fixtures,
+                ready,
+                until,
+                listen,
+                results,
+                measurements,
+                metadata,
+            )
+            cache_loss(browser, browser_name)
             retry_and_update(browser, browser_name)
             # Measure the exact production package, not the larger CI fixture package.
             for prefix, throttle in (
                 ('/product/', 'unthrottled'),
-                ('/product-slow/', 'shared_1_6Mbps_150ms'),
+                ('/product-fast/', 'gzip_Fast4G_9Mbps_170ms'),
+                ('/product-slow/', 'gzip_1_6Mbps_150ms'),
             ):
                 context = browser.new_context(
                     viewport={'width': 390, 'height': 844},
@@ -552,7 +753,7 @@ try:
                         'ms': 1000 * (time.perf_counter() - started),
                         'server_bytes_until_first_UI': Handler.served_bytes
                         - transferred_before,
-                        'scope': 'Exact production directory web/, no qa.zip or CI probes; shared server bandwidth budget for slow route, not native radio.',
+                        'scope': 'Exact production package; gzip; shared aggregate server profiles, not native device radio.',
                     }
                 )
                 page.evaluate('navigator.serviceWorker.ready')
@@ -571,6 +772,7 @@ try:
                 ready(page)
                 assert not errors, errors
                 context.close()
+            print(browser_name, 'all browser cases complete', flush=True)
             browser.close()
 except BaseException:
     failure = traceback.format_exc()
@@ -584,6 +786,7 @@ finally:
                 'measurements': measurements,
                 'network': network,
                 'server_bytes_served': Handler.served_bytes,
+                'http_transfers': Handler.transfers,
                 'production_package_bytes': sum(
                     p.stat().st_size
                     for p in site.with_name('web').rglob('*')
@@ -592,7 +795,7 @@ finally:
                 'ci_package_bytes': sum(
                     p.stat().st_size for p in site.rglob('*') if p.is_file()
                 ),
-                'status': 'PASS' if len(results) == 18 and failure is None else 'FAIL',
+                'status': 'PASS' if len(results) == 36 and failure is None else 'FAIL',
                 'failure': failure,
             },
             ensure_ascii=False,

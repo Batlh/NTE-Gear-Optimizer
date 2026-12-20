@@ -539,3 +539,17 @@ Gerätetest nicht. Das Webpaket speichert keine Eingaben und bietet kein Inventa
 5. Bei unbestimmtem Ergebnis Hinweise und bekannte Werte/Deltas lesen.
    Debug-Bericht herunterladen; Kopieren als Rückfall prüfen. Keine Übertragung.
 6. Netzprotokoll und iOS-Version dem Review geben. Keine Freigabe allein aus CI.
+
+
+## Web 2B-2 — späterer iPhone-Test nach eigener Freigabe
+
+Noch keine Vorschauadresse/Veröffentlichung. CI-WebKit ersetzt den Gerätetest nicht.
+
+1. Eingabe und benannten Vergleich sichern, Tab neu laden: Werte und Namen bleiben. Benennen, laden, umbenennen und löschen prüfen. Die Anzeige zur dauerhaften Speicherung ist eine Browser-API-Antwort, keine Garantie; JSON bleibt die eigentliche Sicherung.
+2. Benannten Vergleich und Inventar als JSON herunterladen. Bei mehreren Inventarteilen jeden Teil einzeln mit eigener Taste laden. App-/Web-Versionsfeld darf sich unterscheiden; fachlicher Zustand/Herkunft bleiben wie in der Review-Entscheidung.
+3. Vergleiche importieren: bewusst neue Kopien/IDs und Namenssuffixe. Inventar importieren: identische Stücke überspringen, bei geändertem Inhalt derselben ID ersetzen/kopieren/überspringen je Stück. Nicht strukturell gültige Dateien/Stücke müssen verständlich abgewiesen werden; veränderte oder alte Stände erhalten Hinweise.
+4. 2.000er-Testdatei mit steigenden Phasen importieren. Während der Prüfung abbrechen: keine Übernahme. Während des atomaren Speicherns ist die Abbruchtaste deaktiviert. Erneut vollständig importieren und unverändert wiederholen: kein zweites Speichern. Zeit aus Debug-Bericht erfassen.
+5. Inventar suchen und durch 2.000 Einträge scrollen. Modul/Kassette/Ark unbekannt erfassen, ungültige Zahlen am Feld korrigieren, bearbeiten, archivieren, wiederherstellen und endgültiges Löschen ausdrücklich bestätigen. Betroffene Vergleiche müssen dabei genannt werden; ihre gespeicherten Werte bleiben erhalten.
+6. Aktuelles/neues Teil aus Inventar wählen: nur dessen Teilwerte ändern, niemals die aktuellen Gesamtwerte. Fehlende Beiträge bleiben unbekannt. Komma-Anzeige und Nachkommastellen prüfen.
+7. Mit großer Schrift1,3 alle neuen Ansichten/Knöpfe prüfen. Fehlender oder voller Browserspeicher darf den Vergleich nicht sperren; verständlicher Hinweis und JSON-Export bleiben verfügbar. Keine echten Browserdaten ohne separate Zustimmung für den Test löschen.
+8. Nach dem ersten Laden offline starten. Bei verlorenem App-Cache und wieder verfügbarem Netz muss dieselbe Version nachgeladen werden. Bei fehlender Datei ohne Netz verständliche Meldung mit Wiederholen; kein stiller Mischstand.

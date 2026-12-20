@@ -48,13 +48,20 @@ def build(destination, runtime_archive, *, ci=False):
         source = runtime_root / name
         assert source.is_file(), name
         shutil.copyfile(source, runtime / name)
-    for name in ('index.html', 'app.css', 'app.js', 'worker.js'):
+    for name in (
+        'index.html',
+        'app.css',
+        'app.js',
+        'worker.js',
+        'database.js',
+        'library.js',
+    ):
         shutil.copyfile(ROOT / 'web' / name, destination / name)
     commit = subprocess.check_output(
         ['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True
     ).strip()
     metadata = {
-        'app_version': '0.29.0 Web 2B-1 (Test)',
+        'app_version': '0.29.0 Web 2B-2 (Test)',
         'commit': commit,
         'pyodide': VERSION,
         'runtime_archive_sha256': RUNTIME_SHA,
@@ -78,6 +85,16 @@ def build(destination, runtime_archive, *, ci=False):
                 'performance.py',
                 'legacy_reference.py',
                 'ark_types.py',
+                'comparison_storage.py',
+                'import_control.py',
+                'inventory_store.py',
+                'inventory_codec.py',
+                'inventory_schema.py',
+                'inventory_canonical.py',
+                'inventory_adapter.py',
+                'inventory_draft.py',
+                'inventory_fields.py',
+                'inventory_reference.py',
             )
         ]
         paths += [
@@ -89,7 +106,10 @@ def build(destination, runtime_archive, *, ci=False):
                 'legacy_v028_reference_manifest.json',
             )
         ]
+        paths += list((app / 'assets/inventory').rglob('*'))
         paths += [ROOT / 'web/adapter.py']
+        if (ROOT / 'web/storage_adapter.py').exists():
+            paths += [ROOT / 'web/storage_adapter.py']
         for path in sorted(set(paths)):
             if (
                 not path.is_file()
@@ -120,11 +140,91 @@ def build(destination, runtime_archive, *, ci=False):
                     and '__pycache__' not in path.parts
                 ):
                     archive.write(path, path.relative_to(ROOT).as_posix())
+    if ci:
+        import importlib.util
+        import importlib.metadata
+
+        # Test tooling stays in qa.zip; never in production python.zip/runtime.
+        with zipfile.ZipFile(
+            destination / 'qa.zip', 'a', zipfile.ZIP_DEFLATED
+        ) as archive:
+            for name in (
+                'pytest',
+                '_pytest',
+                'pluggy',
+                'iniconfig',
+                'packaging',
+                'pygments',
+                'colorama',
+            ):
+                spec = importlib.util.find_spec(name)
+                if spec is None:
+                    raise RuntimeError('Missing pinned CI QA dependency: ' + name)
+                path = Path(spec.origin)
+                base = path.parent if path.name == '__init__.py' else path
+                for source in sorted(base.rglob('*')) if base.is_dir() else [base]:
+                    if (
+                        source.is_file()
+                        and '__pycache__' not in source.parts
+                        and source.suffix != '.pyc'
+                    ):
+                        archive.write(
+                            source,
+                            'vendor/' + name + '/' + source.relative_to(base).as_posix()
+                            if base.is_dir()
+                            else 'vendor/' + source.name,
+                        )
+            for name in (
+                'pytest',
+                'pluggy',
+                'iniconfig',
+                'packaging',
+                'pygments',
+                'colorama',
+            ):
+                dist = importlib.metadata.distribution(name)
+                for entry in dist.files or []:
+                    if '.dist-info/' in str(entry) and not str(entry).endswith('.pyc'):
+                        archive.write(
+                            dist.locate_file(entry),
+                            'vendor/' + str(entry).replace('\\', '/'),
+                        )
     shutil.copyfile(
         ROOT / 'design/design_tokens.json', destination / 'design_tokens.json'
     )
-    shutil.copyfile(app / 'assets/DejaVuSans.ttf', destination / 'font.ttf')
-    shutil.copyfile(app / 'assets/icons/kiwi_icon_512.png', destination / 'kiwi.png')
+    # Subset only the new web derivative; original app font remains byte-identical.
+    from fontTools import subset
+
+    options = subset.Options()
+    options.recalc_timestamp = False
+    font = subset.load_font(str(app / 'assets/DejaVuSans.ttf'), options)
+    characters = (
+        set(range(0x20, 0x250)) | set(range(0x370, 0x400)) | set(range(0x2000, 0x2700))
+    )
+    for path in [
+        *ROOT.joinpath('web').glob('*'),
+        app / 'texts.py',
+        app / 'assets/catalog.json',
+        app / 'assets/legacy_v028_reference.json',
+    ]:
+        if path.is_file() and path.suffix in ('.py', '.js', '.json', '.html', '.css'):
+            characters.update(map(ord, path.read_text(encoding='utf-8')))
+    subsetter = subset.Subsetter(options=options)
+    subsetter.populate(unicodes=characters)
+    subsetter.subset(font)
+    subset.save_font(font, str(destination / 'font.ttf'), options)
+    write(
+        destination / 'FONT_SUBSET.json',
+        json.dumps(
+            {
+                'tool': 'fonttools==4.69.1',
+                'source_sha256': sha(app / 'assets/DejaVuSans.ttf'),
+                'unicode_ranges': 'Latin extended, Greek, punctuation/arrows/maths, actual UI/catalog characters',
+                'requested_codepoints': sorted(characters),
+            }
+        ),
+    )
+    shutil.copyfile(app / 'assets/icons/kiwi_icon_512.svg', destination / 'kiwi.svg')
     licenses = destination / 'licenses'
     licenses.mkdir()
     for path in runtime_root.rglob('*'):
@@ -150,7 +250,7 @@ def build(destination, runtime_archive, *, ci=False):
     ):
         shutil.copyfile(ROOT / 'third_party_licenses' / name, licenses / name)
     write(
-        destination / 'headers.txt',
+        destination.parent / (destination.name + '_headers.txt'),
         'Content-Security-Policy: '
         + CSP
         + '\nX-Content-Type-Options: nosniff\nReferrer-Policy: no-referrer\n',
@@ -161,22 +261,11 @@ def build(destination, runtime_archive, *, ci=False):
         if p.is_file()
     }
     version = hashlib.sha256(json.dumps(manifest, sort_keys=True).encode()).hexdigest()
-    urls = json.dumps(['./' + name for name in manifest])
+    service_worker = (ROOT / 'web/service-worker.js').read_text(encoding='utf-8')
     service_worker = (
-        f"const VERSION='nte-2B-1-{version}'; const FILES={urls};\n"
-        + """
-self.addEventListener('install', event=>event.waitUntil((async()=>{
- const cache=await caches.open(VERSION); await cache.addAll(FILES);
-})()));
-// Waiting worker activates only after old clients close: no mixed-version claim.
-self.addEventListener('fetch', event=>{
- if(event.request.method!=='GET'||new URL(event.request.url).origin!==self.location.origin)return;
- const url=new URL(event.request.url); let relative='./'+url.pathname.slice(new URL(self.registration.scope).pathname.length);
- if(relative==='./')relative='./index.html';
- if(!FILES.includes(relative))return;
- event.respondWith((async()=>{const cache=await caches.open(VERSION); const saved=await cache.match(new URL(relative,self.registration.scope)); if(saved)return saved; throw Error('Offline app file unavailable');})());
-});
-"""
+        service_worker.replace('@@FILES@@', json.dumps(manifest, sort_keys=True))
+        .replace('@@VERSION@@', version)
+        .replace('@@CSP@@', json.dumps(CSP))
     )
     write(destination / 'sw.js', service_worker)
     manifest['sw.js'] = sha(destination / 'sw.js')

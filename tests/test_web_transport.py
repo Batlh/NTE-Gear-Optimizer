@@ -88,3 +88,37 @@ def test_web_sources_do_not_publish_or_use_cdn():
         text = (ROOT / 'web' / name).read_text(encoding='utf-8')
         assert 'https://' not in text and 'http://' not in text
     assert 'localStorage' not in (ROOT / 'web/app.js').read_text(encoding='utf-8')
+
+
+def test_static_module_imports_are_in_the_shipped_frontend():
+    import ast, re
+
+    tree = ast.parse((ROOT / 'tools/build_web.py').read_text(encoding='utf-8'))
+    entries = next(
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Tuple)
+        and any(
+            isinstance(v, ast.Constant) and v.value == 'index.html' for v in node.elts
+        )
+    )
+    shipped = {v.value for v in entries.elts}
+    for name in shipped:
+        if not name.endswith('.js'):
+            continue
+        source = (ROOT / 'web' / name).read_text(encoding='utf-8')
+        for dependency in re.findall(r"from ['\"]\./([^'\"]+)['\"]", source):
+            assert dependency in shipped or dependency == 'runtime/pyodide.mjs', (
+                name,
+                dependency,
+            )
+
+
+def test_worker_embedded_python_parses_before_browser_execution():
+    import ast, re
+
+    code = (ROOT / 'web/worker.js').read_text(encoding='utf-8')
+    blocks = re.findall(r'runPythonAsync\(`([\s\S]*?)`\)', code)
+    assert blocks
+    for block in blocks:
+        ast.parse(block)

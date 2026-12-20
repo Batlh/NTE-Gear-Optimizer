@@ -21,7 +21,7 @@ async function handle(message) {
       const response=await fetch('./qa.zip');
       if(!response.ok) throw Error('CI fixtures unavailable');
       python.unpackArchive(await response.arrayBuffer(),'zip',{extractDir:'/work'});
-      value=python.runPython("from parity_suite import run; import json; json.dumps(run(), ensure_ascii=False, sort_keys=True)");
+      value=python.runPython("import importlib; importlib.invalidate_caches(); from parity_suite import run; import json; json.dumps(run(), ensure_ascii=False, sort_keys=True)");
     }
     else {
       if(!python) throw Error('Rechenkern noch nicht geladen');

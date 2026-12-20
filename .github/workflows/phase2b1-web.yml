@@ -35,5 +35,6 @@ jobs:
           name: web-2B-1-${{ github.run_attempt }}
           path: |
             build/web
+            build/web-ci
             build/web-evidence
             build/native-web-reference.json

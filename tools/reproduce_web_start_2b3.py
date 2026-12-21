@@ -76,14 +76,17 @@ try:
                 except Exception as error:
                     errors.append(str(error))
                 ready = False
-                try:
-                    page.wait_for_function(
-                        'window.__nte_state && window.__nte_state() !== undefined',
-                        timeout=20000,
-                    )
-                    ready = True
-                except Exception as error:
-                    errors.append(str(error))
+                deadline = time.perf_counter() + 30
+                while time.perf_counter() < deadline:
+                    try:
+                        if page.evaluate(
+                            '() => Boolean(window.__nte_state && window.__nte_state() !== undefined)'
+                        ):
+                            ready = True
+                            break
+                    except Exception as error:
+                        errors.append(str(error))
+                    page.wait_for_timeout(100)
                 try:
                     body = page.locator('body').inner_text(timeout=3000)
                 except Exception as error:

@@ -30,6 +30,12 @@ def dump_database(page):
 def new_views(page, label, out, fixtures, until, audit):
     start_import(page, fixtures / 'one.json')
     page.locator('.import-summary').wait_for(state='visible', timeout=120000)
+    assert (
+        page.locator('#library-dialog')
+        .get_by_role('button', name='Schließen', exact=True)
+        .count()
+        == 1
+    )
     assert page.evaluate('window.__nte_state().storage.inventory_count') == 1
     page.screenshot(
         path=str(out / (label + '_import_result.png')), full_page=True, caret='initial'
@@ -48,12 +54,25 @@ def new_views(page, label, out, fixtures, until, audit):
         page,
         "document.getElementById('library-title').textContent==='Gleiche ID, anderer Inhalt'",
     )
+    assert (
+        page.locator('#library-dialog')
+        .get_by_role('button', name='Schließen', exact=True)
+        .count()
+        == 0
+    )
+    assert page.get_by_role('button', name='Import abbrechen', exact=True).count() == 1
     page.screenshot(
         path=str(out / (label + '_conflict.png')), full_page=True, caret='initial'
     )
     audit(page)
     page.get_by_role('button', name='Als eigene Kopie übernehmen', exact=True).tap()
     page.locator('.import-summary').wait_for(state='visible', timeout=120000)
+    assert (
+        page.locator('#library-dialog')
+        .get_by_role('button', name='Schließen', exact=True)
+        .count()
+        == 1
+    )
     assert page.evaluate('window.__nte_state().storage.inventory_count') == 2
     open_menu(page)
     page.get_by_role('button', name='Inventar', exact=True).tap()

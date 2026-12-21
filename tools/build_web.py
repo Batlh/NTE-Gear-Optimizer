@@ -61,7 +61,7 @@ def build(destination, runtime_archive, *, ci=False):
         ['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True
     ).strip()
     metadata = {
-        'app_version': '0.29.0 Web 2B-2 (Test)',
+        'app_version': '0.29.0 Web 2B-3 (Test)',
         'commit': commit,
         'pyodide': VERSION,
         'runtime_archive_sha256': RUNTIME_SHA,

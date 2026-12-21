@@ -2,7 +2,7 @@ name: phase2b3-start-reproduction
 on:
   push:
     branches: [v029-phase2a]
-    paths: [tools/reproduce_web_start_2b3.py, .github/workflows/phase2b3-start-reproduction.yml]
+    paths: [web/**, tools/test_web_start_2b3.py, tools/reproduce_web_start_2b3.py, tools/build_web.py, .github/workflows/phase2b3-start-reproduction.yml]
 permissions:
   contents: read
   actions: read
@@ -31,3 +31,38 @@ jobs:
         with:
           name: start-reproduction-2B3
           path: build/start-reproduction
+
+  start-cases:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      NTE_TEST_BUILD: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.14.10'
+      - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53
+        with:
+          name: web-2B-2-1
+          run-id: 50626429891
+          github-token: ${{ github.token }}
+          path: build/baseline
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        if: env.NTE_TEST_BUILD == '1'
+        with:
+          path: .tools/web-2b3
+          key: nte-2B-3-pyodide-${{ hashFiles('tools/fetch_pyodide.py', 'tools/build_web.py', 'requirements-web.txt') }}
+      - run: python -m pip install -r requirements-web.txt
+      - run: |
+          if [ ! -f .tools/web-2b3/runtime.tar.bz2 ]; then python tools/fetch_pyodide.py 314.0.8 .tools/web-2b3; fi
+          python tools/build_web.py build/web .tools/web-2b3/runtime.tar.bz2
+      - run: python -m playwright install --with-deps chromium webkit
+      - run: python tools/test_web_start_2b3.py
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: start-cases-2B3
+          path: |
+            build/start-cases
+            build/web

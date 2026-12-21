@@ -340,8 +340,8 @@ def cache_loss(browser, browser_name):
     page = context.new_page()
     page.goto(origin + '/cache-loss/')
     ready(page)
-    erase = "async()=>{const name=(await caches.keys()).find(n=>n.startsWith('nte-2B-2-'));const cache=await caches.open(name);await cache.delete(new URL('./python.zip',location));}"
-    exists = "async()=>{const name=(await caches.keys()).find(n=>n.startsWith('nte-2B-2-'));return !!(await(await caches.open(name)).match(new URL('./python.zip',location)));}"
+    erase = "async()=>{const name=(await caches.keys()).find(n=>n.startsWith('nte-2B-3-'));const cache=await caches.open(name);await cache.delete(new URL('./python.zip',location));}"
+    exists = "async()=>{const name=(await caches.keys()).find(n=>n.startsWith('nte-2B-3-'));return !!(await(await caches.open(name)).match(new URL('./python.zip',location)));}"
     page.evaluate(erase)
     page.reload()
     ready(page)
@@ -384,11 +384,12 @@ def retry_and_update(browser, browser_name):
     context = browser.new_context(has_touch=True)
     listen(context, browser_name + '_retry', errors)
     page = context.new_page()
-    Handler.retry_failures = 2
+    Handler.retry_failures = 1000000
     page.goto(origin + '/retry/')
     page.locator('#retry').wait_for(state='visible', timeout=120000)
     assert 'Rechenkern' in page.locator('#status').inner_text()
     assert page.locator('#next').is_disabled()
+    Handler.retry_failures = 0
     page.locator('#retry').tap()
     ready(page)
     assert Handler.retry_failures == 0

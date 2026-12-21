@@ -3,7 +3,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; img-src 'self' data:; style-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>NTE Gear Optimizer</title><link rel="stylesheet" href="./app.css"><script type="module" src="./app.js"></script></head>
 <body><header><img src="./kiwi.svg" alt="Kiwi" width="48" height="48"><div><h1>NTE Gear Optimizer</h1><p>inoffiziell · in Entwicklung</p></div></header>
-<p id="storage-status" role="status">Lokale Speicherung wird geprüft …</p><p class="hint">JSON-Export ist die Sicherung. Der Browser kann lokale Daten entfernen.</p>
+<p id="storage-status" role="status">Lokale Speicherung wird geprüft …</p><p id="offline-status" role="status" hidden></p>
 <a id="reload-link" href="./">Falls das Laden scheitert: Erneut versuchen</a>
 <p id="status" role="status">Lade Rechenkern …</p><button id="retry" hidden>Erneut versuchen</button>
 <main id="content" aria-live="polite"></main><nav><button id="back" disabled>Zurück</button><button id="next" disabled>Weiter</button></nav>

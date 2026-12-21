@@ -5,7 +5,7 @@ let worker,state,metadata,sequence=0,waiting=new Map(),events=[],selection=[],st
 const log=(event,data={})=>{events.push({event,...data,ms:performance.now()});if(events.length>5000)events.shift();};
 const text=(tag,value,parent,cls)=>{const e=document.createElement(tag);e.textContent=value;if(cls)e.className=cls;parent.append(e);return e;};
 function send(message){return new Promise((resolve,reject)=>{const id=++sequence;waiting.set(id,{resolve,reject});worker.postMessage({...message,request_id:id});});}
-function storageStatus(){const messages=[storageNote,...(state?.storage?.warnings||[]),...(state?.storage?.notices||[])].filter(Boolean);$('storage-status').textContent=messages.length?[...new Set(messages)].join(' · '):(persistent?'Dauerhafte Speicherung vom Browser zugesagt.':'Lokal gespeichert; dauerhafte Aufbewahrung nicht garantiert. Bitte JSON sichern.');}
+function storageStatus(){const messages=[storageNote,...(state?.storage?.warnings||[]),...(state?.storage?.notices||[])].filter(Boolean);$('storage-status').textContent=([...new Set(messages)].join(' · ')+(messages.length?' · ':'')+(persistent?'Lokal gespeichert. JSON-Export ist die Sicherung.':'Dauerhafte Speicherung nicht zugesagt. Bitte JSON als Sicherung exportieren.'));$('storage-status').classList.toggle('storage-attention',!persistent);}
 function rpc(message){const operation=rpcTail.catch(()=>{}).then(async()=>{const value=await send(message);if(value&&typeof value==='object'&&value.files){try{if(!db)throw Error('Lokaler Browserspeicher nicht verfügbar');await writeFiles(db,value.files,tx=>{activeTransaction=tx;if(library)library.commitBoundary();});activeTransaction=null;await send({op:'store_ack',token:value.files.token});storageNote='';log('storage_committed',{files:Object.keys(value.files.files).length});}catch(error){activeTransaction=null;storageNote='Nur im Speicher: '+String(error)+'. Bitte als JSON sichern.';log('storage_error',{message:String(error),stack:error.stack});}delete value.files;}return value;});rpcTail=operation;return operation;}
 async function requestPersistence(){try{persistent=!!(navigator.storage?.persist&&await navigator.storage.persist());log('storage_persist',{granted:persistent});}catch(error){persistent=false;log('storage_persist',{granted:false,message:String(error)});}storageStatus();}
 async function restartAfterCancel(){startupGeneration++;if(activeTransaction)try{activeTransaction.abort();}catch{}if(worker)worker.terminate();for(const p of waiting.values())p.reject(Error('Import abgebrochen'));waiting.clear();rpcTail=Promise.resolve();await start();}
@@ -13,22 +13,31 @@ function download(value,name){const started=performance.now(),url=URL.createObje
 
 async function act(message){log('action',message);try{state=await rpc(message);render();}catch(e){log('action_error',{message:String(e),stack:e.stack});$('status').textContent=String(e);}}
 function failure(error){$('next').disabled=true;$('back').disabled=true;log('error',{message:String(error),stack:error.stack});$('status').textContent='Der Rechenkern konnte nicht geladen oder ausgeführt werden. '+String(error);$('retry').hidden=false;}
+let automaticReloaded=new URL(location.href).searchParams.has('__nte_start_reloaded');
+function offlineUnavailable(error){$('offline-status').hidden=false;$('offline-status').textContent='Offline-Start nicht verfügbar';log('offline_unavailable',{message:String(error),stack:error?.stack});}
 async function ensureAppCache(){
- if(!('serviceWorker' in navigator)){log('offline_unavailable');return true;}
+ try{if(!navigator.serviceWorker){offlineUnavailable('Service Worker nicht verfügbar');return true;}}catch(error){offlineUnavailable(error);return true;}
  $('status').textContent='Lade Dateipaket für den Offline-Start …';
- const registration=await navigator.serviceWorker.register('./sw.js');
- if(navigator.serviceWorker.controller)return true;
- await new Promise((resolve,reject)=>{
-  if(registration.active){resolve();return;}
-  const current=registration.installing||registration.waiting;
-  if(!current){reject(Error('Offline-Dateipaket konnte nicht geladen werden'));return;}
-  const timeout=setTimeout(()=>reject(Error('Dateipaket noch nicht vollständig geladen. Bitte Verbindung prüfen.')),180000);
-  const check=()=>{if(current.state==='activated'){clearTimeout(timeout);resolve();}else if(current.state==='redundant'){clearTimeout(timeout);reject(Error('Dateipaket konnte nicht geprüft oder geladen werden'));}};
-  current.addEventListener('statechange',check);check();
+ return await new Promise(resolve=>{
+  let settled=false,lastProgress=performance.now(),completed=-1,received=-1;
+  const finish=value=>{if(settled)return;settled=true;clearInterval(timer);navigator.serviceWorker.removeEventListener('message',progress);resolve(value);};
+  const fallback=error=>{if(settled)return;offlineUnavailable(error);finish(true);};
+  const progress=event=>{if(event.data?.type==='nte_cache_progress'&&(event.data.completed>completed||event.data.bytes_received>received)){completed=event.data.completed;received=event.data.bytes_received??received;lastProgress=performance.now();log('offline_progress',event.data);}};
+  const timer=setInterval(()=>{if(performance.now()-lastProgress>=30000)fallback(Error('Offline-Paket: 30 Sekunden ohne Fortschritt'));},250);
+  navigator.serviceWorker.addEventListener('message',progress);
+  Promise.resolve().then(()=>navigator.serviceWorker.register('./sw.js')).then(registration=>{
+   if(settled)return;
+   if(!registration){fallback(Error('Offline-Anmeldung vom Browser abgelehnt'));return;}
+   if(navigator.serviceWorker.controller){finish(true);return;}
+   if(automaticReloaded){fallback(Error('Offline-Paket übernimmt die Seite nach dem Neuladen nicht'));return;}
+   const activate=()=>{if(settled)return;automaticReloaded=true;const target=new URL(location.href);target.searchParams.set('__nte_start_reloaded','1');log('offline_auto_reload');finish(false);location.replace(target.href);};
+   if(registration.active){activate();return;}
+   const current=registration.installing||registration.waiting;
+   if(!current){fallback(Error('Offline-Anmeldung ohne aktiven Worker'));return;}
+   const check=()=>{if(current.state==='activated')activate();else if(current.state==='redundant')fallback(Error('Offline-Dateipaket konnte nicht installiert werden'));};
+   current.addEventListener('statechange',check);check();
+  }).catch(fallback);
  });
- // Initialize Python only on the next, controlled navigation: the large files
- // are then read from the verified app cache, not downloaded twice.
- location.reload();return false;
 }
 async function start(){
  const generation=++startupGeneration;state=undefined;
@@ -43,7 +52,7 @@ async function start(){
   worker=new Worker('./worker.js',{type:'module'});
   worker.onerror=e=>{const error=Error(e.message||'Worker konnte nicht geladen werden');for(const p of waiting.values())p.reject(error);waiting.clear();};
   worker.onmessage=e=>{const m=e.data;if(m.type==='import_progress'){library.progress(m.snapshot);return;}if(m.type==='progress'){$('status').textContent=m.text;return;}log('worker',{type:m.type,duration_ms:m.duration_ms,slow:m.duration_ms>100,stack:m.stack});const p=waiting.get(m.request_id);if(!p)return;waiting.delete(m.request_id);m.type==='error'?p.reject(Object.assign(Error(m.message),{stack:m.stack})):p.resolve(m.value);};
-  state=await rpc({op:'init',files});$('status').textContent='';render();storageStatus();
+  state=await rpc({op:'init',files});const cleanURL=new URL(location.href);cleanURL.searchParams.delete('__nte_start_reloaded');history.replaceState(null,'',cleanURL);$('status').textContent='';render();storageStatus();
  }catch(e){if(generation===startupGeneration)failure(e);}
 }
 function choose(parent,label,rows,value,callback){rows.sort((a,b)=>a.label.localeCompare(b.label,'de'));const b=text('button',label+': '+(rows.find(r=>r.id===value)?.label??'nicht angegeben'),parent);b.type='button';b.addEventListener('click',()=>{log('selector_open',{label});$('selector-title').textContent=label;selection=[{id:null,label:'nicht angegeben'},...rows];$('search').value='';const update=()=>{const started=performance.now();const q=$('search').value.toLocaleLowerCase('de');$('options').replaceChildren();for(const row of selection.filter(r=>r.label.toLocaleLowerCase('de').includes(q))){const option=text('button',row.label,$('options'));option.addEventListener('click',()=>{$('selector').close();log('selection',{label,id:row.id});callback(row.id);});}requestAnimationFrame(()=>log('selector_ready',{label,duration_ms:performance.now()-started,slow:performance.now()-started>100}));};$('search').oninput=update;$('options').replaceChildren();$('selector').showModal();const opened=performance.now();requestAnimationFrame(()=>{log('selector_first_frame',{label,duration_ms:performance.now()-opened});requestAnimationFrame(update);});});}

@@ -1,0 +1,353 @@
+import os
+
+assert os.environ.get('GITHUB_ACTIONS') == 'true', 'CI only'
+from pathlib import Path
+import functools, hashlib, http.server, json, threading, time
+from urllib.parse import urlparse
+from playwright.sync_api import sync_playwright
+from build_web import CSP
+
+baseline = Path('build/baseline/web').resolve()
+candidate = Path('build/web').resolve()
+out = Path('build/start-cases')
+out.mkdir(parents=True, exist_ok=False)
+
+
+class Handler(http.server.BaseHTTPRequestHandler):
+    roots = {}
+    transfers = []
+
+    def log_message(self, *args):
+        pass
+
+    def do_GET(self):
+        path = self.path.split('?', 1)[0]
+        prefix = next((key for key in self.roots if path.startswith(key)), None)
+        if prefix is None:
+            self.send_error(404)
+            return
+        config = self.roots[prefix]
+        mode = config['mode']
+        root = config['root']
+        name = path[len(prefix) :] or 'index.html'
+        if name == '__poison':
+            self.send_response(307)
+            self.send_header('Location', prefix)
+            self.end_headers()
+            return
+        if (
+            name == 'index.html'
+            and path.endswith('index.html')
+            and mode in ('redirect', 'migration')
+        ):
+            self.send_response(307)
+            self.send_header('Location', prefix)
+            self.end_headers()
+            return
+        if (
+            (mode == 'sw404' and name == 'sw.js')
+            or (mode == 'license404' and name == 'licenses/MIT.txt')
+            or (mode == 'core404' and name == 'python.zip')
+        ):
+            self.send_error(404)
+            return
+        if mode == 'sw_foreign' and name == 'sw.js':
+            self.send_response(307)
+            self.send_header('Location', 'https://nte-invalid.invalid/sw.js')
+            self.end_headers()
+            return
+        target = (root / name).resolve()
+        if not target.is_relative_to(root) or not target.is_file():
+            self.send_error(404)
+            return
+        raw = target.read_bytes()
+        if mode == 'license_wrong' and name == 'licenses/MIT.txt':
+            raw += b'wrong hash fixture'
+        if mode == 'stall' and name == 'licenses/MIT.txt':
+            time.sleep(35)
+        kind = (
+            'text/javascript'
+            if name.endswith(('.js', '.mjs'))
+            else 'application/wasm'
+            if name.endswith('.wasm')
+            else 'application/json'
+            if name.endswith('.json')
+            else 'text/html'
+            if name.endswith('.html')
+            else 'text/css'
+            if name.endswith('.css')
+            else 'image/svg+xml'
+            if name.endswith('.svg')
+            else 'application/octet-stream'
+        )
+        self.send_response(200)
+        self.send_header('Content-Type', kind)
+        self.send_header('Content-Length', str(len(raw)))
+        self.send_header('Content-Security-Policy', CSP)
+        self.send_header(
+            'Cache-Control',
+            'no-cache'
+            if name in ('index.html', 'sw.js', 'build.json')
+            else 'public,max-age=31536000',
+        )
+        self.end_headers()
+        sent = 0
+        try:
+            self.wfile.write(raw)
+            sent = len(raw)
+        except BrokenPipeError, ConnectionResetError:
+            pass
+        self.transfers.append({'prefix': prefix, 'file': name, 'body_bytes': sent})
+
+
+server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+threading.Thread(target=server.serve_forever, daemon=True).start()
+origin = f'http://127.0.0.1:{server.server_port}'
+cases = [
+    'normal',
+    'sw404',
+    'sw_foreign',
+    'blocked',
+    'license404',
+    'license_wrong',
+    'cache_write',
+    'stall',
+    'no_control',
+    'redirect',
+    'migration',
+    'core404',
+]
+results = []
+
+
+def wait_state(page, seconds=65):
+    deadline = time.perf_counter() + seconds
+    while time.perf_counter() < deadline:
+        try:
+            if page.evaluate(
+                '()=>Boolean(window.__nte_state && window.__nte_state()!==undefined)'
+            ):
+                return True
+            if page.locator('#retry').is_visible():
+                return False
+        except Exception:
+            pass
+        page.wait_for_timeout(100)
+    return False
+
+
+def database(page):
+    return page.evaluate(
+        "async()=>{const io=await import('./database.js');const db=await io.openDatabase();const files=await io.readFiles(db);db.close();return JSON.stringify(Object.fromEntries(Object.entries(files).sort(([a],[b])=>a.localeCompare(b))));}"
+    )
+
+
+try:
+    with sync_playwright() as playwright:
+        for engine in ['chromium', 'webkit']:
+            browser = getattr(playwright, engine).launch()
+            for version, root in [('before', baseline), ('after', candidate)]:
+                for case in cases:
+                    prefix = f'/{version}/{engine}/{case}/'
+                    config = {'root': root, 'mode': case}
+                    Handler.roots[prefix] = config
+                    context = browser.new_context(
+                        service_workers='block' if case == 'blocked' else 'allow'
+                    )
+                    requests = []
+                    errors = []
+                    navigation = []
+                    blocked = []
+                    unverified = None
+                    context.on('request', lambda request: requests.append(request.url))
+                    context.route(
+                        'https://nte-invalid.invalid/**',
+                        lambda route: (
+                            blocked.append(route.request.url),
+                            route.abort(),
+                        ),
+                    )
+                    if case == 'no_control':
+                        context.add_init_script(
+                            "Object.defineProperty(window,'sessionStorage',{get(){throw new DOMException('blocked','SecurityError')}});navigator.serviceWorker.register=async()=>({active:{}});Object.defineProperty(navigator.serviceWorker,'controller',{get:()=>null});"
+                        )
+                    page = context.new_page()
+                    page.on('pageerror', lambda error: errors.append(str(error)))
+                    page.on(
+                        'framenavigated',
+                        lambda frame: (
+                            navigation.append(frame.url)
+                            if frame == page.main_frame
+                            else None
+                        ),
+                    )
+                    if case == 'cache_write':
+                        if engine == 'chromium':
+                            try:
+                                context.new_cdp_session(page).send(
+                                    'Storage.overrideQuotaForOrigin',
+                                    {'origin': origin, 'quotaSize': 0},
+                                )
+                            except Exception as error:
+                                unverified = (
+                                    'Quota fault injection unsupported: ' + str(error)
+                                )
+                        else:
+                            unverified = 'WebKit exposes no deterministic SW Cache.put quota fault injection through this driver; NOT PASS.'
+                    initial_generation = False
+                    preserved = None
+                    if case == 'migration':
+                        config['root'] = baseline
+                        config['mode'] = 'normal'
+                        page.goto(origin + prefix)
+                        initial_generation = wait_state(page)
+                        if initial_generation:
+                            page.evaluate(
+                                "async()=>{await window.__nte_rpc({op:'store_named',name:'Migration erhalten'});}"
+                            )
+                            raw = json.loads(
+                                Path(
+                                    'tests/fixtures/inventory_2c2/inventory_examples/01_module.json'
+                                ).read_bytes()
+                            )
+                            payload = (
+                                __import__('base64')
+                                .b64encode(json.dumps(raw).encode())
+                                .decode()
+                            )
+                            page.evaluate(
+                                "async raw=>await window.__nte_rpc({op:'store_import',type:'inventory',payload_b64:raw})",
+                                payload,
+                            )
+                            old_database = database(page)
+                            config['mode'] = 'migration'
+                            poisoned = page.evaluate(
+                                "async()=>{const response=await fetch('./__poison');if(!response.redirected)return false;const name=(await caches.keys()).find(n=>n.startsWith('nte-2B-2-'));await(await caches.open(name)).put(new URL('./index.html',location),response);return true;}"
+                            )
+                            assert poisoned, (
+                                'Must seed an actual redirected baseline response'
+                            )
+                            config['root'] = root
+                            helper = context.new_page()
+                            helper.goto(origin + prefix + 'build.json')
+                            try:
+                                helper.evaluate(
+                                    'async()=>await(await navigator.serviceWorker.getRegistration()).update()'
+                                )
+                            except Exception as error:
+                                errors.append('Update helper context: ' + str(error))
+                            time.sleep(3)
+                    started = time.perf_counter()
+                    try:
+                        page.goto(
+                            origin
+                            + prefix
+                            + ('index.html?query=kept' if case == 'redirect' else ''),
+                            wait_until='domcontentloaded',
+                            timeout=45000,
+                        )
+                    except Exception as error:
+                        errors.append(str(error))
+                    ready = wait_state(page, 70 if case == 'stall' else 45)
+                    automatic = max(
+                        0, len(navigation) - (2 if case == 'migration' else 1)
+                    )
+                    warning = False
+                    body = ''
+                    extra = {}
+                    try:
+                        body = page.locator('body').inner_text(timeout=3000)
+                        warning = page.locator('#offline-status').is_visible()
+                        if case == 'core404':
+                            passed = (
+                                not ready
+                                and page.locator('#retry').is_visible()
+                                and 'Rechenkern' in body
+                            )
+                        else:
+                            passed = ready
+                        if version == 'after' and case not in (
+                            'normal',
+                            'redirect',
+                            'migration',
+                            'core404',
+                        ):
+                            passed = passed and warning and automatic <= 1
+                        if ready and case in ('normal', 'redirect'):
+                            page.reload()
+                            assert wait_state(page)
+                            second = context.new_page()
+                            second.goto(origin + prefix + 'index.html?second=1')
+                            assert wait_state(second)
+                            second.close()
+                            context.set_offline(True)
+                            for suffix in [
+                                '',
+                                'index.html',
+                                '?offline=1',
+                                'index.html?offline=1',
+                            ]:
+                                page.goto(origin + prefix + suffix)
+                                assert wait_state(page)
+                            context.set_offline(False)
+                        if ready and case == 'migration':
+                            preserved = database(page) == old_database
+                            passed = passed and preserved
+                        if ready and case == 'license_wrong':
+                            cached = page.evaluate(
+                                "async()=>{for(const name of await caches.keys()){const r=await(await caches.open(name)).match(new URL('./licenses/MIT.txt',location));if(r && (await r.text()).includes('wrong hash fixture'))return true;}return false;}"
+                            )
+                            passed = passed and not cached
+                        if version == 'after' and ready:
+                            extra['debug'] = json.loads(
+                                page.evaluate('window.__nte_debug_report()')
+                            )
+                    except Exception as error:
+                        errors.append(str(error))
+                        passed = False
+                    if unverified:
+                        status = 'UNVERIFIED'
+                    else:
+                        status = 'PASS' if passed else 'FAIL'
+                    results.append(
+                        {
+                            'engine': engine,
+                            'version': version,
+                            'case': case,
+                            'status': status,
+                            'started': ready,
+                            'offline_warning': warning,
+                            'automatic_reload_count': automatic,
+                            'bytes': sum(
+                                r['body_bytes']
+                                for r in Handler.transfers
+                                if r['prefix'] == prefix
+                            ),
+                            'elapsed_ms': 1000 * (time.perf_counter() - started),
+                            'migration_database_preserved': preserved,
+                            'unverified': unverified,
+                            'blocked_foreign_attempts': blocked,
+                            'requests': requests,
+                            'errors': errors,
+                            'body': body,
+                            **extra,
+                        }
+                    )
+                    (out / 'results.json').write_text(
+                        json.dumps(
+                            {'cases': results, 'transfers': Handler.transfers}, indent=2
+                        )
+                        + '\n',
+                        encoding='utf-8',
+                        newline='\n',
+                    )
+                    context.close()
+            browser.close()
+finally:
+    server.shutdown()
+assert len(results) == 48
+assert all(
+    row['status'] in ('PASS', 'UNVERIFIED')
+    for row in results
+    if row['version'] == 'after'
+), [row for row in results if row['version'] == 'after' and row['status'] == 'FAIL']

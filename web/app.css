@@ -5,3 +5,5 @@ html.font-large{font-size:20.8px}
 label,h1,h2,h3,button{hyphens:auto} .result-title{font-size:1.35rem;font-weight:bold}.result-row{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 
 #library-body{overflow-y:auto;max-height:65dvh}#library-body button{margin:6px 0;max-width:100%}#library-body>button{display:block;width:100%}#inventory-list{height:55dvh;overflow-y:auto;overscroll-behavior:contain}.virtual-table{border-collapse:collapse;table-layout:fixed;width:100%}.virtual-gap{padding:0;border:0;line-height:0;font-size:0}.inventory-row td{padding:0}.inventory-row button{height:144px;width:100%;margin:0!important;text-align:left}.font-large .inventory-row button{height:176px}#import-progress{width:100%}.import-outcomes{max-height:45dvh;overflow-y:auto}#library-notice,#storage-status{white-space:pre-wrap}
+
+.storage-attention{font-weight:600}

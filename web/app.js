@@ -1,3 +1,4 @@
+const BUNDLE_COMMIT='__NTE_BUILD_COMMIT__';
 import {openDatabase,readFiles,writeFiles} from './database.js';
 import {Library} from './library.js';
 const $=id=>document.getElementById(id);
@@ -46,7 +47,7 @@ async function start(){
  $('retry').hidden=true;$('status').textContent='Lade Rechenkern …';
  try{
   if(!await ensureAppCache())return;
-  metadata=await(await fetch('./build.json')).json();
+  metadata=await(await fetch('./build.json')).json();if(metadata.commit!==BUNDLE_COMMIT)throw Error('Dateien verschiedener Versionen. Bitte erneut versuchen.');
   let files={};try{if(!db)db=await openDatabase();files=await readFiles(db);}catch(error){db=null;storageNote='Lokaler Speicher nicht verfügbar: '+String(error)+'. Vergleich und JSON-Export bleiben möglich.';log('storage_open_error',{message:String(error),stack:error.stack});}
   await requestPersistence();
   worker=new Worker('./worker.js',{type:'module'});

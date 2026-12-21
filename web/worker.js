@@ -1,9 +1,23 @@
 import {loadPyodide} from './runtime/pyodide.mjs';
+const BUNDLE_COMMIT='__NTE_BUILD_COMMIT__';
+const CORE_HASHES='__NTE_CORE_HASHES__';
+const networkFetch=self.fetch.bind(self);
+self.fetch=async(input,options)=>{
+ const url=new URL(input instanceof Request?input.url:input,import.meta.url),name=url.pathname.slice(new URL('./',import.meta.url).pathname.length);
+ const response=await networkFetch(input,options),expected=CORE_HASHES[name];
+ if(expected){
+  if(!response.ok||url.origin!==self.location.origin||(response.url&&new URL(response.url).origin!==self.location.origin))throw Error('Rechenkern-Datei fehlt oder stammt aus einer anderen Herkunft: '+name);
+  const actual=[...new Uint8Array(await crypto.subtle.digest('SHA-256',await response.clone().arrayBuffer()))].map(value=>value.toString(16).padStart(2,'0')).join('');
+  if(actual!==expected)throw Error('Rechenkern-Datei passt nicht zur Version: '+name);
+ }
+ return response;
+};
 let python,metadata,qaLoaded=false;
 let queue=Promise.resolve();
 async function initialize(message){
  postMessage({type:'progress',text:'Lade Rechenkern …'});
- metadata=await(await fetch('./build.json')).json();
+ metadata=await(await fetch('./build.json')).json();if(metadata.commit!==BUNDLE_COMMIT)throw Error('Rechenkern-Version stimmt nicht überein');
+ await fetch('./runtime/pyodide.mjs',{cache:'force-cache'});await fetch('./runtime/pyodide.asm.mjs',{cache:'force-cache'});
  python=await loadPyodide({indexURL:new URL('./runtime/',self.location).href});
  const response=await fetch('./python.zip');if(!response.ok)throw Error('Rechenkern konnte nicht geladen werden. Bitte Verbindung prüfen und erneut versuchen.');
  python.unpackArchive(await response.arrayBuffer(),'zip',{extractDir:'/work'});

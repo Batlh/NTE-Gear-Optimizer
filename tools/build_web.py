@@ -264,6 +264,22 @@ def build(destination, runtime_archive, *, ci=False):
         + CSP
         + '\nX-Content-Type-Options: nosniff\nReferrer-Policy: no-referrer\n',
     )
+    core_hashes = {
+        path.relative_to(destination).as_posix(): sha(path)
+        for path in sorted(destination.rglob('*'))
+        if path.is_file()
+        and (
+            path.parent.name == 'runtime'
+            or path.name in ('build.json', 'python.zip', 'qa.zip')
+        )
+    }
+    for filename in ('app.js', 'worker.js'):
+        source = (destination / filename).read_text(encoding='utf-8')
+        source = source.replace('__NTE_BUILD_COMMIT__', commit)
+        source = source.replace(
+            "'__NTE_CORE_HASHES__'", json.dumps(core_hashes, sort_keys=True)
+        )
+        (destination / filename).write_text(source, encoding='utf-8', newline='\n')
     manifest = {
         p.relative_to(destination).as_posix(): sha(p)
         for p in sorted(destination.rglob('*'))

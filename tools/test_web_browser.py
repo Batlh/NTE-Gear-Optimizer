@@ -70,6 +70,21 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             obj = json.loads(raw)
             obj['ci_update_marker'] = type(self).update_generation
             return json.dumps(obj).encode('utf-8')
+        if name == 'worker.js':
+            source = raw.decode('utf-8')
+            hashes = json.loads(
+                re.search(r'const CORE_HASHES=(\{[^\n]*\});', source)[1]
+            )
+            hashes['build.json'] = hashlib.sha256(
+                self.fixture_body('build.json')
+            ).hexdigest()
+            return re.sub(
+                r'const CORE_HASHES=\{[^\n]*\};',
+                lambda match: (
+                    'const CORE_HASHES=' + json.dumps(hashes, sort_keys=True) + ';'
+                ),
+                source,
+            ).encode('utf-8')
         if name == 'app.js':
             return (
                 raw
@@ -90,6 +105,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if path.startswith('/update/') and path.rsplit('/', 1)[1] in (
             'build.json',
             'app.js',
+            'worker.js',
             'sw.js',
         ):
             name = path.rsplit('/', 1)[1]
@@ -107,7 +123,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                     raw,
                 )
                 manifest = json.loads(re.search(r'const FILES=(\{[^\n]*\});', raw)[1])
-                for item in ('build.json', 'app.js'):
+                for item in ('build.json', 'app.js', 'worker.js'):
                     manifest[item] = hashlib.sha256(self.fixture_body(item)).hexdigest()
                 raw = re.sub(
                     r'const FILES=\{[^\n]*\};',

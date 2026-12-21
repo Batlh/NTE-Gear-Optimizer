@@ -2,7 +2,7 @@ import os
 
 assert os.environ.get('GITHUB_ACTIONS') == 'true', 'CI only'
 from pathlib import Path
-import functools, hashlib, http.server, json, threading, time
+import functools, hashlib, http.server, json, threading, time, ast, re, playwright
 from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright
 from build_web import CSP
@@ -19,6 +19,29 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
     def log_message(self, *args):
         pass
+
+    def send_error(self, code, message=None, explain=None):
+        raw = (str(code) + ' ' + (message or 'Not available')).encode('utf-8')
+        self.send_response(code)
+        self.send_header('Content-Type', 'text/plain; charset=utf-8')
+        self.send_header('Content-Length', str(len(raw)))
+        self.send_header('Content-Security-Policy', CSP)
+        self.end_headers()
+        sent = 0
+        try:
+            self.wfile.write(raw)
+            sent = len(raw)
+        except BrokenPipeError, ConnectionResetError:
+            pass
+        prefix = next((key for key in self.roots if self.path.startswith(key)), '')
+        self.transfers.append(
+            {
+                'prefix': prefix,
+                'file': self.path[len(prefix) :],
+                'body_bytes': sent,
+                'status': code,
+            }
+        )
 
     def do_GET(self):
         path = self.path.split('?', 1)[0]
@@ -120,9 +143,11 @@ cases = [
 results = []
 
 
-def wait_state(page, seconds=65):
+def wait_state(page, seconds=65, max_navigations=None):
     deadline = time.perf_counter() + seconds
     while time.perf_counter() < deadline:
+        if max_navigations is not None and len(navigation) > max_navigations:
+            return False
         try:
             if page.evaluate(
                 '()=>Boolean(window.__nte_state && window.__nte_state()!==undefined)'
@@ -142,6 +167,24 @@ def database(page):
     )
 
 
+observer_source = Path('tools/test_web_browser.py').read_text(encoding='utf-8')
+observer_tree = ast.parse(observer_source)
+observer = next(
+    node
+    for node in observer_tree.body
+    if isinstance(node, ast.FunctionDef)
+    and node.name == 'prevent_test_driver_style_injection'
+)
+exec(
+    compile(
+        ast.get_source_segment(observer_source, observer),
+        'pinned_observer_helper',
+        'exec',
+    ),
+    globals(),
+)
+globals()['prevent_test_driver_style_injection']()
+
 try:
     with sync_playwright() as playwright:
         for engine in ['chromium', 'webkit']:
@@ -152,7 +195,10 @@ try:
                     config = {'root': root, 'mode': case}
                     Handler.roots[prefix] = config
                     context = browser.new_context(
-                        service_workers='block' if case == 'blocked' else 'allow'
+                        viewport={'width': 375, 'height': 667},
+                        has_touch=True,
+                        is_mobile=True,
+                        service_workers='block' if case == 'blocked' else 'allow',
                     )
                     requests = []
                     errors = []
@@ -160,6 +206,7 @@ try:
                     navigation = []
                     blocked = []
                     unverified = None
+                    quota_session = None
                     context.on('request', lambda request: requests.append(request.url))
                     context.route(
                         'https://nte-invalid.invalid/**',
@@ -185,11 +232,13 @@ try:
                     if case == 'cache_write':
                         if engine == 'chromium':
                             try:
-                                context.new_cdp_session(page).send(
+                                quota_session = context.new_cdp_session(page)
+                                quota_session.send(
                                     'Storage.overrideQuotaForOrigin',
                                     {'origin': origin, 'quotaSize': 0},
                                 )
                             except Exception as error:
+                                quota_session = None
                                 unverified = (
                                     'Quota fault injection unsupported: ' + str(error)
                                 )
@@ -233,7 +282,7 @@ try:
                             helper.goto(origin + prefix + 'build.json')
                             try:
                                 helper.evaluate(
-                                    'async()=>await(await navigator.serviceWorker.getRegistration()).update()'
+                                    "async()=>await Promise.race([(async()=>await(await navigator.serviceWorker.getRegistration()).update())(),new Promise((_,reject)=>setTimeout(()=>reject(Error('CI update observation timeout')),30000))])"
                                 )
                             except Exception as error:
                                 errors.append('Update helper context: ' + str(error))
@@ -244,12 +293,16 @@ try:
                             origin
                             + prefix
                             + ('index.html?query=kept' if case == 'redirect' else ''),
-                            wait_until='domcontentloaded',
+                            wait_until='commit',
                             timeout=45000,
                         )
                     except Exception as error:
                         errors.append(str(error))
-                    ready = wait_state(page, 70 if case == 'stall' else 45)
+                    ready = wait_state(
+                        page,
+                        70 if case == 'stall' else 45,
+                        max_navigations=3 if case == 'no_control' else None,
+                    )
                     automatic = max(
                         0, len(navigation) - (2 if case == 'migration' else 1)
                     )
@@ -320,6 +373,18 @@ try:
                     except Exception as error:
                         errors.append(str(error))
                         passed = False
+                    try:
+                        page.screenshot(
+                            path=str(out / f'{version}_{engine}_{case}.png'),
+                            caret='initial',
+                        )
+                    except Exception as error:
+                        errors.append('Screenshot: ' + str(error))
+                        passed = False
+                    if quota_session is not None:
+                        quota_session.send(
+                            'Storage.overrideQuotaForOrigin', {'origin': origin}
+                        )
                     if unverified:
                         status = 'UNVERIFIED'
                     else:

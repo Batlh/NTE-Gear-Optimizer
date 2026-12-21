@@ -2,7 +2,7 @@ name: phase2b3-web
 on:
   push:
     branches: [v029-phase2a]
-    paths: [web/**, tools/build_web.py, tools/test_web_browser.py, tools/web_storage_browser_cases.py, tools/prepare_web_fixtures.py, tests/test_web_*.py, tests/web_storage_parity.py, requirements-web.txt, .github/workflows/phase2b1-web.yml]
+    paths: [web/**, tools/build_web.py, tools/test_web_browser.py, tools/test_web_start_2b3.py, tools/web_storage_browser_cases.py, tools/prepare_web_fixtures.py, tests/test_web_*.py, tests/web_storage_parity.py, requirements-web.txt, .github/workflows/phase2b1-web.yml]
 permissions:
   contents: read
 jobs:

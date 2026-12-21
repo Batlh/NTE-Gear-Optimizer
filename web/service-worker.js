@@ -31,7 +31,7 @@ self.addEventListener('install',event=>event.waitUntil((async()=>{
 })()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
  const cache=await caches.open(VERSION);if(!await cache.match(REPAIR))return;
- await self.clients.claim();for(const client of await self.clients.matchAll({type:'window'})){if(client.url.startsWith(ROOT.href))await client.navigate(client.url);}
+ await self.clients.claim();for(const client of await self.clients.matchAll({type:'window'})){if(client.url.startsWith(ROOT.href))client.navigate(client.url).catch(error=>client.postMessage({type:'nte_cache_error',message:String(error),stack:error.stack}));}
 })()));
 self.addEventListener('fetch',event=>{
  const url=new URL(event.request.url);

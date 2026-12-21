@@ -14,7 +14,7 @@ function download(value,name){const started=performance.now(),url=URL.createObje
 
 async function act(message){log('action',message);try{state=await rpc(message);render();}catch(e){log('action_error',{message:String(e),stack:e.stack});$('status').textContent=String(e);}}
 function failure(error){$('next').disabled=true;$('back').disabled=true;log('error',{message:String(error),stack:error.stack});$('status').textContent='Der Rechenkern konnte nicht geladen oder ausgeführt werden. '+String(error);$('retry').hidden=false;}
-let automaticReloaded=new URL(location.href).searchParams.has('__nte_start_reloaded');
+let automaticReloaded=performance.getEntriesByType('navigation').some(entry=>entry.type==='reload');
 let offlineErrorsBound=false;
 function offlineUnavailable(error){$('offline-status').hidden=false;$('offline-status').textContent='Offline-Start nicht verfügbar';log('offline_unavailable',{message:String(error),stack:error?.stack});}
 async function ensureAppCache(){
@@ -33,7 +33,7 @@ async function ensureAppCache(){
    if(!registration){fallback(Error('Offline-Anmeldung vom Browser abgelehnt'));return;}
    if(navigator.serviceWorker.controller){finish(true);return;}
    if(automaticReloaded){fallback(Error('Offline-Paket übernimmt die Seite nach dem Neuladen nicht'));return;}
-   const activate=()=>{if(settled)return;automaticReloaded=true;const target=new URL(location.href);target.searchParams.set('__nte_start_reloaded','1');log('offline_auto_reload');finish(false);location.replace(target.href);};
+   const activate=()=>{if(settled)return;automaticReloaded=true;log('offline_auto_reload');finish(false);location.reload();};
    if(registration.active){activate();return;}
    const current=registration.installing||registration.waiting;
    if(!current){fallback(Error('Offline-Anmeldung ohne aktiven Worker'));return;}
@@ -55,7 +55,7 @@ async function start(){
   worker=new Worker('./worker.js',{type:'module'});
   worker.onerror=e=>{const error=Error(e.message||'Worker konnte nicht geladen werden');for(const p of waiting.values())p.reject(error);waiting.clear();};
   worker.onmessage=e=>{const m=e.data;if(m.type==='import_progress'){library.progress(m.snapshot);return;}if(m.type==='progress'){$('status').textContent=m.text;return;}log('worker',{type:m.type,duration_ms:m.duration_ms,slow:m.duration_ms>100,stack:m.stack});const p=waiting.get(m.request_id);if(!p)return;waiting.delete(m.request_id);m.type==='error'?p.reject(Object.assign(Error(m.message),{stack:m.stack})):p.resolve(m.value);};
-  state=await rpc({op:'init',files});const cleanURL=new URL(location.href);cleanURL.searchParams.delete('__nte_start_reloaded');history.replaceState(null,'',cleanURL);$('status').textContent='';render();storageStatus();
+  state=await rpc({op:'init',files});$('status').textContent='';render();storageStatus();
  }catch(e){if(generation===startupGeneration)failure(e);}
 }
 function choose(parent,label,rows,value,callback){rows.sort((a,b)=>a.label.localeCompare(b.label,'de'));const b=text('button',label+': '+(rows.find(r=>r.id===value)?.label??'nicht angegeben'),parent);b.type='button';b.addEventListener('click',()=>{log('selector_open',{label});$('selector-title').textContent=label;selection=[{id:null,label:'nicht angegeben'},...rows];$('search').value='';const update=()=>{const started=performance.now();const q=$('search').value.toLocaleLowerCase('de');$('options').replaceChildren();for(const row of selection.filter(r=>r.label.toLocaleLowerCase('de').includes(q))){const option=text('button',row.label,$('options'));option.addEventListener('click',()=>{$('selector').close();log('selection',{label,id:row.id});callback(row.id);});}requestAnimationFrame(()=>log('selector_ready',{label,duration_ms:performance.now()-started,slow:performance.now()-started>100}));};$('search').oninput=update;$('options').replaceChildren();$('selector').showModal();const opened=performance.now();requestAnimationFrame(()=>{log('selector_first_frame',{label,duration_ms:performance.now()-opened});requestAnimationFrame(update);});});}

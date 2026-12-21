@@ -166,15 +166,15 @@ def wait_state(page, seconds=65, max_navigations=None):
         if max_navigations is not None and len(navigation) > max_navigations:
             return False
         try:
-            if page.evaluate(
-                '()=>Boolean(window.__nte_state && window.__nte_state()!==undefined)'
-            ):
-                return True
-            if page.locator('#retry').is_visible():
-                return False
+            page.locator('#content h2').wait_for(state='visible', timeout=200)
+            return True
         except Exception:
             pass
-        page.wait_for_timeout(100)
+        try:
+            page.locator('#retry').wait_for(state='visible', timeout=100)
+            return False
+        except Exception:
+            pass
     return False
 
 
@@ -223,7 +223,6 @@ try:
                     navigation = []
                     blocked = []
                     unverified = None
-                    quota_session = None
                     context.on('request', lambda request: requests.append(request.url))
                     context.route(
                         'https://nte-invalid.invalid/**',
@@ -239,28 +238,31 @@ try:
                     page = context.new_page()
                     page.on('pageerror', lambda error: page_errors.append(str(error)))
                     page.on(
-                        'framenavigated',
-                        lambda frame: (
-                            navigation.append(frame.url)
-                            if frame == page.main_frame
+                        'request',
+                        lambda request: (
+                            navigation.append(request.url)
+                            if request.is_navigation_request()
+                            and request.redirected_from is None
+                            and request.frame == page.main_frame
                             else None
                         ),
                     )
+                    fault_hooks = []
                     if case == 'cache_write':
-                        if engine == 'chromium':
+                        context.add_init_script(
+                            "window.__nte_cache_faults=0;navigator.serviceWorker.addEventListener('message',event=>{if(event.data?.type==='nte_ci_cache_fault')window.__nte_cache_faults++;});"
+                        )
+
+                        def inject_cache_error(worker):
                             try:
-                                quota_session = context.new_cdp_session(page)
-                                quota_session.send(
-                                    'Storage.overrideQuotaForOrigin',
-                                    {'origin': origin, 'quotaSize': 0},
+                                observed = worker.evaluate(
+                                    "()=>{Cache.prototype.put=function(){self.clients.matchAll({type:'window',includeUncontrolled:true}).then(clients=>clients.forEach(client=>client.postMessage({type:'nte_ci_cache_fault'})));throw new DOMException('CI cache write denied','QuotaExceededError');};return 'installed';}"
                                 )
+                                fault_hooks.append({'installed': observed})
                             except Exception as error:
-                                quota_session = None
-                                unverified = (
-                                    'Quota fault injection unsupported: ' + str(error)
-                                )
-                        else:
-                            unverified = 'WebKit exposes no deterministic SW Cache.put quota fault injection through this driver; NOT PASS.'
+                                fault_hooks.append({'error': str(error)})
+
+                        context.on('serviceworker', inject_cache_error)
                     scenario_navigation_start = 0
                     initial_generation = False
                     preserved = None
@@ -403,10 +405,17 @@ try:
                     except Exception as error:
                         errors.append('Screenshot: ' + str(error))
                         passed = False
-                    if quota_session is not None:
-                        quota_session.send(
-                            'Storage.overrideQuotaForOrigin', {'origin': origin}
-                        )
+                    if case == 'cache_write':
+                        try:
+                            fault_calls = page.evaluate(
+                                '()=>window.__nte_cache_faults||0'
+                            )
+                        except Exception:
+                            fault_calls = 0
+                        extra['cache_fault_hooks'] = fault_hooks
+                        extra['cache_fault_calls'] = fault_calls
+                        if not fault_calls:
+                            unverified = 'No actual Cache.put failure observed through the serviceworker inspection hook in this engine; NOT PASS.'
                     if unverified:
                         status = 'UNVERIFIED'
                     else:
@@ -420,6 +429,7 @@ try:
                             'started': ready,
                             'offline_warning': warning,
                             'automatic_reload_count': automatic,
+                            'navigation_requests': list(navigation),
                             'navigation_measurement_start': scenario_navigation_start,
                             'initial_navigation_end': initial_navigation_end,
                             'followup_manual_navigations': len(navigation)

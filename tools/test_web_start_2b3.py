@@ -64,7 +64,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if mode == 'license_wrong' and name == 'licenses/MIT.txt':
             raw += b'wrong hash fixture'
         if mode == 'stall' and name == 'licenses/MIT.txt':
-            time.sleep(35)
+            time.sleep(50)
         kind = (
             'text/javascript'
             if name.endswith(('.js', '.mjs'))
@@ -156,6 +156,7 @@ try:
                     )
                     requests = []
                     errors = []
+                    page_errors = []
                     navigation = []
                     blocked = []
                     unverified = None
@@ -172,7 +173,7 @@ try:
                             "Object.defineProperty(window,'sessionStorage',{get(){throw new DOMException('blocked','SecurityError')}});navigator.serviceWorker.register=async()=>({active:{}});Object.defineProperty(navigator.serviceWorker,'controller',{get:()=>null});"
                         )
                     page = context.new_page()
-                    page.on('pageerror', lambda error: errors.append(str(error)))
+                    page.on('pageerror', lambda error: page_errors.append(str(error)))
                     page.on(
                         'framenavigated',
                         lambda frame: (
@@ -302,6 +303,20 @@ try:
                             extra['debug'] = json.loads(
                                 page.evaluate('window.__nte_debug_report()')
                             )
+                            passed = passed and not page_errors
+                            if case == 'stall':
+                                reasons = [
+                                    event.get('message', '')
+                                    for event in extra['debug']['events']
+                                    if event.get('event') == 'offline_unavailable'
+                                ]
+                                passed = (
+                                    passed
+                                    and any(
+                                        '30 Sekunden' in reason for reason in reasons
+                                    )
+                                    and time.perf_counter() - started >= 30
+                                )
                     except Exception as error:
                         errors.append(str(error))
                         passed = False
@@ -329,6 +344,7 @@ try:
                             'blocked_foreign_attempts': blocked,
                             'requests': requests,
                             'errors': errors,
+                            'page_errors': page_errors,
                             'body': body,
                             **extra,
                         }

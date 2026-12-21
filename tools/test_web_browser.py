@@ -422,6 +422,7 @@ def retry_and_update(browser, browser_name):
     Handler.update_generation = 'A'
     page.goto(origin + '/update/')
     ready(page)
+    until(page, 'navigator.serviceWorker.controller !== null', timeout=30000)
     page.evaluate('navigator.serviceWorker.ready')
     page.reload()
     ready(page)
@@ -676,6 +677,9 @@ try:
                     == debug['commit']
                 )
                 page.locator('#close-debug').tap()
+                until(
+                    page, 'navigator.serviceWorker.controller !== null', timeout=30000
+                )
                 page.evaluate('navigator.serviceWorker.ready')
                 started = time.perf_counter()
                 page.reload()
@@ -770,6 +774,7 @@ try:
                     'scope': 'Exact production package; gzip; shared aggregate server profiles, not native device radio.',
                 }
             )
+            until(page, 'navigator.serviceWorker.controller !== null', timeout=30000)
             page.evaluate('navigator.serviceWorker.ready')
             started = time.perf_counter()
             page.reload()

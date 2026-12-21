@@ -21,11 +21,13 @@ async function verified(name,cache){
 }
 async function progress(completed,total){for(const client of await self.clients.matchAll({type:'window',includeUncontrolled:true})){if(client.url.startsWith(ROOT.href))client.postMessage({type:'nte_cache_progress',completed,total,bytes_received:received,version:VERSION});}}
 self.addEventListener('install',event=>event.waitUntil((async()=>{
+ try{
  let repair=false;
  for(const name of await caches.keys()){if(name.startsWith('nte-2B-2-')){const old=await(await caches.open(name)).match(new URL('index.html',ROOT));if(old?.redirected)repair=true;}}
  const cache=await caches.open(VERSION),names=Object.keys(FILES);let next=0,completed=0;
  await Promise.all(Array.from({length:4},async()=>{while(next<names.length){const name=names[next++];await verified(name,cache);await progress(++completed,names.length);}}));
  if(repair){await cache.put(REPAIR,new Response('complete'));await self.skipWaiting();}
+ }catch(error){for(const client of await self.clients.matchAll({type:'window',includeUncontrolled:true})){if(client.url.startsWith(ROOT.href))client.postMessage({type:'nte_cache_error',message:String(error),stack:error.stack});}throw error;}
 })()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
  const cache=await caches.open(VERSION);if(!await cache.match(REPAIR))return;

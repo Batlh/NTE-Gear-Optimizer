@@ -15,15 +15,17 @@ function download(value,name){const started=performance.now(),url=URL.createObje
 async function act(message){log('action',message);try{state=await rpc(message);render();}catch(e){log('action_error',{message:String(e),stack:e.stack});$('status').textContent=String(e);}}
 function failure(error){$('next').disabled=true;$('back').disabled=true;log('error',{message:String(error),stack:error.stack});$('status').textContent='Der Rechenkern konnte nicht geladen oder ausgeführt werden. '+String(error);$('retry').hidden=false;}
 let automaticReloaded=new URL(location.href).searchParams.has('__nte_start_reloaded');
+let offlineErrorsBound=false;
 function offlineUnavailable(error){$('offline-status').hidden=false;$('offline-status').textContent='Offline-Start nicht verfügbar';log('offline_unavailable',{message:String(error),stack:error?.stack});}
 async function ensureAppCache(){
  try{if(!navigator.serviceWorker){offlineUnavailable('Service Worker nicht verfügbar');return true;}}catch(error){offlineUnavailable(error);return true;}
+ if(!offlineErrorsBound){navigator.serviceWorker.addEventListener('message',event=>{if(event.data?.type==='nte_cache_error')log('offline_package_error',{message:event.data.message,stack:event.data.stack});});offlineErrorsBound=true;}
  $('status').textContent='Lade Dateipaket für den Offline-Start …';
  return await new Promise(resolve=>{
   let settled=false,lastProgress=performance.now(),completed=-1,received=-1;
   const finish=value=>{if(settled)return;settled=true;clearInterval(timer);navigator.serviceWorker.removeEventListener('message',progress);resolve(value);};
   const fallback=error=>{if(settled)return;offlineUnavailable(error);finish(true);};
-  const progress=event=>{if(event.data?.type==='nte_cache_progress'&&(event.data.completed>completed||event.data.bytes_received>received)){completed=event.data.completed;received=event.data.bytes_received??received;lastProgress=performance.now();log('offline_progress',event.data);}};
+  const progress=event=>{if(event.data?.type==='nte_cache_error'){fallback(Object.assign(Error(event.data.message),{stack:event.data.stack}));return;}if(event.data?.type==='nte_cache_progress'&&(event.data.completed>completed||event.data.bytes_received>received)){completed=event.data.completed;received=event.data.bytes_received??received;lastProgress=performance.now();log('offline_progress',event.data);}};
   const timer=setInterval(()=>{if(performance.now()-lastProgress>=30000)fallback(Error('Offline-Paket: 30 Sekunden ohne Fortschritt'));},250);
   navigator.serviceWorker.addEventListener('message',progress);
   Promise.resolve().then(()=>navigator.serviceWorker.register('./sw.js')).then(registration=>{

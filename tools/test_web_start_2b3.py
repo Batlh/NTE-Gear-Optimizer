@@ -11,6 +11,23 @@ baseline = Path('build/baseline/web').resolve()
 candidate = Path('build/web').resolve()
 out = Path('build/start-cases')
 out.mkdir(parents=True, exist_ok=False)
+provenance = {
+    'order_sha256': '1F6E2BDA4BB98D6F63641C279376B3956DDB34FD85F7645FA41E75813775B986'
+}
+for label, directory in [('before', baseline), ('after', candidate)]:
+    raw_manifest = (directory / 'FILE_HASHES.json').read_bytes()
+    manifest = json.loads(raw_manifest)
+    for filename, expected in manifest.items():
+        assert (
+            hashlib.sha256((directory / filename).read_bytes()).hexdigest() == expected
+        ), (label, filename)
+    metadata = json.loads((directory / 'build.json').read_bytes())
+    provenance[label] = {
+        'commit': metadata['commit'],
+        'manifest_sha256': hashlib.sha256(raw_manifest).hexdigest(),
+        'files': len(manifest) + 1,
+    }
+assert provenance['before']['commit'] == '274ba1fc712a1e0d5c26c208bc9bc6794342224d'
 
 
 class Handler(http.server.BaseHTTPRequestHandler):
@@ -244,6 +261,7 @@ try:
                                 )
                         else:
                             unverified = 'WebKit exposes no deterministic SW Cache.put quota fault injection through this driver; NOT PASS.'
+                    scenario_navigation_start = 0
                     initial_generation = False
                     preserved = None
                     if case == 'migration':
@@ -277,6 +295,7 @@ try:
                             assert poisoned, (
                                 'Must seed an actual redirected baseline response'
                             )
+                            scenario_navigation_start = len(navigation)
                             config['root'] = root
                             helper = context.new_page()
                             helper.goto(origin + prefix + 'build.json')
@@ -303,8 +322,9 @@ try:
                         70 if case == 'stall' else 45,
                         max_navigations=3 if case == 'no_control' else None,
                     )
+                    initial_navigation_end = len(navigation)
                     automatic = max(
-                        0, len(navigation) - (2 if case == 'migration' else 1)
+                        0, initial_navigation_end - scenario_navigation_start - 1
                     )
                     warning = False
                     body = ''
@@ -320,6 +340,8 @@ try:
                             )
                         else:
                             passed = ready
+                        if version == 'after':
+                            passed = passed and automatic <= 1
                         if version == 'after' and case not in (
                             'normal',
                             'redirect',
@@ -398,6 +420,10 @@ try:
                             'started': ready,
                             'offline_warning': warning,
                             'automatic_reload_count': automatic,
+                            'navigation_measurement_start': scenario_navigation_start,
+                            'initial_navigation_end': initial_navigation_end,
+                            'followup_manual_navigations': len(navigation)
+                            - initial_navigation_end,
                             'bytes': sum(
                                 r['body_bytes']
                                 for r in Handler.transfers
@@ -416,7 +442,12 @@ try:
                     )
                     (out / 'results.json').write_text(
                         json.dumps(
-                            {'cases': results, 'transfers': Handler.transfers}, indent=2
+                            {
+                                'provenance': provenance,
+                                'cases': results,
+                                'transfers': Handler.transfers,
+                            },
+                            indent=2,
                         )
                         + '\n',
                         encoding='utf-8',

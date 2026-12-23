@@ -253,6 +253,18 @@ class ConsoleProbe(Base):
                 )
                 console.refresh()
                 yield 0.1
+                yield from self.wait(
+                    lambda: any(
+                        entry[0] == identifier_review
+                        for entry in console.selector.rendered_rows()
+                    ),
+                    'Refreshed review row attached',
+                )
+                row = next(
+                    entry
+                    for entry in console.selector.rendered_rows()
+                    if entry[0] == identifier_review
+                )
             self.click(row[2])
             yield from self.wait(
                 lambda: console.selected == identifier_review, 'Review selected'

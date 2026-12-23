@@ -20,6 +20,11 @@ from .inventory_fields import display_choice
 from .inventory_canonical import display_number
 
 
+def unit_label(unit):
+    # Presentation only; stored IDs and Decimal values remain unchanged.
+    return {'FLAT': 'fest', 'PERCENT_POINTS': '%'}.get(unit, 'Einheit unbekannt')
+
+
 class ConsoleMenu:
     def __init__(self, inventory):
         self.inventory = inventory
@@ -473,7 +478,7 @@ class ConsoleMenu:
                     + ': '
                     + ('unbekannt' if value is None else display_number(value))
                     + ' '
-                    + (unit or '?')
+                    + unit_label(unit)
                     + (
                         ' · gesperrt'
                         if active is False
@@ -511,7 +516,7 @@ class ConsoleMenu:
                 + ('mindestens ' if row['at_least'] else '')
                 + display_number(row['value'])
                 + ' '
-                + row['unit']
+                + unit_label(row['unit'])
             )
             if row['missing']:
                 label += ' · ' + str(row['missing']) + ' Angaben fehlen'
@@ -519,7 +524,12 @@ class ConsoleMenu:
         actions.extend(
             [
                 (
-                    str(r['occupied']) + ' von 20 Feldern · ' + str(r['types']),
+                    str(r['occupied'])
+                    + ' von 20 Feldern · '
+                    + ' · '.join(
+                        'Typ ' + kind + ': ' + str(count)
+                        for kind, count in r['types'].items()
+                    ),
                     self.show,
                 ),
                 ('Unbekannte Angaben: ' + str(r['unknown_components']), self.show),

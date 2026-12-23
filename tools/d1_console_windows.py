@@ -10,7 +10,8 @@ if len(sys.argv) == 1:
     import subprocess
 
     results = []
-    for size in ['375x667', '390x844', '430x932']:
+    sizes = ['320x640', '375x667', '390x844', '430x932']
+    for size in sizes:
         for font in ['1', '1.3']:
             env = dict(
                 os.environ, KIVY_METRICS_DENSITY='1', KIVY_METRICS_FONTSCALE=font
@@ -20,7 +21,7 @@ if len(sys.argv) == 1:
                     [sys.executable, __file__, size, font], env=env, timeout=240
                 ).returncode
             )
-    assert results == [0] * 6, results
+    assert results == [0] * (len(sizes) * 2), results
     raise SystemExit(0)
 size, font = sys.argv[1:]
 width, height = map(int, size.split('x'))

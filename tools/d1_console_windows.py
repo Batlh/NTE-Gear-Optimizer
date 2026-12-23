@@ -85,6 +85,16 @@ class ConsoleProbe(Base):
         prepare(out / 'app_data')
         return super().build()
 
+    def capture_view(self, out, name):
+        super().capture_view(out, name)
+        console = getattr(getattr(self, 'inventory_menu', None), 'console', None)
+        if console is not None and console.popup is not None:
+            # Add the actual modal widget canvas, not root_box (which excludes
+            # ModalView). Keep the original OS capture too. Hosted tall windows
+            # can extend beyond the desktop and leave stale OS-capture regions.
+            # Capture only outside measured gestures; never synthesize UI.
+            console.popup.export_to_png(str(out / ('modal_' + name + '.png')))
+
     def wait(self, predicate, message, seconds=20):
         deadline = time.monotonic() + seconds
         while not predicate():
@@ -459,6 +469,21 @@ class ConsoleProbe(Base):
         console.plan = full
         console.refresh()
         yield 0.2
+        assert console._summary['occupied'] == 20
+        assert '20/20' in console.footer.text, console.footer.text
+        (out / 'full_console_view_state.json').write_text(
+            json.dumps(
+                {
+                    'occupied': console._summary['occupied'],
+                    'footer': console.footer.text,
+                    'expected': 20,
+                },
+                indent=2,
+            )
+            + '\n',
+            encoding='utf-8',
+            newline='\n',
+        )
         self.capture_view(out, 'full_console_fixture')
         assert C.plan_summary(full, self.inventory_menu.store.records)['occupied'] == 20
         # Form UI is reached with real button presses; no direct dispatch.

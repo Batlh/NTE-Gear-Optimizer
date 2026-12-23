@@ -226,6 +226,14 @@ class ConsoleProbe(Base):
         assert console.notice in ('außerhalb', 'Feld gesperrt')
         self.capture_view(out, 'rejected')
         self.evidence.append({'rejected_drop_preserves_plan': 'PASS'})
+        # A distinct list-held module must also be placeable, not just rejected.
+        sx, sy = second[2].to_window(second[2].center_x, second[2].center_y)
+        x, y = self.cell(2, 1)
+        yield from self.drag((sx, sy), (x, y - unit / 2 - 48))
+        assert C.placement(console.plan, second[0]) is not None
+        assert len(console.plan['placements']) == 2
+        self.evidence.append({'drag_from_list_accepted': 'PASS'})
+
         # Ordinary swipe in the list does not start a hold-drag.
         scroll = console.selector
         x, y = scroll.to_window(scroll.center_x, scroll.center_y)
@@ -297,6 +305,63 @@ class ConsoleProbe(Base):
             newline='\n',
         )
         self.capture_view(out, 'console_2000')
+        # Plan actions use real OS input. Async save completion is observed.
+        original_id = console.plan['id']
+        self.click(console.plan_button)
+        yield 0.2
+        yield from self.action('Kopieren')
+        yield from self.wait(
+            lambda: console.popup is not None and console.plan['id'] != original_id,
+            'copy plan',
+        )
+        copied_id = console.plan['id']
+        yield from self.wait(
+            lambda: any(p['id'] == copied_id for p in console.store.plans), 'copy save'
+        )
+        assert len(console.plan['placements']) == 2
+        self.click(console.plan_button)
+        yield 0.2
+        yield from self.action('Umbenennen')
+        assert self.inventory_menu.settings.name_input.text.endswith('(Kopie)')
+        self.capture_view(out, 'plan_name')
+        yield from self.action('Abbrechen')
+        assert console.popup is not None and console.plan['id'] == copied_id
+        self.click(console.plan_button)
+        yield 0.2
+        yield from self.action('Alles leeren')
+        yield from self.action('Abbrechen')
+        assert len(console.plan['placements']) == 2
+        self.click(console.plan_button)
+        yield 0.2
+        yield from self.action('Pläne öffnen')
+        yield from self.wait(
+            lambda: self.active_selector and self.active_selector[2].rendered_rows(),
+            'plan selector',
+        )
+        self.click(self.active_selector[3])
+        yield 0.2
+        assert console.popup is not None and console.plan['id'] == copied_id
+        self.click(console.plan_button)
+        yield 0.2
+        yield from self.action('Pläne öffnen')
+        yield from self.wait(
+            lambda: self.active_selector and self.active_selector[2].rendered_rows(),
+            'plan selector reopen',
+        )
+        original = next(
+            row
+            for row in self.active_selector[2].rendered_rows()
+            if row[0] == original_id
+        )
+        self.click(original[2])
+        yield from self.wait(
+            lambda: console.popup is not None and console.plan['id'] == original_id,
+            'open original plan',
+        )
+        assert len(console.plan['placements']) == 2
+        self.evidence.append(
+            {'copy_rename_cancel_clear_cancel_selector_cancel_open': 'PASS'}
+        )
         # Full fixture is independently constructed through the unchanged core.
         full = C.new_plan('AKANE', 'Full synthetic fixture')
         for index, record in enumerate(self.inventory_menu.store.records[:10]):

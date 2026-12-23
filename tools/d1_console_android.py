@@ -163,6 +163,19 @@ try:
     assert s['console']['plan'] == previous
     checks.append({'name': 'ANDROID_REJECTED_DROP_PRESERVES_PLAN', 'status': 'PASS'})
     capture('rejected')
+
+    # Full second placement through a real list hold, not a direct callback.
+    s = ui.fresh()
+    second = next(
+        r
+        for r in s['console']['rows']
+        if r['id'] != identifier and 'Waagerecht 2' in r['name']
+    )
+    x, y = cell(s, 2, 1)
+    s = drag(point(second['rect'], s), (x, round(y + (24 + 48) * density)))
+    assert len(s['console']['plan']['placements']) == 2
+    checks.append({'name': 'ANDROID_DRAG_FROM_LIST_ACCEPTED', 'status': 'PASS'})
+    previous = s['console']['plan']
     # Real background transition during a held drag must cancel, no mutation.
     s = ui.fresh()
     row = next(r for r in s['console']['rows'] if r['id'] != identifier)

@@ -345,6 +345,28 @@ class ConsoleProbe(Base):
             encoding='utf-8',
             newline='\n',
         )
+        # Check actual Kivy font layout after real scrolling, outside timing.
+        # A functional PASS alone must not hide overflowing row text.
+        text_bounds = []
+        for identifier, name, widget in scroll.rendered_rows():
+            if not widget.disabled and widget.opacity:
+                widget.texture_update()
+                bounds = {
+                    'row_height': widget.height,
+                    'texture_height': widget.texture_size[1],
+                    'font_size': widget.font_size,
+                    'width': widget.width,
+                    'text_size': list(widget.text_size),
+                    'padding': list(widget.padding),
+                }
+                text_bounds.append(bounds)
+                assert widget.texture_size[1] <= widget.height, bounds
+        assert text_bounds
+        (out / 'row_text_bounds.json').write_text(
+            json.dumps({'status': 'PASS', 'rows': text_bounds}, indent=2) + '\n',
+            encoding='utf-8',
+            newline='\n',
+        )
         self.capture_view(out, 'console_2000')
         # Plan actions use real OS input. Async save completion is observed.
         original_id = console.plan['id']

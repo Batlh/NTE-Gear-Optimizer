@@ -44,7 +44,7 @@ class ConsoleModuleRow(SelectorRow):
         super().__init__(**kwargs)
         self._nte_diagnostic_label = 'Konsolenmodul'
         self.halign = 'left'
-        self.padding = (dp(56), dp(4))
+        self.padding = (dp(56), dp(4), dp(8), dp(4))
         self.glyph = ShapeGlyph(size_hint=(None, None), size=(dp(40), dp(40)))
         self.add_widget(self.glyph)
         self.bind(pos=self._icon, size=self._icon)
@@ -52,7 +52,9 @@ class ConsoleModuleRow(SelectorRow):
 
     def _icon(self, *_):
         self.glyph.pos = (self.x + dp(8), self.center_y - dp(20))
-        self.text_size = (max(dp(1), self.width - dp(72)), None)
+        # Full row width: asymmetric padding alone reserves the icon gutter.
+        # Subtracting the gutter here too made long labels overflow at 130%.
+        self.text_size = (max(dp(1), self.width), None)
 
     def refresh_view_attrs(self, rv, index, data):
         result = super().refresh_view_attrs(rv, index, data)

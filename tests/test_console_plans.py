@@ -257,3 +257,24 @@ def test_recovered_backup_survives_failure_during_next_save(tmp_path, monkeypatc
         recovered.put(p)
     after = C.ConsolePlanStore(tmp_path).load()
     assert not after.read_only and after.plans[0]['name'] == 'Neuer Plan'
+
+
+@pytest.mark.parametrize(
+    'bad_main',
+    [
+        '{}',
+        '{"format_version":null}',
+        '{"format_version":true}',
+        '{"format_version":0}',
+    ],
+)
+def test_missing_or_malformed_format_recovers_backup(tmp_path, bad_main):
+    store = C.ConsolePlanStore(tmp_path)
+    plan = C.new_plan('AKANE')
+    store.put(plan)
+    plan['name'] = 'second'
+    store.put(plan)
+    store.path.write_text(bad_main, encoding='utf-8', newline='\n')
+    recovered = C.ConsolePlanStore(tmp_path).load()
+    assert not recovered.read_only
+    assert recovered.plans[0]['name'] == 'Neuer Plan'

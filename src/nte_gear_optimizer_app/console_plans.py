@@ -345,9 +345,12 @@ class ConsolePlanStore:
         doc = json.loads(payload.decode('utf-8'), object_pairs_hook=pairs)
         if not isinstance(doc, dict):
             raise ValueError('Plan-Datei ungültig')
-        if type(doc.get('format_version')) is not int or doc['format_version'] != 1:
+        version = doc.get('format_version')
+        if type(version) is int and version > 1:
             self.read_only = True
             raise ValueError('Andere Plan-Dateiversion; nicht überschreiben')
+        if type(version) is not int or version != 1:
+            raise ValueError('Plan-Dateiversion fehlt oder ist beschädigt')
         checksum = doc.get('checksum')
         body = {k: v for k, v in doc.items() if k != 'checksum'}
         if hashlib.sha256(canonical(body)).hexdigest() != checksum:

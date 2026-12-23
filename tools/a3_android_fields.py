@@ -77,6 +77,9 @@ try:
             pass
     # The diagnostic log is intentionally bounded. Preserve startup exception
     # evidence BEFORE the many-field scenario can rotate its old segments.
+    # Allow the existing asynchronous journal writer to flush initial build
+    # timings. No active gesture, logger configuration or product change.
+    time.sleep(3.2)
     startup_rows = []
     for name in ui.adb(
         'shell',
@@ -102,6 +105,24 @@ try:
     )
     (ui.out / 'startup_exception_evidence.json').write_text(
         json.dumps(startup_error, ensure_ascii=False, indent=2),
+        encoding='utf-8',
+        newline='\n',
+    )
+    startup_setup = [
+        row
+        for row in startup_rows
+        if row.get('event') == 'performance'
+        and row.get('operation') == 'selector_setup'
+        and row['session'] == startup_error['session']
+    ]
+    assert startup_setup, 'No actual selector setup timing from initial build'
+    assert all(
+        isinstance(row['duration_ms'], (int, float))
+        and isinstance(row['over_100_ms'], bool)
+        for row in startup_setup
+    )
+    (ui.out / 'startup_timing_evidence.json').write_text(
+        json.dumps(startup_setup, ensure_ascii=False, indent=2),
         encoding='utf-8',
         newline='\n',
     )
@@ -449,7 +470,35 @@ try:
         'export',
         'touch_to_response_frame',
     ]:
-        assert any(e['operation'] == operation for e in timings), operation
+        if operation == 'selector_setup' and not any(
+            e['operation'] == operation for e in timings
+        ):
+            # Page reuse correctly avoids building spinners again. Require the
+            # original same-session measurement, and prove its entire older
+            # range has rotated out of this intentionally bounded export.
+            retained = [
+                e['seq']
+                for e in downloaded_payload['events']
+                if e['session'] == startup_error['session']
+            ]
+            assert retained and min(retained) > max(e['seq'] for e in startup_setup)
+            (ui.out / 'startup_timing_retention_proof.json').write_text(
+                json.dumps(
+                    {
+                        'operation': operation,
+                        'actual_source': 'startup_timing_evidence.json',
+                        'session': startup_error['session'],
+                        'first_retained_seq': min(retained),
+                        'last_startup_setup_seq': max(e['seq'] for e in startup_setup),
+                        'scope': 'Earlier real construction, not a duration in the retained final export.',
+                    },
+                    indent=2,
+                ),
+                encoding='utf-8',
+                newline='\n',
+            )
+        else:
+            assert any(e['operation'] == operation for e in timings), operation
     assert downloaded_payload['performance_summary']['slowest_10']
     assert len(downloaded_payload['performance_summary']['slowest_10']) <= 10
     assert all(

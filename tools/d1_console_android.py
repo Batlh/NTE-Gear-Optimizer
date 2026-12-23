@@ -201,9 +201,26 @@ try:
     # Separate real scroll gestures; raw profiles from the existing diagnostics.
     profiles = []
     for reverse in [False, True, False, True]:
+        previous_ids = {g['touch_id'] for g in s['performance_probe']['gestures']}
         ui.swipe(s['console']['list'], s, reverse=reverse)
-        s = ui.fresh()
-        profiles.append(s.get('scroll', s.get('scroll_summary', {})))
+        s = wait(
+            lambda s: (
+                not s['performance_probe']['scroll_active']
+                and s['performance_probe']['active_contacts'] == 0
+            ),
+            'Console scroll did not settle',
+            30,
+        )
+        measured = [
+            g
+            for g in s['performance_probe']['gestures']
+            if g['touch_id'] not in previous_ids and g['scroll'] == 'console_modules'
+        ]
+        assert measured, 'No actual console scroll timing evidence'
+        assert all(g.get('frame_profile', {}).get('rows') for g in measured), (
+            'Raw frame rows missing'
+        )
+        profiles.extend(measured)
     (ui.out / 'profile_states.json').write_text(
         json.dumps({'profiles': profiles, 'last_state': s}, indent=2),
         encoding='utf-8',

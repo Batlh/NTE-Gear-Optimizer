@@ -157,7 +157,7 @@ class ConsoleMenu:
         holder.add_widget(self.board)
 
         def resize_board(*_):
-            side = max(dp(240), min(holder.width, dp(350)))
+            side = max(dp(240), holder.width)
             # Keep list space on the compact 320-dp layout.
             if popup.width < dp(350):
                 side = dp(240)

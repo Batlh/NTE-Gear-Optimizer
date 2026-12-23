@@ -156,6 +156,28 @@ def tap_places(plan, identifier, shape):
     return choices
 
 
+def tap_rejection_reason(plan, identifier, shape, cell):
+    """Explain an already rejected tap; never authorize a placement."""
+    if shape not in geometry()['shapes']:
+        return 'Form unbekannt – Form ergänzen'
+    allowed = usable(plan['mask_id'])
+    if allowed is None:
+        return 'Konsolentyp wählen'
+    if cell not in all_cells():
+        return 'außerhalb'
+    if cell not in allowed:
+        return 'Feld gesperrt'
+    if any(
+        cell in occupied(p['shape_id'], p['row'], p['column'])
+        for p in plan['placements']
+        if p['item_id'] != identifier
+    ):
+        return 'Feld belegt'
+    if placement(plan, identifier) is None and len(plan['placements']) >= 10:
+        return 'Höchstens 10 Module'
+    return 'An diesem Feld passt die gewählte Form nicht'
+
+
 def set_piece(plan, record, row, column):
     shape = fact_value(record.get('native_shape_id'))
     issue = candidate_issue(plan, record['id'], shape, row, column)

@@ -279,6 +279,21 @@ class ConsoleProbe(Base):
             assert (
                 actual is not None and (actual['row'], actual['column']) == desired
             ), ('H01_NATIVE_CASE', shape, actual, desired)
+            # Rejected cells retain selection and never open the neighbor menu.
+            rejected_cells = [(min(C.all_cells() - C.usable(mask)), 'Feld gesperrt')]
+            if shape == 'SHAPE_CORNER_4':
+                rejected_cells.append(((2, 2), 'Feld belegt'))
+            for rejected_cell, message in rejected_cells:
+                first_occupied = min(C.occupied(shape, *desired))
+                yield from self.tap_point(*self.cell(*first_occupied))
+                yield from self.action('Verschieben')
+                before_rejected = json.dumps(console.plan, sort_keys=True)
+                yield from self.tap_point(*self.cell(*rejected_cell))
+                assert console.selected == identifier_review
+                assert console.notice == message
+                assert self.active_debug[0] is console.popup
+                assert json.dumps(console.plan, sort_keys=True) == before_rejected
+                assert console.back() is True
             self.capture_view(out, 'review_' + shape)
             review_cases.append(
                 {
@@ -329,12 +344,16 @@ class ConsoleProbe(Base):
         visible_hold_rows = [
             entry
             for entry in console.selector.rendered_rows()
-            if console.selector.y <= entry[2].center_y <= console.selector.top
+            if entry[2].top > console.selector.y and entry[2].y < console.selector.top
         ]
         assert visible_hold_rows
         for held_row in [visible_hold_rows[0], visible_hold_rows[-1]]:
             before_hold = json.dumps(console.plan, sort_keys=True)
-            hx, hy = held_row[2].to_window(held_row[2].center_x, held_row[2].center_y)
+            visible_middle_y = (
+                max(held_row[2].y, console.selector.y)
+                + min(held_row[2].top, console.selector.top)
+            ) / 2
+            hx, hy = held_row[2].to_window(held_row[2].center_x, visible_middle_y)
             yield from self.position_gesture((hx, hy), (hx, hy))
             pointer(hx, hy, True)
             yield 0.6
@@ -546,6 +565,58 @@ class ConsoleProbe(Base):
         )
         self.capture_view(out, 'console_2000')
         # Plan actions use real OS input. Async save completion is observed.
+        # Filtering is fixture preparation; scrolling and remove use OS input.
+        from copy import deepcopy
+
+        removed_fixture = deepcopy(C.placement(console.plan, identifier))
+        console.set_filter('shape_filter', 'SHAPE_HORIZONTAL_2')
+        yield from self.wait(lambda: console.selector.rows, 'Filtered menu scenario')
+        scroll = console.selector
+        sx, sy = scroll.to_window(scroll.center_x, scroll.center_y)
+        yield from self.position_gesture((sx, sy), (sx, sy))
+        pointer(sx, sy)
+        yield 0.1
+        ctypes.windll.user32.mouse_event(0x0800, 0, 0, -120, 0)
+        yield 0.4
+        yield from self.wait(lambda: scroll._touch is None, 'Filtered scroll settled')
+        before_scroll = scroll.scroll_y
+        assert before_scroll < 1
+        yield from self.tap_point(
+            *self.cell(removed_fixture['row'], removed_fixture['column'])
+        )
+        yield from self.action('Aus Plan entfernen')
+        yield from self.wait(
+            lambda: (
+                console.popup is not None
+                and C.placement(console.plan, identifier) is None
+            ),
+            'Remove returns to console',
+        )
+        assert console.shape_filter == 'SHAPE_HORIZONTAL_2'
+        assert abs(console.selector.scroll_y - before_scroll) < 1e-5, (
+            before_scroll,
+            console.selector.scroll_y,
+        )
+        self.capture_view(out, 'filtered_remove_preserves_list')
+        self.evidence.append(
+            {
+                'filtered_remove_list_state': 'PASS',
+                'scroll_y_before': before_scroll,
+                'scroll_y_after': console.selector.scroll_y,
+            }
+        )
+        assert (
+            C.set_piece(
+                console.plan,
+                console.record(identifier),
+                removed_fixture['row'],
+                removed_fixture['column'],
+            )
+            is None
+        )
+        console.save()
+        console.set_filter('shape_filter', None)
+        yield 0.2
         original_id = console.plan['id']
         self.click(console.plan_button)
         yield 0.2
@@ -605,6 +676,82 @@ class ConsoleProbe(Base):
         self.evidence.append(
             {'copy_rename_cancel_clear_cancel_selector_cancel_open': 'PASS'}
         )
+        # Private synthetic file fixtures, never the user's files.
+        import hashlib
+
+        barrier = []
+        self.inventory_menu.p.submit(lambda: None, lambda result: barrier.append(True))
+        yield from self.wait(lambda: bool(barrier), 'Pending plan saves completed')
+        path = console.store.path
+        original_bytes = path.read_bytes()
+        backup = path.with_suffix('.json.bak')
+        if backup.exists():
+            (out / 'plan_backup_before_missing.json').write_bytes(backup.read_bytes())
+        backup.write_bytes(original_bytes)
+        path.rename(out / 'plan_main_before_missing.json')
+        console.close()
+        console.store = None
+        console.enter()
+        yield from self.wait(
+            lambda: console.popup is not None and console.store.recovered_from_backup,
+            'Missing main uses backup',
+        )
+        self.click(console.plan_button)
+        yield 0.2
+        yield from self.action('Planhinweise')
+        notices = [button.text for button in self.active_debug[1].values()]
+        assert any('Sicherung' in text for text in notices)
+        assert not any(
+            str(path) in text or 'FileNotFoundError' in text for text in notices
+        )
+        self.capture_view(out, 'missing_plan_backup_notice')
+        yield from self.action('Zurück')
+        self.evidence.append({'missing_main_backup_german_notice': 'PASS'})
+        future = json.loads(original_bytes)
+        future['format_version'] = 2
+        future_bytes = (json.dumps(future, ensure_ascii=False) + '\n').encode('utf-8')
+        path.write_bytes(future_bytes)
+        future_hash = hashlib.sha256(future_bytes).hexdigest()
+        console.close()
+        console.store = None
+        console.enter()
+        yield from self.wait(
+            lambda: console.popup is not None and console.store.read_only,
+            'Newer plan version guarded',
+        )
+        self.click(console.plan_button)
+        yield 0.2
+        yield from self.action('Plan löschen')
+        yield from self.action('Löschen bestätigen')
+        yield from self.wait(
+            lambda: console.popup is not None and self.active_debug[0] is console.popup,
+            'Newer file delete returns to console',
+        )
+        assert hashlib.sha256(path.read_bytes()).hexdigest() == future_hash
+        assert any('neueren' in note for note in console.store.notices)
+        self.capture_view(out, 'newer_plan_delete_returns')
+        self.evidence.append(
+            {
+                'newer_plan_delete_preserves_file': 'PASS',
+                'sha256_before': future_hash,
+                'sha256_after': hashlib.sha256(path.read_bytes()).hexdigest(),
+            }
+        )
+        # Preserve the protected future file, then restore this runner's original
+        # synthetic fixture before unrelated visual cases (no user data here).
+        completed_writes = []
+        self.inventory_menu.p.submit(
+            lambda: None, lambda result: completed_writes.append(True)
+        )
+        yield from self.wait(
+            lambda: bool(completed_writes), 'Future plan worker settled'
+        )
+        assert hashlib.sha256(path.read_bytes()).hexdigest() == future_hash
+        path.rename(out / 'future_plan_file_after_test.json')
+        path.write_bytes(original_bytes)
+        console.store = C.ConsolePlanStore(self.user_data_dir).load()
+        assert not console.store.read_only
+        console.notice = ''
         # Full fixture is independently constructed through the unchanged core.
         full = C.new_plan('AKANE', 'Full synthetic fixture')
         for index, record in enumerate(self.inventory_menu.store.records[:10]):
@@ -634,6 +781,37 @@ class ConsoleProbe(Base):
         )
         self.capture_view(out, 'full_console_fixture')
         assert C.plan_summary(full, self.inventory_menu.store.records)['occupied'] == 20
+        mixed = C.new_plan('AKANE', 'Mixed synthetic fixture')
+        mixed['mask_id'] = 'CONSOLE_MASK_TYPE_2'
+        used = set()
+        for shape, row, column in [
+            ('SHAPE_HORIZONTAL_3', 2, 1),
+            ('SHAPE_HORIZONTAL_2', 2, 4),
+            ('SHAPE_VERTICAL_3', 3, 1),
+            ('SHAPE_HORIZONTAL_4', 3, 2),
+            ('SHAPE_HORIZONTAL_4', 4, 2),
+            ('SHAPE_HORIZONTAL_4', 5, 2),
+        ]:
+            record = next(
+                rec
+                for rec in self.inventory_menu.store.records
+                if rec['id'] not in used and console.shape(rec) == shape
+            )
+            used.add(record['id'])
+            assert C.set_piece(mixed, record, row, column) is None
+        console.plan = mixed
+        console.refresh()
+        yield 0.2
+        assert console._summary['occupied'] == 20 and len(mixed['placements']) == 6
+        self.capture_view(out, 'full_mixed_console_fixture')
+        self.evidence.append(
+            {
+                'full_mixed_console': 'PASS',
+                'occupied': 20,
+                'modules': 6,
+                'distinct_shapes': 4,
+            }
+        )
         # Form UI is reached with real button presses; no direct dispatch.
         console.close()
         self.inventory_menu.edit(self.inventory_menu.store.records[0])

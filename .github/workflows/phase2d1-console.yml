@@ -9,7 +9,7 @@ permissions:
 jobs:
   windows-console:
     runs-on: windows-2025
-    timeout-minutes: 30
+    timeout-minutes: 45
     env:
       KIVY_GL_BACKEND: angle_sdl2
       KIVY_NO_ARGS: '1'

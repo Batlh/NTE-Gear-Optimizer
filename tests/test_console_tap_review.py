@@ -32,7 +32,7 @@ def handler(name):
     return ns[name]
 
 
-def tap(plan, record, cell):
+def tap(plan, record, cell, return_owner=False):
     calls = []
 
     def drop(identifier, row, col):
@@ -57,7 +57,7 @@ def tap(plan, record, cell):
     handler('on_touch_down')(root, touch)
     if root.pending:
         handler('on_touch_up')(root, touch)
-    return calls
+    return (controller, calls) if return_owner else calls
 
 
 @pytest.mark.parametrize('case', ['corner', 'zigzag', 'overlap'])
@@ -238,3 +238,17 @@ def test_selected_existing_piece_full_gesture_preserves_grab(dx, dy, expected):
     assert calls == []
     assert root.on_touch_up(touch) is True
     assert calls == [expected]
+
+
+@pytest.mark.parametrize(
+    'cell,expected', [((1, 1), 'Feld gesperrt'), ((2, 1), 'Feld belegt')]
+)
+def test_selected_invalid_cell_names_the_concrete_reason(cell, expected):
+    plan = C.new_plan('AKANE')
+    plan['mask_id'] = 'CONSOLE_MASK_TYPE_2'
+    assert C.set_piece(plan, item('other', 'SHAPE_HORIZONTAL_2'), 2, 1) is None
+    chosen = item('chosen', 'SHAPE_HORIZONTAL_2')
+    owner, calls = tap(plan, chosen, cell, return_owner=True)
+    assert calls == []
+    assert owner.selected == 'chosen'
+    assert owner.notice == expected

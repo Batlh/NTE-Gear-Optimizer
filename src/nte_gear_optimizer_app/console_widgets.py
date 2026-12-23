@@ -416,8 +416,8 @@ class ConsoleTouchRoot(BoxLayout):
                     if target is not None:
                         self.controller.drop(identifier, *target)
                     else:
-                        self.controller.notice = (
-                            'Dieses Feld kann das gewählte Modul nicht belegen'
+                        self.controller.notice = C.tap_rejection_reason(
+                            self.controller.plan, identifier, shape, selected_tap
                         )
                         self.controller.footer.text = (
                             self.controller.notice + ' · Werte / Zurück'

@@ -240,6 +240,17 @@ class ConsoleProbe(Base):
         assert not console.root.drag and len(console.plan['placements']) == before_count
         self.evidence.append({'swipe_not_drag': 'PASS'})
         # Performance window: no screenshots/file export during gestures.
+        for _ in range(6):
+            if console.selector.rows and min(console.selector.rows) >= 12:
+                break
+            x, y = scroll.to_window(scroll.center_x, scroll.center_y)
+            pointer(x, y)
+            yield 0.08
+            ctypes.windll.user32.mouse_event(0x0800, 0, 0, -1200, 0)
+            yield 0.2
+        assert min(console.selector.rows) >= 12, (
+            'Performance must include the heterogeneous shape section, not just identical fixture rows'
+        )
         profiles = []
         for direction in [1, -1, 1, -1]:
             x, y = scroll.to_window(scroll.center_x, scroll.center_y)

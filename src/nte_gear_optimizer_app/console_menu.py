@@ -257,13 +257,12 @@ class ConsoleMenu:
         )
 
     def placement_warning(self, identifier):
-        return bool(
-            self._summary
-            and (
-                self._summary['layout_issue']
-                or any(n['item_id'] == identifier for n in self._summary['notes'])
-            )
-        )
+        placed = C.placement(self.plan, identifier)
+        if not self._summary or placed is None:
+            return False
+        return C.candidate_issue(
+            self.plan, identifier, placed['shape_id'], placed['row'], placed['column']
+        ) is not None or any(n['item_id'] == identifier for n in self._summary['notes'])
 
     def save(self):
         snapshot = deepcopy(self.plan)

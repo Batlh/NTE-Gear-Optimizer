@@ -255,3 +255,28 @@ def test_observation_switch_is_test_only_and_waits_for_contact_end():
     r.request_draw_probe(False)
     assert not r.draw_probe_enabled and r.draw_probe is None
     r.stop()
+
+
+def test_runtime_snapshot_omits_collected_view_only():
+    r, clock, swap, now, events = runtime()
+
+    class Observation:
+        def __init__(self, value):
+            self.value = value
+            self.stopped = False
+
+        def snapshot(self):
+            return self.value
+
+        def stop(self):
+            self.stopped = True
+
+    gone = Observation(None)
+    live = Observation({'scroll': 'active', 'original_stencil_preserved': False})
+    r.scrolls.add(gone)
+    r.scrolls.add(live)
+    assert r.snapshot()['scroll_graphics'] == [live.value]
+    # A real live stencil mismatch must not be hidden with the stale observer.
+    assert not r.snapshot()['scroll_graphics'][0]['original_stencil_preserved']
+    r.stop()
+    assert gone.stopped and live.stopped

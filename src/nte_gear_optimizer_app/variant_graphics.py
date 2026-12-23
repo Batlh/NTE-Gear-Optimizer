@@ -146,6 +146,12 @@ class ScrollGraphics:
         self.finalize_trigger.cancel()
 
     def snapshot(self):
+        # A closed selector may be collected while its observer is still
+        # reachable by a scheduled diagnostic. Hold a live view for the whole
+        # read, or report no observation; never invent stencil preservation.
+        scroll = self.scroll_ref()
+        if scroll is None:
+            return None
         return {
             'scroll': self.label,
             'cull_requested': self.cull_enabled,
@@ -154,15 +160,10 @@ class ScrollGraphics:
             if self.culler is not None
             else 0,
             'recycled': self.recycled,
-            'canvas_before': [
-                type(x).__name__ for x in self.scroll_ref().canvas.before.children
-            ],
-            'canvas_after': [
-                type(x).__name__ for x in self.scroll_ref().canvas.after.children
-            ],
+            'canvas_before': [type(x).__name__ for x in scroll.canvas.before.children],
+            'canvas_after': [type(x).__name__ for x in scroll.canvas.after.children],
             'original_stencil_preserved': (
-                tuple(self.scroll_ref().canvas.before.children) == self.original_before
-                and tuple(self.scroll_ref().canvas.after.children)
-                == self.original_after
+                tuple(scroll.canvas.before.children) == self.original_before
+                and tuple(scroll.canvas.after.children) == self.original_after
             ),
         }

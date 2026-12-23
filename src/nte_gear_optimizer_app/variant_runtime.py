@@ -435,7 +435,8 @@ class RenderVariantRuntime:
             if getattr(self.app, 'result_warmup', None) is not None
             else None,
             'scroll_graphics': sorted(
-                (x.snapshot() for x in self.scrolls), key=lambda x: x['scroll']
+                (row for view in self.scrolls if (row := view.snapshot()) is not None),
+                key=lambda row: row['scroll'],
             ),
             'selector_cost_counts': dict(self.selector_counts),
             'errors': list(self.errors),

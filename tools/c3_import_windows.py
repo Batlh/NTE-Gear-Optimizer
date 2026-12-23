@@ -84,12 +84,50 @@ class ImportProbe(Parent):
             for spec in specs:
                 if spec['kind'] != 'choice':
                     continue
-                yield from self.observe_dialog_selector(
-                    spec['label'] + ':', kind + ' / ' + spec['path']
-                )
-                # The actual unknown row returns to the real form; no values
-                # are invented, no draft is saved and no piece is overwritten.
-                yield from self.select_id(None)
+                if spec['path'] == 'native_shape_id':
+                    # The friendly shape gallery is an action popup, not the
+                    # generic descriptor selector. Keep real OS input and its
+                    # first rendered action response, without fabricating a
+                    # selector_total timing for a different UI component.
+                    sequence = self.debug.journal.seq
+                    yield from self.action('Form:')
+                    yield from self.wait(
+                        lambda: (
+                            self.active_debug is not None
+                            and 'Form unbekannt' in self.active_debug[1]
+                        ),
+                        'Friendly shape gallery missing',
+                    )
+                    labels = list(self.active_debug[1])
+                    assert len(labels) == 14 and 'Zurück' in labels, labels
+                    assert all('SHAPE_' not in label for label in labels), labels
+                    yield 0.05
+                    frames = [
+                        row['duration_ms']
+                        for row in self.debug.journal.events()
+                        if row['seq'] > sequence
+                        and row.get('operation') == 'touch_to_action_frame'
+                    ]
+                    assert frames, 'Shape gallery has no actual first-frame event'
+                    self.latencies.append(
+                        {
+                            'selector': kind + ' / ' + spec['path'],
+                            'component': 'friendly_shape_action_gallery',
+                            'touch_to_action_frame_ms': frames[-1],
+                            'goal_100ms': 'PASS' if frames[-1] <= 100 else 'OPEN',
+                        }
+                    )
+                    yield from self.action('Form unbekannt')
+                    assert (
+                        self.inventory_menu.draft.record['native_shape_id']['state']
+                        == 'UNKNOWN'
+                    )
+                else:
+                    yield from self.observe_dialog_selector(
+                        spec['label'] + ':', kind + ' / ' + spec['path']
+                    )
+                    # Actual unknown row; no invented/saved draft values.
+                    yield from self.select_id(None)
             yield from self.action('Abbrechen')
             yield from self.close_layers()
             yield from self.inventory()

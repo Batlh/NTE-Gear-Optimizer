@@ -232,6 +232,38 @@ try:
             if spec['kind'] != 'choice':
                 continue
             started_seq = ui.fresh()['performance_probe']['journal_seq']
+            if spec['path'] == 'native_shape_id':
+                action('Form:')
+                s = wait(
+                    lambda s: (
+                        s.get('debug') and 'Form unbekannt' in s['debug']['buttons']
+                    ),
+                    'Friendly shape gallery missing',
+                )
+                labels = list(s['debug']['buttons'])
+                assert len(labels) == 14 and 'Zurück' in labels, labels
+                assert all('SHAPE_' not in label for label in labels), labels
+                boundaries.append(
+                    {
+                        'selector': kind + ' / ' + spec['path'],
+                        'component': 'friendly_shape_action_gallery',
+                        'required_operation': 'touch_to_action_frame',
+                        'start_seq': started_seq,
+                        'end_seq': s['performance_probe']['journal_seq'],
+                    }
+                )
+                action('Form unbekannt')
+                wait(
+                    lambda s: (
+                        s.get('debug') is not None
+                        and any(
+                            label.startswith('Form: unbekannt')
+                            for label in s['debug']['buttons']
+                        )
+                    ),
+                    'Unknown shape not restored in real form',
+                )
+                continue
             action(spec['label'] + ':')
             s = wait(
                 lambda s: (
@@ -403,9 +435,8 @@ try:
             and e.get('operation')
             in ('touch_to_action_frame', 'selector_total_first_frame')
         ]
-        assert any(
-            e.get('operation') == 'selector_total_first_frame' for e in actual
-        ), boundary
+        required = boundary.get('required_operation', 'selector_total_first_frame')
+        assert any(e.get('operation') == required for e in actual), boundary
         measurements.append(
             {**boundary, 'events': actual, 'scope': 'AVD GL flip proxy, relative only'}
         )

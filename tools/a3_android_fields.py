@@ -276,6 +276,18 @@ try:
     assert 'TextInput' in overlay['performance_probe']['touch_chain']
     ui.adb('shell', 'input', 'keyevent', '66')
     s = ui.fresh()
+    # Keep a genuine unchanged-value selection inside the bounded journal's
+    # retained range. The earlier selection precedes hundreds of field events;
+    # full export is complete for the retained range, not unlimited history.
+    assert s['step'] == 1
+    ui.tap(s['back'], s)
+    s = ui.fresh()
+    assert s['step'] == 0
+    ui.choose('Skalierung', 'UNBEKANNT')
+    s = ui.fresh()
+    ui.tap(s['next'], s)
+    s = ui.fresh()
+    assert s['step'] == 1
     ui.tap(s['debug_button'], s)
     # Full regression deliberately selects the complete journal. Default short
     # export is verified separately by the export-only native scenario.

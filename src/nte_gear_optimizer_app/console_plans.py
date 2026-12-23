@@ -420,7 +420,9 @@ class ConsolePlanStore:
             self.plans, self.current_id = self._decode(self.path.read_bytes())
         except Exception as error:
             self.notices.append(
-                'Plan-Datei fehlt oder ist beschädigt; Sicherung wird geprüft'
+                'Plan stammt aus einer neueren App-Version; Änderungen sind hier nicht möglich'
+                if self.read_only
+                else 'Plan-Datei fehlt oder ist beschädigt; Sicherung wird geprüft'
             )
             if self.read_only:
                 return self

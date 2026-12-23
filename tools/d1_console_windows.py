@@ -287,7 +287,14 @@ class ConsoleProbe(Base):
                     is not None
                 ):
                     continue
+                # Select through the real piece menu before dragging: Down must
+                # not place early, and the original grab point must survive.
                 grabbed = min(C.occupied(shape, *before))
+                yield from self.tap_point(*self.cell(*grabbed))
+                yield from self.action('Verschieben')
+                yield from self.wait(
+                    lambda: console.selected == identifier_review, 'Selected grid drag'
+                )
                 destination = (grabbed[0] + dr, grabbed[1] + dc)
                 yield from self.drag(self.cell(*grabbed), self.cell(*destination))
                 actual = C.placement(console.plan, identifier_review)

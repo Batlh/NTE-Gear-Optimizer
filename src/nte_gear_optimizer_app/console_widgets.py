@@ -254,20 +254,24 @@ class ConsoleTouchRoot(BoxLayout):
         if board and board.collide_point(*touch.pos):
             row, col = board.anchor(touch.pos)
             if self.controller.selected:
-                record = self.controller.record(self.controller.selected)
+                identifier = self.controller.selected
+                record = self.controller.record(identifier)
                 shape = self.controller.shape(record) if record else None
-                target = C.tap_places(
-                    self.controller.plan, self.controller.selected, shape
-                ).get((row, col))
-                if target is not None:
-                    self.controller.drop(self.controller.selected, *target)
-                else:
-                    self.controller.notice = (
-                        'Dieses Feld kann das gewählte Modul nicht belegen'
-                    )
-                    self.controller.footer.text = (
-                        self.controller.notice + ' · Werte / Zurück'
-                    )
+                target = C.tap_places(self.controller.plan, identifier, shape).get(
+                    (row, col)
+                )
+                placed = C.placement(self.controller.plan, identifier)
+                self.pending = {
+                    'touch': touch,
+                    'id': identifier,
+                    'start': touch.pos,
+                    'grid': True,
+                    'selected_tap': (row, col),
+                    'anchor': (placed['row'], placed['column'])
+                    if placed
+                    else target or (row, col),
+                }
+                touch.grab(self)
                 return True
             p = next(
                 (
@@ -323,7 +327,10 @@ class ConsoleTouchRoot(BoxLayout):
             'cells'
         ]
         self.preview.redraw()
-        self.drag['moved'] = False
+        self.drag['moved'] = (
+            hypot(touch.x - self.drag['start'][0], touch.y - self.drag['start'][1])
+            > touch_slop_policy()['window_px']
+        )
         self.preview.opacity = 0.9
         Window.add_widget(self.preview)
         self.controller.emit('console_drag_start')
@@ -396,8 +403,25 @@ class ConsoleTouchRoot(BoxLayout):
         if self.pending and touch.uid == self.pending['touch'].uid:
             if self.pending['grid']:
                 identifier = self.pending['id']
+                selected_tap = self.pending.get('selected_tap')
                 self.cancel('TAP')
-                self.controller.piece_actions(identifier)
+                if selected_tap is None:
+                    self.controller.piece_actions(identifier)
+                else:
+                    record = self.controller.record(identifier)
+                    shape = self.controller.shape(record) if record else None
+                    target = C.tap_places(self.controller.plan, identifier, shape).get(
+                        selected_tap
+                    )
+                    if target is not None:
+                        self.controller.drop(identifier, *target)
+                    else:
+                        self.controller.notice = (
+                            'Dieses Feld kann das gewählte Modul nicht belegen'
+                        )
+                        self.controller.footer.text = (
+                            self.controller.notice + ' · Werte / Zurück'
+                        )
                 return True
             if self.hold:
                 self.hold.cancel()

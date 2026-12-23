@@ -176,6 +176,12 @@ try:
         assert (placed['row'], placed['column']) == desired, placed
         capture('review_' + str(mask) + '_' + str(desired[0]) + '_' + str(desired[1]))
         # Move one field down through genuine ADB motion events.
+        ui.adb('shell', 'input', 'tap', *map(str, cell(s, *first_cell)))
+        action('Verschieben')
+        s = wait(
+            lambda state: state['console']['selected'] == review_id,
+            'Selected grid drag',
+        )
         start = cell(s, *first_cell)
         target = cell(s, first_cell[0] + 1, first_cell[1])
         s = drag(start, target)

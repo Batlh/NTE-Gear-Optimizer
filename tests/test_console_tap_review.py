@@ -132,3 +132,109 @@ def test_selected_piece_invalid_tap_never_opens_other_module_menu():
     chosen = item('chosen')
     assert tap(plan, chosen, (1, 1)) == []
     assert plan['placements'] == []
+
+
+def test_selected_piece_does_not_mutate_plan_on_pointer_down():
+    plan = C.new_plan('AKANE')
+    plan['mask_id'] = 'CONSOLE_MASK_TYPE_2'
+    chosen = item('chosen', 'SHAPE_HORIZONTAL_2')
+    assert C.set_piece(plan, chosen, 3, 2) is None
+    calls = []
+    controller = NS(
+        plan=plan,
+        selected='chosen',
+        selector=None,
+        board=NS(collide_point=lambda *p: True, anchor=lambda p: (3, 3)),
+        record=lambda i: chosen,
+        shape=lambda r: 'SHAPE_HORIZONTAL_2',
+        drop=lambda *a: calls.append(a),
+        notice='',
+        footer=NS(text=''),
+    )
+    root = NS(controller=controller, drag=None, pending=None)
+    touch = NS(pos=(10, 10), uid='pointer', ud={}, grab=lambda *a: None)
+    assert handler('on_touch_down')(root, touch) is True
+    assert calls == []
+    assert root.pending is not None
+
+
+@pytest.mark.parametrize(
+    'dx,dy,expected', [(1, 0, (3, 3)), (-1, 0, (3, 1)), (0, 1, (2, 2)), (0, -1, (4, 2))]
+)
+def test_selected_existing_piece_full_gesture_preserves_grab(dx, dy, expected):
+    import math
+
+    tree = ast.parse(
+        (
+            Path(__file__).parents[1] / 'src/nte_gear_optimizer_app/console_widgets.py'
+        ).read_text(encoding='utf-8')
+    )
+    source = next(
+        n
+        for n in tree.body
+        if isinstance(n, ast.ClassDef) and n.name == 'ConsoleTouchRoot'
+    )
+    source.body = [
+        n
+        for n in source.body
+        if isinstance(n, ast.FunctionDef)
+        and n.name in {'on_touch_down', 'on_touch_move', 'on_touch_up', 'begin', 'move'}
+    ]
+    source.bases = []
+    ns = {
+        'C': C,
+        'dp': lambda x: x,
+        'hypot': math.hypot,
+        'Window': NS(add_widget=lambda w: None),
+        'touch_slop_policy': lambda: {'window_px': 5},
+    }
+    exec(
+        compile(
+            ast.Module(body=[source], type_ignores=[]), 'actual_full_gesture', 'exec'
+        ),
+        ns,
+    )
+    root = ns['ConsoleTouchRoot']()
+    plan = C.new_plan('AKANE')
+    plan['mask_id'] = 'CONSOLE_MASK_TYPE_2'
+    chosen = item('chosen', 'SHAPE_HORIZONTAL_2')
+    assert C.set_piece(plan, chosen, 3, 2) is None
+    calls = []
+
+    def drop(identifier, row, col):
+        calls.append((row, col))
+        assert C.set_piece(plan, chosen, row, col) is None
+
+    root.controller = NS(
+        plan=plan,
+        selected='chosen',
+        selector=None,
+        board=NS(
+            width=100,
+            collide_point=lambda *a: True,
+            anchor=lambda p: (3, 3),
+            origin=lambda row, col: ((col - 1) * 20, (5 - row) * 20),
+        ),
+        record=lambda i: chosen,
+        shape=lambda r: 'SHAPE_HORIZONTAL_2',
+        drop=drop,
+        emit=lambda *a, **k: None,
+        app=NS(debug=NS(frame_profiler=NS(begin=lambda: None))),
+    )
+    root.pending = root.drag = None
+    root.preview = NS(cells=[], redraw=lambda: None, opacity=0)
+
+    def cancel(reason):
+        root.pending = root.drag = None
+
+    root.cancel = cancel
+    touch = NS(pos=(50, 50), x=50, y=50, uid='pointer', ud={}, grab=lambda *a: None)
+    assert root.on_touch_down(touch) is True
+    assert calls == []
+    touch.x += dx * 20
+    touch.y += dy * 20
+    touch.pos = (touch.x, touch.y)
+    assert root.on_touch_move(touch) is True
+    assert calls == []
+    assert root.on_touch_up(touch) is True
+    assert calls == [expected]

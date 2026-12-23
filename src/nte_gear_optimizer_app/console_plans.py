@@ -38,6 +38,33 @@ def character_geometry(identifier):
     )
 
 
+def character_aliases(identifier):
+    result = {identifier} if identifier else set()
+    node = character_geometry(identifier)
+    if node:
+        result.update(v for v in (node['character_id'], node['research_id']) if v)
+    return result
+
+
+def assignment_notice(plan, records, archived, identifier):
+    aliases = character_aliases(plan['character_id'])
+    unknown = False
+    for row in records:
+        if (
+            row['record_type'] != 'ASSIGNMENT'
+            or row['id'] in archived
+            or row.get('item_id') != identifier
+            or row['relationship'] != 'EQUIPPED'
+        ):
+            continue
+        character = fact_value(row['character_id'])
+        if not aliases or character is None:
+            unknown = True
+        elif character not in aliases:
+            return 'Bei anderem Charakter ausgerüstet – Setzen bleibt möglich'
+    return 'Zuordnung im Inventar unbekannt – Setzen bleibt möglich' if unknown else ''
+
+
 def all_cells():
     return {(r, c) for r in range(1, 6) for c in range(1, 6)}
 

@@ -289,26 +289,18 @@ class ConsoleMenu:
         self.notice = 'Passendes Startfeld antippen'
         self.board.redraw()
         self.footer.text = self.notice + ' · Werte / Zurück'
-        assigned = [
-            r
-            for r in self.inventory.store.records
-            if r['record_type'] == 'ASSIGNMENT'
-            and r['id'] not in self.inventory.store.archived
-            and r.get('item_id') == identifier
-            and r['relationship'] == 'EQUIPPED'
-        ]
-        if any(
-            fact_value(r['character_id'])
-            not in {
-                self.plan['character_id'],
-                (C.character_geometry(self.plan['character_id']) or {}).get(
-                    'research_id'
-                ),
-            }
-            for r in assigned
-        ):
-            self.notice = 'Bei anderem Charakter ausgerüstet – Setzen bleibt möglich'
-            self.footer.text = self.notice
+        notice = self.assignment_notice(identifier)
+        if notice:
+            self.notice = notice
+            self.footer.text = notice
+
+    def assignment_notice(self, identifier):
+        return C.assignment_notice(
+            self.plan,
+            self.inventory.store.records,
+            self.inventory.store.archived,
+            identifier,
+        )
 
     def drop(self, identifier, row, column):
         token = self.app.debug.performance.start('console_action')
@@ -322,7 +314,8 @@ class ConsoleMenu:
             self.notice = reason
             self.emit('console_drop_rejected', reason=reason)
         else:
-            self.notice = 'Gesetzt'
+            notice = self.assignment_notice(identifier)
+            self.notice = 'Gesetzt' + (' · ' + notice if notice else '')
             self.selected = None
             self.save()
             self.emit('console_drop_accepted')

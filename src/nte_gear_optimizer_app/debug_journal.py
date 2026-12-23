@@ -403,6 +403,30 @@ class DebugJournal:
             'by_selector': selectors,
             'scope': 'Retained journal, independent of last300 events; open to rows ready, not first flip.',
         }
+        console = [
+            r for r in payload['events'] if r.get('event', '').startswith('console_')
+        ]
+        payload['console_summary'] = {
+            'drag_count': sum(r.get('event') == 'console_drag_start' for r in console),
+            'accepted': sum(r.get('event') == 'console_drop_accepted' for r in console),
+            'rejected_reasons': [
+                r.get('reason')
+                for r in console
+                if r.get('event') == 'console_drop_rejected'
+            ],
+            'action_frame_ms': [
+                r.get('duration_ms')
+                for r in payload['events']
+                if r.get('event') == 'performance'
+                and r.get('operation') == 'console_action_first_frame'
+            ],
+            'draw_profiles': [
+                {k: r.get(k) for k in ('frames', 'draw_max_ms')}
+                for r in console
+                if r.get('event') == 'console_drag_profile'
+            ],
+            'scope': 'Retained events only; no item values, IDs or names. Draw/scroll measurements remain in scroll_summary.',
+        }
         if not full:
             from .short_report import render_short_report
 

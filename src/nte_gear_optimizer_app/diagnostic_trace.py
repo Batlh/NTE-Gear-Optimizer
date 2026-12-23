@@ -58,7 +58,9 @@ class InputTrace:
             'field': field,
             'in_white_subtree': getattr(self.app, 'white_box', None) in ancestors,
             'depth': len(ancestors),
-            'label': str(getattr(widget, 'text', ''))[:120],
+            'label': str(
+                getattr(widget, '_nte_diagnostic_label', getattr(widget, 'text', ''))
+            )[:120],
             'enabled': not widget.disabled,
             'tree_visible': (
                 getattr(self.app, 'root_box', None) in ancestors

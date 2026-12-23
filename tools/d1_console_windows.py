@@ -1,0 +1,307 @@
+"""Isolated CI OS-pointer tests. Never run on the user's computer."""
+
+import os, sys, json, time, traceback
+from pathlib import Path
+
+assert os.environ.get('GITHUB_ACTIONS') == 'true' and sys.platform == 'win32'
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
+root = Path(__file__).resolve().parents[1]
+if len(sys.argv) == 1:
+    import subprocess
+
+    results = []
+    for size in ['375x667', '390x844', '430x932']:
+        for font in ['1', '1.3']:
+            env = dict(
+                os.environ, KIVY_METRICS_DENSITY='1', KIVY_METRICS_FONTSCALE=font
+            )
+            results.append(
+                subprocess.run(
+                    [sys.executable, __file__, size, font], env=env, timeout=240
+                ).returncode
+            )
+    assert results == [0] * 6, results
+    raise SystemExit(0)
+size, font = sys.argv[1:]
+width, height = map(int, size.split('x'))
+base = root / 'build/d1_console_windows'
+base.mkdir(parents=True, exist_ok=True)
+out = base / (size + '_' + font)
+assert not out.exists()
+out.mkdir()
+metadata = root / 'BUILD_METADATA.json'
+if not metadata.exists():
+    metadata.write_text(
+        json.dumps(
+            {
+                'test_build': True,
+                'commit': os.environ['GITHUB_SHA'],
+                'app_version': '0.29.0 Phase 2D-1 (CI)',
+            }
+        )
+        + '\n',
+        encoding='utf-8',
+        newline='\n',
+    )
+source = root / 'tools/a3_desktop_fields.py'
+prefix = source.read_text(encoding='utf-8').split('\napp = FieldProbe()')[0]
+prefix = prefix.replace(
+    "Config.set('graphics', 'width', '900')",
+    f"Config.set('graphics', 'width', '{width}')",
+)
+prefix = prefix.replace(
+    "Config.set('graphics', 'height', '700' if sys.platform == 'win32' else '850')",
+    f"Config.set('graphics', 'height', '{height}')",
+)
+prefix = prefix.replace(
+    'out = Path(sys.argv[1])\nout.mkdir(parents=True, exist_ok=False)',
+    'out = Path(' + repr(str(out)) + ')',
+)
+ns = {'__file__': str(source), '__name__': '_d1_ci_native_helpers'}
+exec(compile(prefix, str(source), 'exec'), ns)
+Base, Clock, Window, native = (
+    ns['FieldProbe'],
+    ns['Clock'],
+    ns['Window'],
+    ns['native_button'],
+)
+from d1_prepare_fixture import prepare
+from nte_gear_optimizer_app import console_plans as C
+from types import SimpleNamespace
+
+
+def pointer(x, y, pressed=None):
+    target = SimpleNamespace(center_x=x, center_y=y, to_window=lambda x, y: (x, y))
+    native(target, pressed)
+
+
+class ConsoleProbe(Base):
+    @property
+    def user_data_dir(self):
+        return str(out / 'app_data')
+
+    def build(self):
+        prepare(out / 'app_data')
+        return super().build()
+
+    def wait(self, predicate, message, seconds=20):
+        deadline = time.monotonic() + seconds
+        while not predicate():
+            assert time.monotonic() < deadline, message
+            yield 0.03
+
+    def action(self, prefix):
+        yield from self.wait(lambda: bool(self.active_debug), 'dialog missing')
+        matches = [
+            b for name, b in self.active_debug[1].items() if name.startswith(prefix)
+        ]
+        assert len(matches) == 1, (prefix, list(self.active_debug[1]))
+        button = matches[0]
+        if self.active_debug_scroll:
+            self.active_debug_scroll.scroll_to(button, padding=10, animate=False)
+        yield 0.2
+        self.click(button)
+        yield 0.2
+
+    def tap_point(self, x, y):
+        pointer(x, y)
+        yield 0.08
+        pointer(x, y, True)
+        yield 0.08
+        pointer(x, y, False)
+        yield 0.15
+
+    def cell(self, row, col):
+        board = self.inventory_menu.console.board
+        x, y = board.to_window(*board.pos)
+        unit = board.width / 5
+        return x + (col - 0.5) * unit, y + (5.5 - row) * unit
+
+    def drag(self, start, target, *, invalid=False, visual=False):
+        pointer(*start)
+        yield 0.1
+        pointer(*start, True)
+        yield 0.45
+        for i in range(1, 13):
+            x = start[0] + (target[0] - start[0]) * i / 12
+            y = start[1] + (target[1] - start[1]) * i / 12
+            pointer(x, y)
+            yield 0.025
+        if visual:
+            self.capture_view(out, 'drag')
+        pointer(*target, False)
+        yield 0.2
+
+    def scenarios(self):
+        yield 0.5
+        self.click(self.settings_button)
+        yield 0.2
+        yield from self.action('Inventar')
+        yield from self.wait(
+            lambda: self.inventory_menu.store is not None, 'inventory load', 60
+        )
+        yield from self.action('Konsole planen')
+        console = self.inventory_menu.console
+        yield from self.wait(
+            lambda: console.popup is not None and console.selector.rows,
+            'console not visible',
+        )
+        assert len(self.inventory_menu.store.records) == 2000
+        assert console.board.width / 5 >= 48
+        assert console.selector.height >= 48
+        for number in range(1, 5):
+            self.click(console.config_button)
+            yield 0.2
+            yield from self.action('Typ ' + str(number))
+            yield from self.wait(
+                lambda: (
+                    console.popup is not None
+                    and console.plan['mask_id'].endswith(str(number))
+                ),
+                'mask selection',
+            )
+            self.capture_view(out, 'type_' + str(number))
+            yield 0.1
+        self.click(console.config_button)
+        yield 0.2
+        yield from self.action('Typ 2')
+        yield 0.2
+        first = next(
+            row
+            for row in console.selector.rendered_rows()
+            if console.row_by_id[row[0]]['shape_id'] == 'SHAPE_HORIZONTAL_2'
+        )
+        identifier = first[0]
+        self.click(first[2])
+        yield from self.wait(
+            lambda: console.selected == identifier, 'tap module selects'
+        )
+        yield from self.tap_point(*self.cell(2, 1))
+        assert C.placement(console.plan, identifier)['row'] == 2
+        self.evidence.append({'tap_placement': 'PASS'})
+        # A real held OS pointer moves an existing placed module.
+        start = self.cell(2, 1)
+        x, y = self.cell(4, 3)
+        unit = console.board.width / 5
+        # Horizontal2 height is one cell; ghost remains48dp above pointer.
+        target = (x, y - unit / 2 - 48)
+        yield from self.drag(start, target)
+        assert (
+            C.placement(console.plan, identifier)['row'],
+            C.placement(console.plan, identifier)['column'],
+        ) == (4, 3)
+        self.evidence.append({'drag_existing': 'PASS'})
+        (out / 'drag_profile.json').write_text(
+            json.dumps(console.last_drag_profile, indent=2),
+            encoding='utf-8',
+            newline='\n',
+        )
+        yield from self.drag(self.cell(4, 3), target, visual=True)
+        # Real list hold, distinct module; reject an out-of-board drop without loss.
+        import ctypes
+
+        scroll = console.selector
+        x, y = scroll.to_window(scroll.center_x, scroll.center_y)
+        pointer(x, y)
+        yield 0.08
+        ctypes.windll.user32.mouse_event(0x0800, 0, 0, -120, 0)
+        yield 0.3
+
+        def visible_row(row):
+            x, y = row[2].to_window(row[2].center_x, row[2].center_y)
+            xx, yy = scroll.to_window(*scroll.pos)
+            return (
+                row[0] != identifier
+                and xx <= x <= xx + scroll.width
+                and yy <= y <= yy + scroll.height
+            )
+
+        second = next(row for row in scroll.rendered_rows() if visible_row(row))
+        sx, sy = second[2].to_window(second[2].center_x, second[2].center_y)
+        before = json.dumps(console.plan, sort_keys=True)
+        yield from self.drag(
+            (sx, sy), (Window.width - 4, Window.height - 4), invalid=True
+        )
+        assert json.dumps(console.plan, sort_keys=True) == before
+        assert console.notice in ('außerhalb', 'Feld gesperrt')
+        self.capture_view(out, 'rejected')
+        self.evidence.append({'rejected_drop_preserves_plan': 'PASS'})
+        # Ordinary swipe in the list does not start a hold-drag.
+        scroll = console.selector
+        x, y = scroll.to_window(scroll.center_x, scroll.center_y)
+        before_count = len(console.plan['placements'])
+        pointer(x, y, True)
+        yield 0.02
+        for dy in [15, 30, 45, 60]:
+            pointer(x, y + dy)
+            yield 0.02
+        pointer(x, y + 60, False)
+        yield 0.2
+        assert not console.root.drag and len(console.plan['placements']) == before_count
+        self.evidence.append({'swipe_not_drag': 'PASS'})
+        # Performance window: no screenshots/file export during gestures.
+        profiles = []
+        for direction in [1, -1, 1, -1]:
+            x, y = scroll.to_window(scroll.center_x, scroll.center_y)
+            pointer(x, y, True)
+            yield 0.02
+            for n in range(1, 19):
+                pointer(x, y + direction * n * 3)
+                yield 0.016
+            pointer(x, y + direction * 54, False)
+            yield 0.3
+            profiles.append(
+                {
+                    'columns': self.debug.frame_profiler.columns,
+                    'rows': list(self.debug.frame_profiler.rows),
+                }
+            )
+        rows = list(self.debug.frame_profiler.rows)
+        (out / 'frame_profile.json').write_text(
+            json.dumps(
+                {
+                    'profiles': profiles,
+                    'scope': 'Only separate real-pointer scroll gestures; screenshot scenario outside this measurement.',
+                },
+                indent=2,
+            ),
+            encoding='utf-8',
+            newline='\n',
+        )
+        self.capture_view(out, 'console_2000')
+        # Full fixture is independently constructed through the unchanged core.
+        full = C.new_plan('AKANE', 'Full synthetic fixture')
+        for index, record in enumerate(self.inventory_menu.store.records[:10]):
+            row, column = (
+                (2 + index // 2, 1 + (index % 2) * 2)
+                if index < 8
+                else (2 + (index - 8) * 2, 5)
+            )
+            assert C.set_piece(full, record, row, column) is None
+        console.plan = full
+        console.refresh()
+        yield 0.2
+        self.capture_view(out, 'full_console_fixture')
+        assert C.plan_summary(full, self.inventory_menu.store.records)['occupied'] == 20
+        # Form UI is reached with real button presses; no direct dispatch.
+        console.close()
+        self.inventory_menu.edit(self.inventory_menu.store.records[0])
+        yield 0.2
+        yield from self.action('Form:')
+        self.capture_view(out, 'shape_selection')
+        yield 0.1
+        texts = [b.text for b in self.active_debug[1].values()]
+        assert not any('SHAPE_' in text for text in texts) and len(texts) == 13
+        self.evidence.append(
+            {
+                'shape_labels_drawings': 'PASS',
+                'modules': 2000,
+                'size': size,
+                'font': font,
+            }
+        )
+
+
+app = ConsoleProbe()
+app.run()
+assert app.result['status'] == 'PASS', app.result

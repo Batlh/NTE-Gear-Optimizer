@@ -51,6 +51,9 @@ class InventorySelector(ResponsiveScrollView):
         self.bind(size=self._geometry_trigger, scroll_y=self._viewport_changed)
         self._geometry_trigger()
 
+    def make_row(self):
+        return SelectorRow(size_hint=(None, None))
+
     def _geometry(self, *args):
         self.geometry_active = True
         self.pool_stats['geometry_updates'] += 1
@@ -60,7 +63,7 @@ class InventorySelector(ResponsiveScrollView):
         )
         needed = min(len(self.entries), ceil(self.height / self.stride) + 3)
         while len(self.pool) < needed:
-            row = SelectorRow(size_hint=(None, None))
+            row = self.make_row()
             self.pool.append(row)
             self.layout_manager.add_widget(row)
             # Keep original live canvas. The retained row-FBO experiment was

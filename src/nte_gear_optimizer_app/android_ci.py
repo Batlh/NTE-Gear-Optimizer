@@ -348,6 +348,8 @@ def install_probe(app):
             },
             'debug_button': rect(app.debug_button),
             'settings_button': rect(app.settings_button),
+            'console': app.inventory_menu.console.snapshot(rect),
+            'console_data_dir': str(app.user_data_dir),
             'inventory': {
                 'take_button_layout': {
                     key: {

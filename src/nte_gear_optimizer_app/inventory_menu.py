@@ -34,6 +34,9 @@ class InventoryMenu:
         self.selected_type = 'MODULE'
         self.show_archived = False
         self.selector_popup = None
+        from .console_menu import ConsoleMenu
+
+        self.console = ConsoleMenu(self)
         from .result_warmup import ResultTextureWarmup
         from kivy.clock import Clock
 
@@ -132,6 +135,7 @@ class InventoryMenu:
         self.p.submit(load, done)
 
     def suspend(self):
+        self.console.suspend()
         self.selector_warmup.cancel('BACKGROUND_OR_STOPPED')
 
     def resume(self):
@@ -150,6 +154,7 @@ class InventoryMenu:
         self.settings.popup(
             'Inventar',
             [
+                ('Konsole planen', self.console.enter),
                 ('Module', lambda: self.type_menu('MODULE')),
                 ('Kassetten', lambda: self.type_menu('CARTRIDGE')),
                 ('Arks', lambda: self.type_menu('ARK')),
@@ -173,11 +178,18 @@ class InventoryMenu:
             ],
         )
 
-    def select(self, title, entries, callback, current=None, *, pooled=False):
+    def select(
+        self, title, entries, callback, current=None, *, pooled=False, private=False
+    ):
         self.app.selector_specs[title] = (entries, current)
         self.app.open_selector(title, entries, callback, inventory_pool=pooled)
         if self.app.active_selector is not None:
             popup = self.app.active_selector[1]
+            selector = self.app.active_selector[2]
+            selector.private_labels = private
+            if private:
+                for _, _, row in selector.rendered_rows():
+                    row._nte_diagnostic_label = 'Konsole: Planauswahl'
             import weakref
 
             self.selector_popup = weakref.ref(popup)
@@ -281,7 +293,25 @@ class InventoryMenu:
 
     def form(self):
         actions = []
+        record = self.draft.record
+        if record['record_type'] == 'MODULE':
+            from .console_plans import geometry
+
+            native = fact_value(record['native_shape_id'])
+            shape = geometry()['shapes'].get(native)
+            if shape and fact_value(record['module_type']) not in (
+                None,
+                shape['module_type'],
+            ):
+                actions.append(
+                    (
+                        'Hinweis: Typ und Form widersprechen sich; Speichern bleibt möglich.',
+                        self.form,
+                    )
+                )
         for spec in fields(self.draft.record, self.app.vm.catalog):
+            if spec['path'] == 'native_shape_id':
+                spec = {**spec, 'label': 'Form'}
             parent, key = pointer(self.draft.record, spec['path'])
             value = fact_value(parent[key])
             shown = (
@@ -291,6 +321,12 @@ class InventoryMenu:
                 if type(value) is int
                 else str(value)
             )
+            if spec['path'] == 'native_shape_id' and value is not None:
+                from .console_plans import geometry
+
+                shown = (
+                    geometry()['shapes'].get(value, {}).get('name', 'Form unbekannt')
+                )
             text = (
                 {
                     'UNKNOWN': 'unbekannt',
@@ -311,6 +347,9 @@ class InventoryMenu:
 
     def edit_field(self, spec):
         path = spec['path']
+        if path == 'native_shape_id':
+            self.console.shape_choice(spec)
+            return
         if spec['kind'] == 'choice':
             entries = [('unbekannt', None)] + sorted(
                 [
@@ -611,7 +650,25 @@ class InventoryMenu:
 
     def confirm_delete(self, record):
         self.p.flush()
+        if self.console.store is None:
+            from .console_plans import ConsolePlanStore
+
+            def loaded(store):
+                self.console.store = store
+                self.confirm_delete(record)
+
+            self.p.submit(
+                lambda: ConsolePlanStore(self.app.user_data_dir).load(), loaded
+            )
+            return
         refs = self.references(record['id'])
+        refs += [
+            'Konsole: ' + name for name in self.console.store.references(record['id'])
+        ]
+        if self.console.store.read_only:
+            refs.append(
+                'Konsolenpläne nicht prüfbar; gespeicherte Plätze bleiben erhalten.'
+            )
         self.info_dialog(
             'Endgültig löschen? Vergleichswerte bleiben erhalten.',
             refs or ['Keine betroffenen Vergleiche.'],

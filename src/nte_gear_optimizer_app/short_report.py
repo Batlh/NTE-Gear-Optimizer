@@ -264,6 +264,10 @@ def render_short_report(payload):
         json.dumps(
             value.get('selector_summary', {}), ensure_ascii=False, separators=(',', ':')
         ),
+        'Konsolenraster (Gesten, Ablehnungen und Zeiten):',
+        json.dumps(
+            value.get('console_summary', {}), ensure_ascii=False, separators=(',', ':')
+        ),
         'Importe (Dauer, Mengen und Abbruch):',
         json.dumps(
             value.get('import_summary', {}), ensure_ascii=False, separators=(',', ':')

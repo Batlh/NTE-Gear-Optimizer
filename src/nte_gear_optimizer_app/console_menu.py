@@ -1,0 +1,641 @@
+"""Console editor: user places inventory modules, never recommends gear."""
+
+from copy import deepcopy
+from time import perf_counter
+import uuid
+from kivy.metrics import dp
+from kivy.uix.boxlayout import BoxLayout
+from kivy.uix.modalview import ModalView
+from . import console_plans as C
+from .console_widgets import (
+    ConsoleBoard,
+    ConsoleTouchRoot,
+    ConsoleModuleList,
+    ShapeGlyph,
+)
+from .design_tokens import rgba
+from .design_widgets import DesignTextInput
+from .inventory_codec import fact_value
+from .inventory_fields import display_choice
+from .inventory_canonical import display_number
+
+
+class ConsoleMenu:
+    def __init__(self, inventory):
+        self.inventory = inventory
+        self.app = inventory.app
+        self.store = None
+        self.plan = None
+        self.popup = self.root = self.board = self.selector = None
+        self.selected = None
+        self.row_by_id = {}
+        self.shape_filter = self.type_filter = None
+        self.notice = ''
+        self._summary = None
+        self.last_drag_profile = None
+        profiler = self.app.debug.frame_profiler
+        original_active = profiler.active
+        profiler.active = lambda: (
+            original_active() or bool(self.popup and self.root and self.root.drag)
+        )
+
+    def snapshot(self, rect):
+        if not self.popup:
+            return None
+        return {
+            'board': rect(self.board),
+            'config': rect(self.config_button),
+            'plan_actions': rect(self.plan_button),
+            'footer': rect(self.footer),
+            'list': rect(self.selector),
+            'plan': deepcopy(self.plan),
+            'selected': self.selected,
+            'dragging': bool(self.root.drag),
+            'notice': self.notice,
+            'rows': [
+                {'id': i, 'name': n, 'rect': rect(w)}
+                for i, n, w in self.selector.rendered_rows()
+            ],
+            'pool_stats': dict(self.selector.pool_stats),
+            'last_drag_profile': self.last_drag_profile,
+            'summary': self._summary,
+        }
+
+    def emit(self, event, **fields):
+        # Never pass piece IDs/names/stat values to console diagnostics.
+        self.inventory.p.emit(event, **fields)
+
+    def shape(self, record):
+        return fact_value(record.get('native_shape_id'))
+
+    def record(self, identifier):
+        return next(
+            (
+                r
+                for r in self.inventory.store.records
+                if r['id'] == identifier
+                and r['id'] not in self.inventory.store.archived
+                and r['record_type'] == 'MODULE'
+            ),
+            None,
+        )
+
+    def enter(self):
+        if self.store is not None:
+            self.open_current()
+            return
+
+        def loaded(store):
+            self.store = store
+            self.open_current()
+            if store.notices:
+                self.inventory.settings.show_messages('Planhinweise', store.notices)
+
+        self.inventory.p.submit(
+            lambda: C.ConsolePlanStore(self.app.user_data_dir).load(), loaded
+        )
+
+    def open_current(self):
+        current = next(
+            (p for p in self.store.plans if p['id'] == self.store.current_id), None
+        )
+        self.plan = (
+            deepcopy(current)
+            if current
+            else C.new_plan(
+                self.app.vm.character_id
+                if hasattr(self.app.vm, 'character_id')
+                else None
+            )
+        )
+        if current is None:
+            self.save()
+        self.show()
+
+    def close(self):
+        if self.root:
+            self.root.cancel('VIEW_CLOSED')
+        if self.selector:
+            self.selector.close()
+        if self.popup:
+            self.popup.dismiss(animation=False)
+            if self.app.active_debug and self.app.active_debug[0] is self.popup:
+                self.app.active_debug = None
+        self.popup = None
+
+    def show(self):
+        self.close()
+        self.selected = None
+        popup = ModalView(
+            size_hint=(0.98, 0.98),
+            auto_dismiss=False,
+            background='',
+            background_color=rgba('surface'),
+        )
+        self.popup = popup
+        root = ConsoleTouchRoot(self)
+        self.root = root
+        self.plan_button = self.app.button(
+            self.plan['name'] + ' · Planaktionen', self.plan_actions
+        )
+        root.add_widget(self.plan_button)
+        self.config_button = self.app.button('', self.setup)
+        self.config_button.height = dp(60)
+        root.add_widget(self.config_button)
+        holder = BoxLayout(size_hint_y=None, height=dp(240))
+        self.board = ConsoleBoard(self)
+        holder.add_widget(self.board)
+        root.add_widget(holder)
+        self.selector = ConsoleModuleList([], self.select_piece, self)
+        root.add_widget(self.selector)
+        self.footer = self.app.button('', self.values)
+        root.add_widget(self.footer)
+        popup.add_widget(root)
+        self.app.active_debug = (
+            popup,
+            {'Zurück': self.app.button('Zurück', self.leave)},
+        )
+        popup.bind(on_dismiss=lambda *_: root.cancel('MODAL_DISMISSED'))
+        popup.open(animation=False)
+        self.app.debug.trace.attach_tree(popup)
+        self.app.debug.scroll_observer.attach(self.selector, 'console_modules')
+        for button in [self.plan_button, self.config_button, self.footer]:
+            from kivy.metrics import sp
+
+            button._nte_diagnostic_label = 'Konsole: Bedienfeld'
+            button.font_size = sp(13)
+            button.bind(
+                width=lambda w, v: setattr(
+                    w, 'text_size', (max(dp(1), v - dp(16)), None)
+                )
+            )
+            button.text_size = (max(dp(1), button.width - dp(16)), None)
+        self.refresh()
+        self.app.debug.frame_profiler.queue_inventory(popup, 'console_editor')
+
+    def refresh(self):
+        if not self.popup:
+            return
+        start = perf_counter()
+        records = self.inventory.store.records
+        archived = self.inventory.store.archived
+        self._summary = C.plan_summary(self.plan, records, archived)
+        ch = C.character_geometry(self.plan['character_id'])
+        name = ch['name'] if ch else 'Charakter wählen'
+        proof = (
+            'im Spiel bestätigt'
+            if ch and ch['evidence']['EvidenceStatus'].startswith('CONFIRMED_IN_GAME')
+            else 'aus Guides'
+            if ch
+            else 'manuell wählbar'
+        )
+        expected = ch['mask_id'] if ch else None
+        mask = self.plan['mask_id']
+        label = 'Typ ' + mask[-1] if mask else 'Typ wählen'
+        if expected and expected != mask:
+            proof += ' · manuell geändert'
+        self.config_button.text = name + ' · ' + label + '\n' + proof
+        self.plan_button.text = self.plan['name'] + ' · Planaktionen'
+        self.footer.text = (
+            (self.notice + ' · ' if self.notice else '')
+            + str(self._summary['occupied'])
+            + '/20 · Werte / Zurück'
+        )
+        self.footer.height = dp(48)
+        self.board.redraw()
+        rows = C.module_rows(
+            self.plan, records, archived, self.shape_filter, self.type_filter
+        )
+        self.row_by_id = {r['record']['id']: r for r in rows}
+        entries = []
+        for r in rows:
+            rec = r['record']
+            shape = C.geometry()['shapes'].get(r['shape_id'])
+            name = shape['name'] if shape else 'Form ergänzen'
+            rarity = fact_value(rec['rarity']) or '?'
+            level = fact_value(rec['enhancement_level'])
+            level = '?' if level is None else str(level)
+            values = []
+            for key, short in [('STAT_ATK', 'ANG'), ('STAT_HP', 'LP')]:
+                value = fact_value(rec['main_stats'][key]['value'])
+                values.append(
+                    short + ' ' + ('?' if value is None else display_number(value))
+                )
+            state = 'passt noch' if r['fits'] else 'kein Platz'
+            if r['equipped_here']:
+                state = 'hier ausgerüstet · ' + state
+            entries.append(
+                (
+                    name
+                    + ' · '
+                    + rarity
+                    + ' +'
+                    + level
+                    + '\n'
+                    + ' / '.join(values)
+                    + ' · '
+                    + state,
+                    rec['id'],
+                )
+            )
+        self.selector.entries = tuple(entries)
+        self.selector.rows = {}
+        self.selector._geometry_trigger()
+        elapsed = (perf_counter() - start) * 1000
+        self.emit(
+            'performance',
+            operation='console_refresh',
+            duration_ms=round(elapsed, 3),
+            over_100_ms=elapsed > 100,
+        )
+
+    def placement_warning(self, identifier):
+        return bool(
+            self._summary
+            and (
+                self._summary['layout_issue']
+                or any(n['item_id'] == identifier for n in self._summary['notes'])
+            )
+        )
+
+    def save(self):
+        snapshot = deepcopy(self.plan)
+
+        def done(result):
+            if result:
+                self.notice = 'Plan konnte nicht gesichert werden; andere Ansichten bleiben nutzbar'
+                self.refresh()
+
+        def work():
+            try:
+                self.store.put(snapshot)
+                return None
+            except Exception as error:
+                return str(error)
+
+        self.inventory.p.submit(work, done)
+
+    def select_piece(self, identifier):
+        record = self.record(identifier)
+        if record is None:
+            return
+        if self.shape(record) not in C.geometry()['shapes']:
+            self.inventory.edit(record)
+            return
+        self.selected = identifier
+        self.notice = 'Passendes Startfeld antippen'
+        self.board.redraw()
+        self.footer.text = self.notice + ' · Werte / Zurück'
+        assigned = [
+            r
+            for r in self.inventory.store.records
+            if r['record_type'] == 'ASSIGNMENT'
+            and r['id'] not in self.inventory.store.archived
+            and r.get('item_id') == identifier
+            and r['relationship'] == 'EQUIPPED'
+        ]
+        if any(
+            fact_value(r['character_id'])
+            not in {
+                self.plan['character_id'],
+                (C.character_geometry(self.plan['character_id']) or {}).get(
+                    'research_id'
+                ),
+            }
+            for r in assigned
+        ):
+            self.notice = 'Bei anderem Charakter ausgerüstet – Setzen bleibt möglich'
+            self.footer.text = self.notice
+
+    def drop(self, identifier, row, column):
+        token = self.app.debug.performance.start('console_action')
+        record = self.record(identifier)
+        reason = (
+            'Stück entfernt'
+            if record is None
+            else C.set_piece(self.plan, record, row, column)
+        )
+        if reason:
+            self.notice = reason
+            self.emit('console_drop_rejected', reason=reason)
+        else:
+            self.notice = 'Gesetzt'
+            self.selected = None
+            self.save()
+            self.emit('console_drop_accepted')
+        self.refresh()
+        self.app.debug.performance.finish(token, frame=True)
+
+    def back(self):
+        if not self.popup:
+            return False
+        if self.root.drag or self.root.pending:
+            self.root.cancel('BACK')
+            return True
+        if self.selected:
+            self.selected = None
+            self.notice = 'Auswahl beendet'
+            self.footer.text = 'Auswahl beendet · Werte / Zurück'
+            self.board.redraw()
+            return True
+        return False
+
+    def suspend(self):
+        if self.root:
+            self.root.cancel('BACKGROUND_OR_SCREEN_OFF')
+
+    def leave(self):
+        self.save()
+        self.close()
+        self.inventory.menu()
+
+    def setup(self):
+        self.close()
+        actions = [('Charakter wählen', self.choose_character)]
+        for mask in C.geometry()['masks']:
+            actions.append(('Typ ' + mask[-1], lambda m=mask: self.set_mask(m)))
+        actions.extend(
+            [
+                ('Form filtern', self.choose_shape_filter),
+                ('Typ filtern', self.choose_type_filter),
+                ('Zurück', self.show),
+            ]
+        )
+        popup = self.inventory.settings.popup('Charakter / Konsolentyp', actions)
+        self.draw_action_shapes(
+            popup, [C.usable(m) for m in C.geometry()['masks']], offset=1
+        )
+
+    def draw_action_shapes(self, popup, shapes, offset=0):
+        # Draw our own coordinate silhouettes beside actual buttons, never screenshots.
+        buttons = list(self.app.active_debug[1].values())
+        for button, cells in zip(buttons[offset:], shapes):
+            glyph = ShapeGlyph(cells, size_hint=(None, None), size=(dp(38), dp(38)))
+            button.add_widget(glyph)
+
+            def position(b, *_, g=glyph):
+                g.pos = (b.x + dp(6), b.center_y - dp(19))
+
+            button.bind(pos=position, size=position)
+            position(button)
+            button.padding = (dp(46), dp(8))
+            button.halign = 'center'
+
+    def choose_character(self):
+        entries = [
+            (r['CharacterName'], r['CharacterID'])
+            for r in self.app.vm.catalog['Characters']
+        ]
+        entries.append(('Unbekannter Charakter / manuell', None))
+
+        def choose(value):
+            self.plan['character_id'] = value
+            ch = C.character_geometry(value)
+            if ch:
+                self.plan['mask_id'] = ch['mask_id']
+            self.save()
+            self.show()
+
+        self.inventory.select('Charakter der Konsole', entries, choose)
+
+    def set_mask(self, mask):
+        self.plan['mask_id'] = mask
+        self.save()
+        self.notice = 'Vorhandene Platzierungen bleiben erhalten'
+        self.show()
+
+    def choose_shape_filter(self):
+        self.close()
+        entries = [('Alle Formen', None)] + [
+            (r['name'], k) for k, r in C.geometry()['shapes'].items()
+        ]
+        self.inventory.select(
+            'Formfilter', entries, lambda value: self.set_filter('shape_filter', value)
+        )
+
+    def choose_type_filter(self):
+        self.close()
+        self.inventory.select(
+            'Typfilter',
+            [('Alle Typen', None)] + [(k, k) for k in ['II', 'III', 'IV']],
+            lambda value: self.set_filter('type_filter', value),
+        )
+
+    def set_filter(self, key, value):
+        setattr(self, key, value)
+        self.show()
+
+    def piece_actions(self, identifier):
+        self.close()
+        record = self.record(identifier)
+        notes = [
+            n['status']
+            for n in C.plan_summary(
+                self.plan, self.inventory.store.records, self.inventory.store.archived
+            )['notes']
+            if n['item_id'] == identifier
+        ]
+        actions = []
+        if record:
+            actions.extend(
+                [
+                    ('Werte ansehen', lambda: self.show_piece_values(record)),
+                    ('Verschieben', lambda: self.select_and_show(identifier)),
+                ]
+            )
+        actions.extend(
+            [
+                ('Aus Plan entfernen', lambda: self.remove(identifier)),
+                ('Zurück', self.show),
+            ]
+        )
+        self.inventory.settings.popup(
+            'Modul im Plan' + ('\n' + '; '.join(notes) if notes else ''), actions
+        )
+
+    def show_piece_values(self, record):
+        from .inventory_adapter import components
+
+        rows = []
+        for _, node, active in components(record):
+            stat = fact_value(node['stat_id'])
+            value = fact_value(node['value'])
+            unit = fact_value(node['unit'])
+            rows.append(
+                (
+                    display_choice('', stat or 'Stat unbekannt', self.app.vm.catalog)
+                    + ': '
+                    + ('unbekannt' if value is None else display_number(value))
+                    + ' '
+                    + (unit or '?')
+                    + (
+                        ' · gesperrt'
+                        if active is False
+                        else ' · Freischaltung unbekannt'
+                        if active is None
+                        else ''
+                    ),
+                    self.show,
+                )
+            )
+        rows.append(('Zurück', self.show))
+        self.inventory.settings.popup('Modulwerte', rows)
+        for button in self.app.active_debug[1].values():
+            button._nte_diagnostic_label = 'Konsole: Werteanzeige'
+
+    def select_and_show(self, identifier):
+        self.show()
+        self.select_piece(identifier)
+
+    def remove(self, identifier):
+        C.remove_piece(self.plan, identifier)
+        self.save()
+        self.show()
+
+    def values(self):
+        self.close()
+        r = C.plan_summary(
+            self.plan, self.inventory.store.records, self.inventory.store.archived
+        )
+        actions = []
+        for row in r['totals']:
+            label = display_choice('', row['stat_id'], self.app.vm.catalog)
+            label += (
+                ': '
+                + ('mindestens ' if row['at_least'] else '')
+                + display_number(row['value'])
+                + ' '
+                + row['unit']
+            )
+            if row['missing']:
+                label += ' · ' + str(row['missing']) + ' Angaben fehlen'
+            actions.append((label, self.show))
+        actions.extend(
+            [
+                (
+                    str(r['occupied']) + ' von 20 Feldern · ' + str(r['types']),
+                    self.show,
+                ),
+                ('Unbekannte Angaben: ' + str(r['unknown_components']), self.show),
+                ('Set-Effekte und Konsolenbonus fehlen. Keine Bewertung.', self.show),
+                ('Pläne noch ohne Export / Import.', self.show),
+                ('Zurück zur Konsole', self.show),
+                ('Zurück zum Inventar', self.leave),
+            ]
+        )
+        self.inventory.settings.popup('Werte der gesetzten Module', actions)
+        for button in self.app.active_debug[1].values():
+            button._nte_diagnostic_label = 'Konsole: Werteanzeige'
+
+    def plan_actions(self):
+        self.close()
+        actions = [
+            ('Pläne öffnen', self.choose_plan),
+            ('Neuer Plan', self.create_plan),
+            ('Umbenennen', self.rename),
+            ('Kopieren', self.copy_plan),
+            ('Alles leeren …', self.confirm_clear),
+            ('Plan löschen …', self.confirm_delete),
+            ('Zurück zur Konsole', self.show),
+            ('Zurück zum Inventar', self.leave),
+        ]
+        self.inventory.settings.popup('Planaktionen', actions)
+
+    def choose_plan(self):
+        entries = [(p['name'], p['id']) for p in self.store.plans]
+
+        def selected(identifier):
+            self.plan = deepcopy(
+                next(p for p in self.store.plans if p['id'] == identifier)
+            )
+            self.save()
+            self.show()
+
+        self.inventory.select('Gespeicherte Pläne', entries, selected, private=True)
+
+    def create_plan(self):
+        self.plan = C.new_plan(self.plan['character_id'])
+        self.save()
+        self.show()
+
+    def copy_plan(self):
+        self.plan = deepcopy(self.plan)
+        self.plan['id'] = str(uuid.uuid4())
+        self.plan['name'] += ' (Kopie)'
+        self.save()
+        self.show()
+
+    def rename(self):
+        widget = DesignTextInput(
+            text=self.plan['name'],
+            multiline=False,
+            size_hint_y=None,
+            height=dp(52),
+            font_name='NTEText',
+        )
+
+        def accept():
+            if widget.text.strip():
+                self.plan['name'] = widget.text.strip()
+                self.save()
+                self.show()
+
+        popup = self.inventory.settings.popup(
+            'Planname', [('Übernehmen', accept), ('Abbrechen', self.show)]
+        )
+        popup.children[0].add_widget(widget, index=1)
+        widget._nte_diagnostic_label = 'Konsole: Planname'
+        self.inventory.settings.name_input = widget
+
+    def confirm_clear(self):
+        def yes():
+            self.plan['placements'] = []
+            self.save()
+            self.show()
+
+        self.inventory.settings.popup(
+            'Alle Module aus diesem Plan entfernen?',
+            [('Leeren bestätigen', yes), ('Abbrechen', self.show)],
+        )
+
+    def confirm_delete(self):
+        def yes():
+            identifier = self.plan['id']
+            self.inventory.p.submit(
+                lambda: self.store.delete(identifier, confirmed=True),
+                lambda _: self.open_current(),
+            )
+
+        self.inventory.settings.popup(
+            'Diesen Plan löschen? Inventar bleibt erhalten.',
+            [('Löschen bestätigen', yes), ('Abbrechen', self.show)],
+        )
+
+    def shape_choice(self, spec):
+        self.close()
+        shapes = C.geometry()['shapes']
+
+        def chosen(identifier):
+            self.inventory.draft.set_value('native_shape_id', identifier)
+            kind = fact_value(self.inventory.draft.record['module_type'])
+            if kind is None:
+                self.inventory.draft.set_value(
+                    'module_type', shapes[identifier]['module_type']
+                )
+            self.inventory.form()
+
+        actions = [
+            (r['name'] + ' · Typ ' + r['module_type'], lambda key=k: chosen(key))
+            for k, r in shapes.items()
+        ]
+        actions.append(
+            (
+                'Form unbekannt',
+                lambda: (
+                    self.inventory.draft.set_unknown('native_shape_id'),
+                    self.inventory.form(),
+                ),
+            )
+        )
+        popup = self.inventory.settings.popup('Modulform wählen', actions)
+        self.draw_action_shapes(popup, [r['cells'] for r in shapes.values()])

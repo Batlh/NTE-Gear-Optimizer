@@ -28,7 +28,11 @@ class DrawProbe:
                     'uid': w.uid,
                     'class': type(w).__name__,
                     'label': next(
-                        (str(x.text)[:120] for x in w.walk() if getattr(x, 'text', '')),
+                        (
+                            str(getattr(x, '_nte_diagnostic_label', x.text))[:120]
+                            for x in w.walk()
+                            if getattr(x, 'text', '')
+                        ),
                         '',
                     ),
                 },

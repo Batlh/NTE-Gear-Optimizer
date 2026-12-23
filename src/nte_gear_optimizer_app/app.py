@@ -410,6 +410,9 @@ class ComparisonApp(App):
     def android_back(self, window, key, *args):
         if key != 27:
             return False
+        inventory = getattr(self, 'inventory_menu', None)
+        if inventory is not None and inventory.console.back():
+            return True
         from .back_navigation import back_action, dialog_cancel_label
 
         keyboard_open = bool(

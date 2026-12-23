@@ -34,6 +34,8 @@ class SelectorRow(RecycleDataViewBehavior, DesignButton):
             variants.note_selector('texture_changes')
 
     def refresh_view_attrs(self, rv, index, data):
+        if getattr(rv, 'private_labels', False):
+            self._nte_diagnostic_label = 'Konsole: Planauswahl'
         variants = getattr(rv, 'render_variants', None)
         if variants is not None:
             variants.note_selector('refresh_view_attrs')

@@ -553,3 +553,17 @@ Noch keine Vorschauadresse/Veröffentlichung. CI-WebKit ersetzt den Gerätetest 
 6. Aktuelles/neues Teil aus Inventar wählen: nur dessen Teilwerte ändern, niemals die aktuellen Gesamtwerte. Fehlende Beiträge bleiben unbekannt. Komma-Anzeige und Nachkommastellen prüfen.
 7. Mit großer Schrift1,3 alle neuen Ansichten/Knöpfe prüfen. Fehlender oder voller Browserspeicher darf den Vergleich nicht sperren; verständlicher Hinweis und JSON-Export bleiben verfügbar. Keine echten Browserdaten ohne separate Zustimmung für den Test löschen.
 8. Nach dem ersten Laden offline starten. Bei verlorenem App-Cache und wieder verfügbarem Netz muss dieselbe Version nachgeladen werden. Bei fehlender Datei ohne Netz verständliche Meldung mit Wiederholen; kein stiller Mischstand.
+
+## Konsole 2D-1 (nach Review, kein Builder-Gerätetest)
+
+- Update ohne Deinstallation: vorhandene Vergleiche und Inventar bleiben erhalten.
+- Inventar → Konsole planen; Charakter wählen, Typ als Bild prüfen, manuell umstellen.
+- Modulform mit Zeichnung erfassen; unbekannter Typ wird ergänzt, Widerspruch bleibt nur Hinweis.
+- Modul tippen und Startfeld wählen; aus Liste halten und ziehen; gesetztes Modul verschieben.
+- Gesperrtes/belegtes Feld oder außerhalb: kurze Erklärung, alter Platz bleibt erhalten.
+- Zweiter Finger, Home, Bildschirm aus und Zurück während Ziehen: kein Verlust oder doppeltes Stück.
+- Plan umbenennen/kopieren, App neu starten; archivierte/geänderte/gelöschte Stücke prüfen.
+- Stat-Summen sind nur Modulwerte, keine Set-Effekte und kein Konsolenbonus. Kein Urteil.
+- 2000 Stücke scrollen/ziehen: Kurzbericht mit Gesten, Ablehnungsgründen, Draw und Reaktionszeiten sichern.
+- Unbekannte Charaktere oder Guidefehler: Typ manuell wählen, keine Sperre.
+- Pläne haben in diesem Stand noch keinen Export/Import.

@@ -99,7 +99,26 @@ class FieldProbe(ComparisonApp):
         self.evidence = []
         self.result = {'status': 'PENDING'}
         self.actions = self.scenarios()
-        Clock.schedule_once(self.advance, 0.8)
+        self.initial_flip_observed = False
+
+        def rendered(*_):
+            if self.initial_flip_observed:
+                return
+            self.initial_flip_observed = True
+            Window.unbind(on_flip=rendered)
+            self.evidence.append({'startup_window_flip_before_input': True})
+            Clock.schedule_once(self.advance, 0.1)
+
+        def deadline(_):
+            if not self.initial_flip_observed:
+                Window.unbind(on_flip=rendered)
+                self.result = {'status': 'FAIL', 'reason': 'NO_INITIAL_WINDOW_FLIP'}
+                self.finish()
+
+        Window.bind(on_flip=rendered)
+        Clock.schedule_once(deadline, 10)
+        # No synthetic draw, focus assignment, widened reaction deadline or
+        # repeated click: the first actual Window flip must occur before input.
 
     def advance(self, dt):
         try:

@@ -124,6 +124,7 @@ class ConsoleMenu:
         self.popup = None
 
     def show(self):
+        self.app.dismiss_keyboard()
         self.close()
         self.selected = None
         popup = ModalView(
@@ -327,7 +328,11 @@ class ConsoleMenu:
         self.app.debug.performance.finish(token, frame=True)
 
     def back(self):
-        if not self.popup:
+        if (
+            not self.popup
+            or not self.app.active_debug
+            or self.app.active_debug[0] is not self.popup
+        ):
             return False
         if self.root.drag or self.root.pending:
             self.root.cancel('BACK')

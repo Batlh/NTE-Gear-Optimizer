@@ -259,7 +259,9 @@ def module_rows(plan, records, archived=(), shape_filter=None, type_filter=None)
                 'record': row,
                 'shape_id': shape,
                 'equipped_here': row['id'] in equipped,
-                'fits': availability[shape] or placement(plan, row['id']) is not None,
+                'fits': bool(possible_places(plan, row['id'], shape))
+                if placement(plan, row['id']) is not None
+                else availability[shape],
             }
         )
     return sorted(

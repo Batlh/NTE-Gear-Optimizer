@@ -318,6 +318,8 @@ class ConsoleProbe(Base):
         )
         profiles = []
         for direction in [1, -1, 1, -1]:
+            metrics = self.debug.scroll_observer.metrics
+            previous_ids = {g['touch_id'] for g in metrics.recent}
             x, y = scroll.to_window(scroll.center_x, scroll.center_y)
             yield from self.position_gesture((x, y), (x, y + direction * 54))
             pointer(x, y, True)
@@ -326,14 +328,31 @@ class ConsoleProbe(Base):
                 pointer(x, y + direction * n * 3)
                 yield 0.016
             pointer(x, y + direction * 54, False)
-            yield 0.3
-            profiles.append(
-                {
-                    'columns': self.debug.frame_profiler.columns,
-                    'rows': list(self.debug.frame_profiler.rows),
-                }
+            yield from self.wait(
+                lambda: metrics.current is None and not self.active_touches,
+                'Measured console scroll did not settle',
+                seconds=30,
             )
-        rows = list(self.debug.frame_profiler.rows)
+            # finish() moves rows into the retained gesture then clears the
+            # transient profiler buffer. Read the actual completed gesture.
+            measured = [
+                g
+                for g in metrics.recent
+                if g['touch_id'] not in previous_ids
+                and g['scroll'] == 'console_modules'
+            ]
+            assert measured, 'No actual completed console scroll measurement'
+            for gesture in measured:
+                profile = gesture.get('frame_profile', {})
+                assert profile.get('rows'), 'Raw completed gesture rows missing'
+                profiles.append(
+                    {
+                        'touch_id': gesture['touch_id'],
+                        'scroll': gesture['scroll'],
+                        'columns': profile['columns'],
+                        'rows': [list(row) for row in profile['rows']],
+                    }
+                )
         (out / 'frame_profile.json').write_text(
             json.dumps(
                 {

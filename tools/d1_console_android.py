@@ -230,6 +230,56 @@ try:
     # Reopen private file without touching inventory/comparison inputs.
     saved = s['console']['plan']
     ui.adb('shell', 'am', 'force-stop', PKG)
+    # Read only this isolated emulator's existing offline journal, after the
+    # process stopped so no writer races. No measurement/screenshot during a
+    # gesture, no new app telemetry, no local device access.
+    log_dir = 'files/nte_debug/logs'
+    names = ui.adb('shell', 'run-as', PKG, 'ls', log_dir).splitlines()
+    console_events = []
+    for name in names:
+        if (
+            name.startswith('events_')
+            and name.endswith('.jsonl')
+            and name[7:-6].isdigit()
+        ):
+            raw = ui.adb('exec-out', 'run-as', PKG, 'cat', log_dir + '/' + name)
+            for line in raw.splitlines():
+                if not line.strip():
+                    continue
+                event = json.loads(line)
+                if (
+                    event.get('event', '').startswith('console_')
+                    or event.get('event') == 'performance'
+                    and event.get('operation', '').startswith('console_')
+                ):
+                    console_events.append(event)
+    console_events.sort(key=lambda row: (row.get('utc', ''), row.get('seq', 0)))
+    latencies = [
+        row['duration_ms']
+        for row in console_events
+        if row.get('event') == 'performance'
+        and row.get('operation') == 'console_action_first_frame'
+    ]
+    assert len(latencies) >= 4, 'Incomplete Android action first-frame evidence'
+    (ui.out / 'console_journal_events.json').write_text(
+        json.dumps(console_events, indent=2) + '\n',
+        encoding='utf-8',
+        newline='\n',
+    )
+    (ui.out / 'action_latency_measurement.json').write_text(
+        json.dumps(
+            {
+                'scope': 'Original retained console_action_first_frame events; Window.on_flip proxy, not physical display presentation.',
+                'samples_ms': latencies,
+                'max_ms': max(latencies),
+                'goal_under_100ms': 'PASS' if max(latencies) < 100 else 'OPEN_NOT_MET',
+            },
+            indent=2,
+        )
+        + '\n',
+        encoding='utf-8',
+        newline='\n',
+    )
     launch()
     settings()
     action('Inventar')

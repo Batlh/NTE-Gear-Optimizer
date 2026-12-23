@@ -306,6 +306,41 @@ class ConsoleProbe(Base):
         yield from self.wait(
             lambda: console.selector.rows, 'Restore original regression'
         )
+        # Stationary holds on first/last visible rows must never place a piece.
+        visible_hold_rows = [
+            entry
+            for entry in console.selector.rendered_rows()
+            if console.selector.y <= entry[2].center_y <= console.selector.top
+        ]
+        assert visible_hold_rows
+        for held_row in [visible_hold_rows[0], visible_hold_rows[-1]]:
+            before_hold = json.dumps(console.plan, sort_keys=True)
+            hx, hy = held_row[2].to_window(held_row[2].center_x, held_row[2].center_y)
+            yield from self.position_gesture((hx, hy), (hx, hy))
+            pointer(hx, hy, True)
+            yield 0.6
+            pointer(hx, hy, False)
+            yield 0.2
+            assert json.dumps(console.plan, sort_keys=True) == before_hold
+            assert console.selected == held_row[0]
+        self.evidence.append({'stationary_holds_first_last': 'PASS'})
+        # A diagonal one-field snap beyond a blocked top/right corner.
+        console.selected = None
+        snap_record = next(
+            rec
+            for rec in self.inventory_menu.store.records
+            if console.shape(rec) == 'SHAPE_VERTICAL_2'
+        )
+        assert C.set_piece(console.plan, snap_record, 3, 2) is None
+        console.refresh()
+        yield 0.1
+        yield from self.drag(self.cell(3, 2), self.cell(1, 6))
+        snapped = C.placement(console.plan, snap_record['id'])
+        assert (snapped['row'], snapped['column']) == (2, 5)
+        self.evidence.append({'diagonal_one_cell_snap': 'PASS'})
+        console.plan['placements'] = []
+        console.refresh()
+        yield 0.1
         first = next(
             row
             for row in console.selector.rendered_rows()

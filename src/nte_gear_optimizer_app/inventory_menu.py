@@ -179,10 +179,25 @@ class InventoryMenu:
         )
 
     def select(
-        self, title, entries, callback, current=None, *, pooled=False, private=False
+        self,
+        title,
+        entries,
+        callback,
+        current=None,
+        *,
+        pooled=False,
+        private=False,
+        on_cancel=None,
     ):
         self.app.selector_specs[title] = (entries, current)
-        self.app.open_selector(title, entries, callback, inventory_pool=pooled)
+        self.app.open_selector(
+            title,
+            entries,
+            callback,
+            inventory_pool=pooled,
+            private=private,
+            on_cancel=on_cancel,
+        )
         if self.app.active_selector is not None:
             popup = self.app.active_selector[1]
             selector = self.app.active_selector[2]

@@ -231,3 +231,29 @@ def test_bounded_work_for_2000_rows_and_unrelated_archived_items():
     result = C.module_rows(p, rows, {rows[0]['id']})
     assert len(result) == 1999 and result[-1]['record']['id'] == '1999'
     assert all(r['fits'] for r in result[:-1])
+
+
+def test_recovered_backup_survives_failure_during_next_save(tmp_path, monkeypatch):
+    from nte_gear_optimizer_app import comparison_storage as storage
+
+    store = C.ConsolePlanStore(tmp_path)
+    p = C.new_plan('AKANE')
+    store.put(p)
+    p['name'] = 'second'
+    store.put(p)
+    store.path.write_bytes(b'corrupted main')
+    recovered = C.ConsolePlanStore(tmp_path).load()
+    assert not recovered.read_only
+    real_replace = storage.os.replace
+
+    def fail_main_promotion(source, target):
+        if Path(target) == store.path:
+            raise OSError('simulated before main promotion')
+        return real_replace(source, target)
+
+    monkeypatch.setattr(storage.os, 'replace', fail_main_promotion)
+    p['name'] = 'not promoted'
+    with pytest.raises(OSError):
+        recovered.put(p)
+    after = C.ConsolePlanStore(tmp_path).load()
+    assert not after.read_only and after.plans[0]['name'] == 'Neuer Plan'

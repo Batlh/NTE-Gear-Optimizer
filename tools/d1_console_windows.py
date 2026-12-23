@@ -240,14 +240,31 @@ class ConsoleProbe(Base):
         assert not console.root.drag and len(console.plan['placements']) == before_count
         self.evidence.append({'swipe_not_drag': 'PASS'})
         # Performance window: no screenshots/file export during gestures.
-        for _ in range(6):
+        preparation_scrolls = []
+        for _ in range(20):
             if console.selector.rows and min(console.selector.rows) >= 12:
                 break
-            x, y = scroll.to_window(scroll.center_x, scroll.center_y)
+            x, y = scroll.to_window(scroll.center_x, scroll.y + scroll.height * 0.2)
+            distance = scroll.height * 0.6
             pointer(x, y)
-            yield 0.08
-            ctypes.windll.user32.mouse_event(0x0800, 0, 0, -1200, 0)
-            yield 0.2
+            yield 0.06
+            pointer(x, y, True)
+            yield 0.02
+            for step in range(1, 13):
+                pointer(x, y + distance * step / 12)
+                yield 0.02
+            pointer(x, y + distance, False)
+            yield 0.15
+            preparation_scrolls.append(
+                {
+                    'scroll_y': scroll.scroll_y,
+                    'first_index': min(scroll.rows),
+                    'do_scroll_y': scroll.do_scroll_y,
+                }
+            )
+        (out / 'scroll_preparation.json').write_text(
+            json.dumps(preparation_scrolls, indent=2), encoding='utf-8', newline='\n'
+        )
         assert min(console.selector.rows) >= 12, (
             'Performance must include the heterogeneous shape section, not just identical fixture rows'
         )
@@ -302,7 +319,7 @@ class ConsoleProbe(Base):
         self.capture_view(out, 'shape_selection')
         yield 0.1
         texts = [b.text for b in self.active_debug[1].values()]
-        assert not any('SHAPE_' in text for text in texts) and len(texts) == 13
+        assert not any('SHAPE_' in text for text in texts) and len(texts) == 14
         self.evidence.append(
             {
                 'shape_labels_drawings': 'PASS',

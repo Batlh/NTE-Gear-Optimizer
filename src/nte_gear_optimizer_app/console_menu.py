@@ -89,7 +89,8 @@ class ConsoleMenu:
             self.store = store
             self.open_current()
             if store.notices:
-                self.inventory.settings.show_messages('Planhinweise', store.notices)
+                self.notice = 'Planhinweise vorhanden'
+                self.refresh()
 
         self.inventory.p.submit(
             lambda: C.ConsolePlanStore(self.app.user_data_dir).load(), loaded
@@ -281,6 +282,7 @@ class ConsoleMenu:
         if record is None:
             return
         if self.shape(record) not in C.geometry()['shapes']:
+            self.close()
             self.inventory.edit(record)
             return
         self.selected = identifier
@@ -401,7 +403,9 @@ class ConsoleMenu:
             self.save()
             self.show()
 
-        self.inventory.select('Charakter der Konsole', entries, choose)
+        self.inventory.select(
+            'Charakter der Konsole', entries, choose, on_cancel=self.show
+        )
 
     def set_mask(self, mask):
         self.plan['mask_id'] = mask
@@ -415,7 +419,10 @@ class ConsoleMenu:
             (r['name'], k) for k, r in C.geometry()['shapes'].items()
         ]
         self.inventory.select(
-            'Formfilter', entries, lambda value: self.set_filter('shape_filter', value)
+            'Formfilter',
+            entries,
+            lambda value: self.set_filter('shape_filter', value),
+            on_cancel=self.show,
         )
 
     def choose_type_filter(self):
@@ -424,6 +431,7 @@ class ConsoleMenu:
             'Typfilter',
             [('Alle Typen', None)] + [(k, k) for k in ['II', 'III', 'IV']],
             lambda value: self.set_filter('type_filter', value),
+            on_cancel=self.show,
         )
 
     def set_filter(self, key, value):
@@ -524,7 +532,7 @@ class ConsoleMenu:
                 ('Unbekannte Angaben: ' + str(r['unknown_components']), self.show),
                 ('Set-Effekte und Konsolenbonus fehlen. Keine Bewertung.', self.show),
                 ('Pläne noch ohne Export / Import.', self.show),
-                ('Zurück zur Konsole', self.show),
+                ('Zurück', self.show),
                 ('Zurück zum Inventar', self.leave),
             ]
         )
@@ -541,9 +549,11 @@ class ConsoleMenu:
             ('Kopieren', self.copy_plan),
             ('Alles leeren …', self.confirm_clear),
             ('Plan löschen …', self.confirm_delete),
-            ('Zurück zur Konsole', self.show),
+            ('Zurück', self.show),
             ('Zurück zum Inventar', self.leave),
         ]
+        if self.store.notices:
+            actions.insert(0, ('Planhinweise', self.plan_notices))
         self.inventory.settings.popup('Planaktionen', actions)
 
     def choose_plan(self):
@@ -556,7 +566,9 @@ class ConsoleMenu:
             self.save()
             self.show()
 
-        self.inventory.select('Gespeicherte Pläne', entries, selected, private=True)
+        self.inventory.select(
+            'Gespeicherte Pläne', entries, selected, private=True, on_cancel=self.show
+        )
 
     def create_plan(self):
         self.plan = C.new_plan(self.plan['character_id'])
@@ -591,6 +603,12 @@ class ConsoleMenu:
         popup.children[0].add_widget(widget, index=1)
         widget._nte_diagnostic_label = 'Konsole: Planname'
         self.inventory.settings.name_input = widget
+        widget.bind(
+            focus=lambda w, value: self.emit(
+                'console_private_input', focused=bool(value)
+            ),
+            text=lambda w, _: self.emit('console_private_input', focused=bool(w.focus)),
+        )
 
     def confirm_clear(self):
         def yes():
@@ -642,5 +660,13 @@ class ConsoleMenu:
                 ),
             )
         )
+        actions.append(('Zurück', self.inventory.form))
         popup = self.inventory.settings.popup('Modulform wählen', actions)
         self.draw_action_shapes(popup, [r['cells'] for r in shapes.values()])
+
+    def plan_notices(self):
+        self.close()
+        actions = [(note, self.show) for note in self.store.notices] + [
+            ('Zurück', self.show)
+        ]
+        self.inventory.settings.popup('Planhinweise', actions)

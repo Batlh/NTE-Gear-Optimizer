@@ -29,3 +29,26 @@ def test_console_trace_and_summary_have_counts_but_no_item_values_or_names(tmp_p
     assert data['console_summary']['drag_count'] == 1
     assert data['console_summary']['rejected_reasons'] == ['Feld belegt']
     assert data['console_summary']['action_frame_ms'] == [12]
+
+
+def test_short_report_redacts_plan_name_ime_but_full_report_keeps_raw_evidence(
+    tmp_path,
+):
+    journal = DebugJournal(tmp_path)
+    journal.emit('console_private_input', focused=True)
+    journal.emit('sdl_input_raw', text='PRIVATE_PLAN_NAME', action='commit')
+    journal.emit('console_private_input', focused=False)
+    journal.emit(
+        'android_input_connection', text='PRIVATE_PLAN_NAME', method='commitText'
+    )
+    short = journal.report({}, {}, full=False)
+    full = journal.report({}, {}, full=True)
+    assert 'PRIVATE_PLAN_NAME' not in short
+    assert 'PRIVATE_PLAN_NAME' in full
+    assert 'commitText' in short
+
+
+def test_ordinary_input_ime_remains_in_short_report(tmp_path):
+    journal = DebugJournal(tmp_path)
+    journal.emit('sdl_input_raw', text='2560.5', action='commit')
+    assert '2560.5' in journal.report({}, {}, full=False)

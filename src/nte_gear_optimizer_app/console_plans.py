@@ -331,6 +331,7 @@ class ConsolePlanStore:
         self.current_id = None
         self.notices = []
         self.read_only = False
+        self.recovered_from_backup = False
 
     def _decode(self, payload):
         def pairs(items):
@@ -366,7 +367,7 @@ class ConsolePlanStore:
         return plans, body['current_id']
 
     def load(self):
-        if not self.path.exists():
+        if not self.path.exists() and not self.path.with_suffix('.json.bak').exists():
             return self
         try:
             self.plans, self.current_id = self._decode(self.path.read_bytes())
@@ -377,6 +378,7 @@ class ConsolePlanStore:
             backup = self.path.with_suffix('.json.bak')
             try:
                 self.plans, self.current_id = self._decode(backup.read_bytes())
+                self.recovered_from_backup = True
                 self.notices.append('Sicherung des Planstands geladen')
             except Exception:
                 self.read_only = True
@@ -395,7 +397,13 @@ class ConsolePlanStore:
             'plans': deepcopy(self.plans),
         }
         payload = body | {'checksum': hashlib.sha256(canonical(body)).hexdigest()}
+        if self.recovered_from_backup and self.path.exists():
+            archive = self.path.with_name(
+                self.path.stem + '.corrupt_' + uuid.uuid4().hex + self.path.suffix
+            )
+            self.path.rename(archive)
         atomic_write(self.path, canonical(payload))
+        self.recovered_from_backup = False
 
     def put(self, plan):
         plan = deepcopy(validate_plan(plan))

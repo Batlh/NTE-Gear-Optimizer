@@ -201,6 +201,35 @@ def draw_and_phase_summary(gestures):
 
 def render_short_report(payload):
     rows = payload['events']
+    private_sessions = {
+        row.get('session')
+        for row in rows
+        if row.get('event') == 'console_private_input'
+    }
+    rows = [
+        (
+            {
+                k: v
+                for k, v in row.items()
+                if k
+                in (
+                    'event',
+                    'session',
+                    'seq',
+                    'ms',
+                    'monotonic_ns',
+                    'action',
+                    'method',
+                    'stacktrace',
+                )
+            }
+            | {'private_console_input': True}
+        )
+        if row.get('session') in private_sessions
+        and row.get('event') in ('sdl_input_raw', 'android_input_connection')
+        else row
+        for row in rows
+    ]
     errors = [
         row
         for row in rows

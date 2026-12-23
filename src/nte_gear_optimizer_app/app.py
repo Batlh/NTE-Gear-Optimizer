@@ -244,6 +244,8 @@ class ComparisonApp(App):
         inventory_pool=False,
         close_label='Abbrechen',
         summary=None,
+        private=False,
+        on_cancel=None,
     ):
         selector_opened = perf_counter()
         build_token = (
@@ -282,12 +284,12 @@ class ComparisonApp(App):
                     selector=title,
                     old_id=current,
                     new_id=value,
-                    old_name=next(
-                        (name for name, key in entries if key == current), None
-                    ),
-                    new_name=next(
-                        (name for name, key in entries if key == value), None
-                    ),
+                    old_name=None
+                    if private
+                    else next((name for name, key in entries if key == current), None),
+                    new_name=None
+                    if private
+                    else next((name for name, key in entries if key == value), None),
                 )
             popup.dismiss(animation=False)
             self.active_selector = None
@@ -311,6 +313,10 @@ class ComparisonApp(App):
             rows = selector_class(
                 entries, self.selector_specs[title][1], select, self.debug
             )
+            rows.private_labels = private
+            if private:
+                for _, _, widget in rows.rendered_rows():
+                    widget._nte_diagnostic_label = 'Konsole: Planauswahl'
             if self.debug:
                 self.debug.scroll_observer.attach(rows, 'selector:' + title)
             popup.bind(on_dismiss=lambda *_: rows.close())
@@ -341,10 +347,14 @@ class ComparisonApp(App):
                     selector=title,
                     old_id=current,
                     new_id=current,
-                    name=next((name for name, key in entries if key == current), None),
+                    name=None
+                    if private
+                    else next((name for name, key in entries if key == current), None),
                 )
             popup.dismiss(animation=False)
             self.active_selector = None
+            if on_cancel is not None:
+                on_cancel()
 
         cancel = self.button(close_label, cancel_selection)
         layout.add_widget(cancel)

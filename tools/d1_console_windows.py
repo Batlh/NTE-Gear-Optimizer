@@ -91,7 +91,13 @@ class ConsoleProbe(Base):
             yield 0.03
 
     def action(self, prefix):
-        yield from self.wait(lambda: bool(self.active_debug), 'dialog missing')
+        yield from self.wait(
+            lambda: (
+                self.active_debug
+                and sum(name.startswith(prefix) for name in self.active_debug[1]) == 1
+            ),
+            'expected dialog action missing: ' + prefix,
+        )
         matches = [
             b for name, b in self.active_debug[1].items() if name.startswith(prefix)
         ]
@@ -101,9 +107,39 @@ class ConsoleProbe(Base):
             self.active_debug_scroll.scroll_to(button, padding=10, animate=False)
         yield 0.2
         self.click(button)
+        yield 0.25
+        yield from self.wait_click(lambda: True, 'console action ' + prefix)
+        yield 0.05
+
+    def click(self, widget):
+        # Same proven hosted-monitor accommodation as c3b_buttons_windows.py.
+        # Keep the requested full logical mobile size and actual OS events.
+        x, y = widget.to_window(widget.center_x, widget.center_y)
+        Window.left = round(450 - x)
+        Window.top = round(400 - (Window.height - y))
+        Clock.schedule_once(lambda _: super(ConsoleProbe, self).click(widget), 0.2)
+
+    def position_gesture(self, start, target):
+        import ctypes
+
+        screen_w = ctypes.windll.user32.GetSystemMetrics(0)
+        screen_h = ctypes.windll.user32.GetSystemMetrics(1)
+        assert abs(start[1] - target[1]) + 100 < screen_h, (
+            'CI monitor cannot contain complete gesture'
+        )
+        Window.left = round(screen_w / 2 - (start[0] + target[0]) / 2)
+        Window.top = round(screen_h / 2 - (Window.height - (start[1] + target[1]) / 2))
+        self.evidence.append(
+            {
+                'ci_desktop': [screen_w, screen_h],
+                'logical_window': list(Window.size),
+                'gesture_window_position': [Window.left, Window.top],
+            }
+        )
         yield 0.2
 
     def tap_point(self, x, y):
+        yield from self.position_gesture((x, y), (x, y))
         pointer(x, y)
         yield 0.08
         pointer(x, y, True)
@@ -118,6 +154,7 @@ class ConsoleProbe(Base):
         return x + (col - 0.5) * unit, y + (5.5 - row) * unit
 
     def drag(self, start, target, *, invalid=False, visual=False):
+        yield from self.position_gesture(start, target)
         pointer(*start)
         yield 0.1
         pointer(*start, True)
@@ -220,7 +257,7 @@ class ConsoleProbe(Base):
         sx, sy = second[2].to_window(second[2].center_x, second[2].center_y)
         before = json.dumps(console.plan, sort_keys=True)
         yield from self.drag(
-            (sx, sy), (Window.width - 4, Window.height - 4), invalid=True
+            (sx, sy), (Window.width - 4, console.board.center_y), invalid=True
         )
         assert json.dumps(console.plan, sort_keys=True) == before
         assert console.notice in ('außerhalb', 'Feld gesperrt')
@@ -238,6 +275,7 @@ class ConsoleProbe(Base):
         scroll = console.selector
         x, y = scroll.to_window(scroll.center_x, scroll.center_y)
         before_count = len(console.plan['placements'])
+        yield from self.position_gesture((x, y), (x, y + 60))
         pointer(x, y, True)
         yield 0.02
         for dy in [15, 30, 45, 60]:
@@ -254,6 +292,7 @@ class ConsoleProbe(Base):
                 break
             x, y = scroll.to_window(scroll.center_x, scroll.y + scroll.height * 0.2)
             distance = scroll.height * 0.6
+            yield from self.position_gesture((x, y), (x, y + distance))
             pointer(x, y)
             yield 0.06
             pointer(x, y, True)
@@ -279,6 +318,7 @@ class ConsoleProbe(Base):
         profiles = []
         for direction in [1, -1, 1, -1]:
             x, y = scroll.to_window(scroll.center_x, scroll.center_y)
+            yield from self.position_gesture((x, y), (x, y + direction * 54))
             pointer(x, y, True)
             yield 0.02
             for n in range(1, 19):
@@ -339,8 +379,10 @@ class ConsoleProbe(Base):
             'plan selector',
         )
         self.click(self.active_selector[3])
-        yield 0.2
-        assert console.popup is not None and console.plan['id'] == copied_id
+        yield from self.wait(
+            lambda: console.popup is not None, 'selector cancel returns to console'
+        )
+        assert console.plan['id'] == copied_id
         self.click(console.plan_button)
         yield 0.2
         yield from self.action('Pläne öffnen')

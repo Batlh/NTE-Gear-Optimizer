@@ -134,6 +134,72 @@ try:
     tap(s['console']['config'], s, 'Console setup')
     action('Typ 2')
     s = ui.fresh()
+    for shape_name, mask, desired, first_cell in [
+        ('Ecke, Lücke oben links', 2, (2, 3), (2, 4)),
+        ('Zickzack, breit', 1, (1, 3), (1, 4)),
+        ('Zickzack, hoch', 2, (2, 2), (2, 3)),
+    ]:
+        tap(s['console']['config'], s, 'Review setup')
+        action('Typ ' + str(mask))
+        s = ui.fresh()
+        tap(s['console']['config'], s, 'Review shape filter')
+        action('Form filtern')
+        s = ui.fresh()
+        choice = next(r for r in s['modal']['rows'] if shape_name in r['name'])
+        rect, s = ui.reach(
+            lambda state: next(
+                r['rect'] for r in state['modal']['rows'] if shape_name in r['name']
+            ),
+            lambda state: state['modal']['scroll'],
+        )
+        tap(rect, s, shape_name)
+        s = wait(
+            lambda s: bool(s.get('console')) and s['console']['rows'],
+            'Filtered review shape',
+        )
+        row_review = next(r for r in s['console']['rows'] if shape_name in r['name'])
+        review_id = row_review['id']
+        tap(row_review['rect'], s, 'Select review shape')
+        s = wait(
+            lambda s: s['console']['selected'] == review_id, 'Review shape selected'
+        )
+        ui.adb('shell', 'input', 'tap', *map(str, cell(s, *first_cell)))
+        s = wait(
+            lambda s: any(
+                p['item_id'] == review_id for p in s['console']['plan']['placements']
+            ),
+            'Review shape tap placement',
+        )
+        placed = next(
+            p for p in s['console']['plan']['placements'] if p['item_id'] == review_id
+        )
+        assert (placed['row'], placed['column']) == desired, placed
+        capture('review_' + str(mask) + '_' + str(desired[0]) + '_' + str(desired[1]))
+        # Move one field down through genuine ADB motion events.
+        start = cell(s, *first_cell)
+        target = cell(s, first_cell[0] + 1, first_cell[1])
+        s = drag(start, target)
+        placed = next(
+            p for p in s['console']['plan']['placements'] if p['item_id'] == review_id
+        )
+        assert (placed['row'], placed['column']) == (desired[0] + 1, desired[1]), placed
+        checks.append({'name': 'ANDROID_REVIEW_' + shape_name, 'status': 'PASS'})
+        tap(s['console']['plan_actions'], s, 'Clear review fixture')
+        action('Alles leeren')
+        action('Leeren bestätigen')
+        s = ui.fresh()
+    tap(s['console']['config'], s, 'Restore original type')
+    action('Typ 2')
+    s = ui.fresh()
+    tap(s['console']['config'], s, 'Restore original shape filter')
+    action('Form filtern')
+    s = ui.fresh()
+    choice = next(r for r in s['modal']['rows'] if 'Alle Formen' in r['name'])
+    tap(choice['rect'], s, 'Alle Formen')
+    s = wait(
+        lambda s: bool(s.get('console')) and s['console']['rows'],
+        'Original regression restored',
+    )
     row = next(r for r in s['console']['rows'] if 'Waagerecht 2' in r['name'])
     identifier = row['id']
     tap(row['rect'], s, 'Choose module')
@@ -149,8 +215,8 @@ try:
     start = cell(s, 2, 1)
     x, y = cell(s, 4, 3)
     density = s['inventory']['metrics']['density']
-    # screen y points down; the native-shape ghost is above the finger.
-    target = (x, round(y + (24 + 48) * density))
+    # Moving an existing grid piece preserves the finger's grab point.
+    target = (x, y)
     s = drag(start, target)
     placed = s['console']['plan']['placements'][0]
     assert (placed['row'], placed['column']) == (4, 3), placed

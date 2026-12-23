@@ -139,6 +139,23 @@ def possible_places(plan, identifier, shape):
     ]
 
 
+def tap_places(plan, identifier, shape):
+    """Map occupied touch cells to legal anchors, in contractual reading order.
+
+    Only possible_places/layout decides validity. Prefer the anchor whose first
+    occupied cell is tapped, otherwise the first legal anchor covering the cell.
+    """
+    choices = {}
+    for anchor in possible_places(plan, identifier, shape):
+        cells = sorted(occupied(shape, *anchor))
+        for cell in cells:
+            choices.setdefault(cell, anchor)
+    for anchor in possible_places(plan, identifier, shape):
+        first = min(occupied(shape, *anchor))
+        choices[first] = anchor
+    return choices
+
+
 def set_piece(plan, record, row, column):
     shape = fact_value(record.get('native_shape_id'))
     issue = candidate_issue(plan, record['id'], shape, row, column)
@@ -402,7 +419,9 @@ class ConsolePlanStore:
         try:
             self.plans, self.current_id = self._decode(self.path.read_bytes())
         except Exception as error:
-            self.notices.append(str(error))
+            self.notices.append(
+                'Plan-Datei fehlt oder ist beschädigt; Sicherung wird geprüft'
+            )
             if self.read_only:
                 return self
             backup = self.path.with_suffix('.json.bak')

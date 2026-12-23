@@ -38,6 +38,7 @@ class ConsoleMenu:
         self.notice = ''
         self._summary = None
         self.last_drag_profile = None
+        self.list_scroll_y = 1
         profiler = self.app.debug.frame_profiler
         original_active = profiler.active
         profiler.active = lambda: (
@@ -119,6 +120,8 @@ class ConsoleMenu:
         self.show()
 
     def close(self):
+        if self.selector is not None:
+            self.list_scroll_y = self.selector.scroll_y
         if self.root:
             self.root.cancel('VIEW_CLOSED')
         if self.selector:
@@ -152,6 +155,17 @@ class ConsoleMenu:
         holder = BoxLayout(size_hint_y=None, height=dp(240))
         self.board = ConsoleBoard(self)
         holder.add_widget(self.board)
+
+        def resize_board(*_):
+            side = max(dp(240), min(holder.width, dp(350)))
+            # Keep list space on the compact 320-dp layout.
+            if popup.width < dp(350):
+                side = dp(240)
+            holder.height = side
+            self.board.size = (side, side)
+
+        holder.bind(width=resize_board)
+        resize_board()
         root.add_widget(holder)
         self.selector = ConsoleModuleList([], self.select_piece, self)
         root.add_widget(self.selector)
@@ -177,7 +191,10 @@ class ConsoleMenu:
                 )
             )
             button.text_size = (max(dp(1), button.width - dp(16)), None)
+        saved_scroll_y = self.list_scroll_y
         self.refresh()
+        self.list_scroll_y = saved_scroll_y
+        self.selector.scroll_y = saved_scroll_y
         self.app.debug.frame_profiler.queue_inventory(popup, 'console_editor')
 
     def refresh(self):
@@ -228,7 +245,15 @@ class ConsoleMenu:
                 values.append(
                     short + ' ' + ('?' if value is None else display_number(value))
                 )
-            state = 'passt noch' if r['fits'] else 'kein Platz'
+            state = (
+                'im Plan'
+                if C.placement(self.plan, rec['id'])
+                else 'passt noch'
+                if r['fits']
+                else 'kein Platz'
+            )
+            if rec['id'] == self.selected:
+                state = 'Gewählt · ' + state
             if r['equipped_here']:
                 state = 'hier ausgerüstet · ' + state
             entries.append(
@@ -245,9 +270,11 @@ class ConsoleMenu:
                     rec['id'],
                 )
             )
+        self.list_scroll_y = self.selector.scroll_y
         self.selector.entries = tuple(entries)
         self.selector.rows = {}
         self.selector._geometry_trigger()
+        self.selector.scroll_y = self.list_scroll_y
         elapsed = (perf_counter() - start) * 1000
         self.emit(
             'performance',
@@ -290,8 +317,8 @@ class ConsoleMenu:
             self.inventory.edit(record)
             return
         self.selected = identifier
-        self.notice = 'Passendes Startfeld antippen'
-        self.board.redraw()
+        self.notice = 'Leuchtendes Feld antippen'
+        self.refresh()
         self.footer.text = self.notice + ' · Werte / Zurück'
         notice = self.assignment_notice(identifier)
         if notice:
@@ -625,6 +652,10 @@ class ConsoleMenu:
 
     def confirm_delete(self):
         def yes():
+            if self.store.read_only:
+                self.notice = 'Plan aus neuerer App-Version: Löschen ist nicht möglich'
+                self.show()
+                return
             identifier = self.plan['id']
             self.inventory.p.submit(
                 lambda: self.store.delete(identifier, confirmed=True),

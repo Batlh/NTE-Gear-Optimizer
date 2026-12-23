@@ -559,7 +559,7 @@ Noch keine Vorschauadresse/Veröffentlichung. CI-WebKit ersetzt den Gerätetest 
 - Update ohne Deinstallation: vorhandene Vergleiche und Inventar bleiben erhalten.
 - Inventar → Konsole planen; Charakter wählen, Typ als Bild prüfen, manuell umstellen.
 - Modulform mit Zeichnung erfassen; unbekannter Typ wird ergänzt, Widerspruch bleibt nur Hinweis.
-- Modul tippen und Startfeld wählen; aus Liste halten und ziehen; gesetztes Modul verschieben.
+- Modul tippen und leuchtendes belegbares Feld wählen; aus Liste halten und ziehen; gesetztes Modul verschieben.
 - Gesperrtes/belegtes Feld oder außerhalb: kurze Erklärung, alter Platz bleibt erhalten.
 - Zweiter Finger, Home, Bildschirm aus und Zurück während Ziehen: kein Verlust oder doppeltes Stück.
 - Plan umbenennen/kopieren, App neu starten; archivierte/geänderte/gelöschte Stücke prüfen.
@@ -567,3 +567,14 @@ Noch keine Vorschauadresse/Veröffentlichung. CI-WebKit ersetzt den Gerätetest 
 - 2000 Stücke scrollen/ziehen: Kurzbericht mit Gesten, Ablehnungsgründen, Draw und Reaktionszeiten sichern.
 - Unbekannte Charaktere oder Guidefehler: Typ manuell wählen, keine Sperre.
 - Pläne haben in diesem Stand noch keinen Export/Import.
+
+
+## Konsole 2D-1b — nach Review, Gerätetest noch offen
+
+- Ecke mit Lücke oben links und beide Zickzackformen durch Tippen setzen; jedes leuchtende Feld muss wirklich vom Modul belegt werden. Mit gewähltem Modul öffnet ein Tipp ins Raster kein fremdes Modulmenü.
+- Gesetztes Modul auswählen und überlappend versetzen; beim Ziehen im Raster bleibt die angefasste Stelle unter dem Finger. Aus der Liste liegt die Vorschau über dem Finger. Einen Platz bis zu einem Feld daneben, auch diagonal, einrasten lassen.
+- Erstes und letztes sichtbares Listenstück lange halten, nicht bewegen, loslassen: nur gewählt, nicht gesetzt.
+- Benachbarte Module durch ihre Umrisse auch ohne Farbe unterscheiden; gewähltes Modul und „im Plan“ in der Liste prüfen.
+- Nach Scrollen/Filter Modulmenü öffnen, entfernen und zurück: Liste und Filter bleiben. Bei 412 dp Rasterfelder mindestens 60 dp; große Schrift1,3 prüfen.
+- Fehlende Plan-Datei mit Sicherung sowie neuere Planversion: deutscher Hinweis ohne Dateipfad, Rückweg zur Konsole, keine Änderung an der neueren Datei.
+- Update ohne Deinstallation und alle offenen Abbruch-/Tempo-Prüfungen aus 2D-1 bleiben erforderlich. Kein Gerätetest durch den Builder.

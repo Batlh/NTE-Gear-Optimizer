@@ -10,7 +10,7 @@ if len(sys.argv) == 1:
     import subprocess
 
     results = []
-    sizes = ['320x640', '375x667', '390x844', '430x932']
+    sizes = ['320x640', '375x667', '390x844', '412x860', '430x932']
     for size in sizes:
         for font in ['1', '1.3']:
             env = dict(
@@ -18,7 +18,7 @@ if len(sys.argv) == 1:
             )
             results.append(
                 subprocess.run(
-                    [sys.executable, __file__, size, font], env=env, timeout=240
+                    [sys.executable, __file__, size, font], env=env, timeout=360
                 ).returncode
             )
     assert results == [0] * (len(sizes) * 2), results
@@ -196,6 +196,8 @@ class ConsoleProbe(Base):
         )
         assert len(self.inventory_menu.store.records) == 2000
         assert console.board.width / 5 >= 48
+        if width == 412:
+            assert console.board.width / 5 >= 60
         assert console.selector.height >= 48
         for number in range(1, 5):
             self.click(console.config_button)
@@ -214,6 +216,96 @@ class ConsoleProbe(Base):
         yield 0.2
         yield from self.action('Typ 2')
         yield 0.2
+        # Synthetic preparation only; selection and placement below use OS pointers.
+        review_cases = []
+        for shape, mask, desired in [
+            ('SHAPE_CORNER_4', 'CONSOLE_MASK_TYPE_2', (2, 3)),
+            ('SHAPE_ZIGZAG_1', 'CONSOLE_MASK_TYPE_1', (1, 3)),
+            ('SHAPE_ZIGZAG_2', 'CONSOLE_MASK_TYPE_2', (2, 2)),
+            ('SHAPE_HORIZONTAL_2', 'CONSOLE_MASK_TYPE_2', (2, 3)),
+        ]:
+            if (
+                os.environ.get('NTE_D1B_BASELINE_CASE')
+                and os.environ['NTE_D1B_BASELINE_CASE'] != shape
+            ):
+                continue
+            console.plan['placements'] = []
+            console.plan['mask_id'] = mask
+            if shape == 'SHAPE_CORNER_4':
+                other = next(
+                    r
+                    for r in self.inventory_menu.store.records
+                    if console.shape(r) == 'SHAPE_HORIZONTAL_2'
+                )
+                assert C.set_piece(console.plan, other, 2, 2) is None
+            console.set_filter('shape_filter', shape)
+            yield from self.wait(lambda: console.selector.rows, 'Review shape rows')
+            row = next(
+                r
+                for r in console.selector.rendered_rows()
+                if console.row_by_id[r[0]]['shape_id'] == shape
+            )
+            identifier_review = row[0]
+            if shape == 'SHAPE_HORIZONTAL_2':
+                assert (
+                    C.set_piece(console.plan, console.record(identifier_review), 2, 2)
+                    is None
+                )
+                console.refresh()
+                yield 0.1
+            self.click(row[2])
+            yield from self.wait(
+                lambda: console.selected == identifier_review, 'Review selected'
+            )
+            touched = min(C.occupied(shape, *desired))
+            assert (
+                C.candidate_issue(console.plan, identifier_review, shape, *desired)
+                is None
+            )
+            yield from self.tap_point(*self.cell(*touched))
+            actual = C.placement(console.plan, identifier_review)
+            assert (
+                actual is not None and (actual['row'], actual['column']) == desired
+            ), ('H01_NATIVE_CASE', shape, actual, desired)
+            self.capture_view(out, 'review_' + shape)
+            review_cases.append(
+                {
+                    'shape': shape,
+                    'tap': list(touched),
+                    'anchor': list(desired),
+                    'status': 'PASS',
+                }
+            )
+            # Existing shape grab point remains fixed: one cell right, then back.
+            for dr, dc in [(0, 1), (0, -1), (1, 0), (-1, 0)]:
+                before = (actual['row'], actual['column'])
+                target_anchor = (before[0] + dr, before[1] + dc)
+                if (
+                    C.candidate_issue(
+                        console.plan, identifier_review, shape, *target_anchor
+                    )
+                    is not None
+                ):
+                    continue
+                grabbed = min(C.occupied(shape, *before))
+                destination = (grabbed[0] + dr, grabbed[1] + dc)
+                yield from self.drag(self.cell(*grabbed), self.cell(*destination))
+                actual = C.placement(console.plan, identifier_review)
+                assert (actual['row'], actual['column']) == target_anchor
+            # Overlapping movement by a real selected tap uses this shape's field.
+            console.select_piece(identifier_review)
+            before = (actual['row'], actual['column'])
+            touched = min(C.occupied(shape, *before))
+            yield from self.tap_point(*self.cell(*touched))
+            actual = C.placement(console.plan, identifier_review)
+            assert (actual['row'], actual['column']) == before
+        self.evidence.append({'review_native_cases': review_cases})
+        console.plan['placements'] = []
+        console.plan['mask_id'] = 'CONSOLE_MASK_TYPE_2'
+        console.set_filter('shape_filter', None)
+        yield from self.wait(
+            lambda: console.selector.rows, 'Restore original regression'
+        )
         first = next(
             row
             for row in console.selector.rendered_rows()
@@ -231,8 +323,8 @@ class ConsoleProbe(Base):
         start = self.cell(2, 1)
         x, y = self.cell(4, 3)
         unit = console.board.width / 5
-        # Horizontal2 height is one cell; ghost remains48dp above pointer.
-        target = (x, y - unit / 2 - 48)
+        # Existing grid piece preserves its grab point; only list drag is offset.
+        target = (x, y)
         yield from self.drag(start, target)
         assert (
             C.placement(console.plan, identifier)['row'],
@@ -268,7 +360,9 @@ class ConsoleProbe(Base):
         sx, sy = second[2].to_window(second[2].center_x, second[2].center_y)
         before = json.dumps(console.plan, sort_keys=True)
         yield from self.drag(
-            (sx, sy), (Window.width - 4, console.board.center_y), invalid=True
+            (sx, sy),
+            (console.board.right + 3 * unit, console.board.center_y),
+            invalid=True,
         )
         assert json.dumps(console.plan, sort_keys=True) == before
         assert console.notice in ('außerhalb', 'Feld gesperrt')

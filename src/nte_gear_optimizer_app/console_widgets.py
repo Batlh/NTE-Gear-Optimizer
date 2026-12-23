@@ -118,7 +118,7 @@ class ConsoleBoard(Widget):
             record = self.controller.record(self.controller.selected)
             if record:
                 highlight = set(
-                    C.possible_places(plan, record['id'], self.controller.shape(record))
+                    C.tap_places(plan, record['id'], self.controller.shape(record))
                 )
         with self.canvas:
             for row in range(1, 6):
@@ -129,10 +129,10 @@ class ConsoleBoard(Widget):
                     identifier = placed.get(cell)
                     if cell not in allowed:
                         Color(0.2, 0.2, 0.24, 1)
-                    elif identifier:
-                        Color(0.23, 0.52, 0.33, 1)
                     elif cell in highlight:
                         Color(0.5, 0.7, 0.25, 1)
+                    elif identifier:
+                        Color(0.23, 0.52, 0.33, 1)
                     else:
                         Color(0.12, 0.16, 0.21, 1)
                     Rectangle(
@@ -170,6 +170,34 @@ class ConsoleBoard(Widget):
                             ),
                             width=dp(2),
                         )
+
+            for placed_module in plan['placements']:
+                cells = set(
+                    C.occupied(
+                        placed_module['shape_id'],
+                        placed_module['row'],
+                        placed_module['column'],
+                    )
+                )
+                edges = []
+                for row, col in cells:
+                    x, y = self.origin(row, col)
+                    u = self.width / 5
+                    for neighbor, points in [
+                        ((row - 1, col), [x, y + u, x + u, y + u]),
+                        ((row + 1, col), [x, y, x + u, y]),
+                        ((row, col - 1), [x, y, x, y + u]),
+                        ((row, col + 1), [x + u, y, x + u, y + u]),
+                    ]:
+                        if neighbor not in cells:
+                            edges.append(points)
+                Color(0.02, 0.03, 0.04, 1)
+                for points in edges:
+                    Line(points=points, width=dp(3))
+                selected = placed_module['item_id'] == self.controller.selected
+                Color(1, 1, 1, 1) if selected else Color(0.8, 0.85, 0.9, 1)
+                for points in edges:
+                    Line(points=points, width=dp(1.5) if selected else dp(0.7))
 
 
 class ConsoleTouchRoot(BoxLayout):
@@ -225,6 +253,22 @@ class ConsoleTouchRoot(BoxLayout):
         board = self.controller.board
         if board and board.collide_point(*touch.pos):
             row, col = board.anchor(touch.pos)
+            if self.controller.selected:
+                record = self.controller.record(self.controller.selected)
+                shape = self.controller.shape(record) if record else None
+                target = C.tap_places(
+                    self.controller.plan, self.controller.selected, shape
+                ).get((row, col))
+                if target is not None:
+                    self.controller.drop(self.controller.selected, *target)
+                else:
+                    self.controller.notice = (
+                        'Dieses Feld kann das gewählte Modul nicht belegen'
+                    )
+                    self.controller.footer.text = (
+                        self.controller.notice + ' · Werte / Zurück'
+                    )
+                return True
             p = next(
                 (
                     p
@@ -239,11 +283,9 @@ class ConsoleTouchRoot(BoxLayout):
                     'id': p['item_id'],
                     'start': touch.pos,
                     'grid': True,
+                    'anchor': (p['row'], p['column']),
                 }
                 touch.grab(self)
-                return True
-            if self.controller.selected:
-                self.controller.drop(self.controller.selected, row, col)
                 return True
         selector = self.controller.selector
         if selector and selector.collide_point(*touch.pos):
@@ -281,24 +323,29 @@ class ConsoleTouchRoot(BoxLayout):
             'cells'
         ]
         self.preview.redraw()
+        self.drag['moved'] = False
         self.preview.opacity = 0.9
         Window.add_widget(self.preview)
         self.controller.emit('console_drag_start')
         self.move(touch)
 
     def move(self, touch):
-        # Native shape is shown above the finger; no inferred transform.
         board = self.controller.board
         unit = board.width / 5
         height = max(r for r, c in self.preview.cells) * unit
-        point = (touch.x, touch.y + height + dp(48) - unit / 2)
-        row, col = board.anchor(point)
+        if self.drag['grid']:
+            start_x, start_y = self.drag['start']
+            row = self.drag['anchor'][0] - round((touch.y - start_y) / unit)
+            col = self.drag['anchor'][1] + round((touch.x - start_x) / unit)
+        else:
+            point = (touch.x, touch.y + height + dp(48) - unit / 2)
+            row, col = board.anchor(point)
         record = self.controller.record(self.drag['id'])
         shape = self.controller.shape(record)
         places = C.possible_places(self.controller.plan, record['id'], shape)
         if places:
             closest = min(places, key=lambda p: (p[0] - row) ** 2 + (p[1] - col) ** 2)
-            if hypot(closest[0] - row, closest[1] - col) < 0.75:
+            if max(abs(closest[0] - row), abs(closest[1] - col)) <= 1:
                 row, col = closest
         self.drag['target'] = (row, col)
         width = max(c for r, c in self.preview.cells) * unit
@@ -315,6 +362,11 @@ class ConsoleTouchRoot(BoxLayout):
 
     def on_touch_move(self, touch):
         if self.drag and touch.uid == self.drag['touch'].uid:
+            if (
+                hypot(touch.x - self.drag['start'][0], touch.y - self.drag['start'][1])
+                > touch_slop_policy()['window_px']
+            ):
+                self.drag['moved'] = True
             self.move(touch)
             return True
         if self.pending and touch.uid == self.pending['touch'].uid:
@@ -333,11 +385,13 @@ class ConsoleTouchRoot(BoxLayout):
             return True
         if self.drag and touch.uid == self.drag['touch'].uid:
             touch.ud['nte_console_drop_finished'] = True
-            target = self.drag.get('target')
+            target = self.drag.get('target') if self.drag.get('moved') else None
             identifier = self.drag['id']
             self.cancel('FINISHED')
             if target:
                 self.controller.drop(identifier, *target)
+            else:
+                self.controller.select_piece(identifier)
             return True
         if self.pending and touch.uid == self.pending['touch'].uid:
             if self.pending['grid']:

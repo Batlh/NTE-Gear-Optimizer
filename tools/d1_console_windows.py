@@ -380,7 +380,8 @@ class ConsoleProbe(Base):
             'plan selector',
         )
         self.click(self.active_selector[3])
-        yield from self.wait(
+        yield 0.25  # let the existing CI window-positioning callback start input
+        yield from self.wait_click(
             lambda: console.popup is not None, 'selector cancel returns to console'
         )
         assert console.plan['id'] == copied_id

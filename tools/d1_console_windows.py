@@ -411,28 +411,63 @@ class ConsoleProbe(Base):
             encoding='utf-8',
             newline='\n',
         )
-        yield from self.drag(self.cell(4, 3), target, visual=True)
+        # A stationary grid press correctly opens the piece menu. For a drag
+        # screenshot, actually move the piece, then restore its asserted place.
+        yield from self.drag(self.cell(4, 3), self.cell(3, 3), visual=True)
+        assert C.placement(console.plan, identifier)['row'] == 3
+        yield from self.drag(self.cell(3, 3), self.cell(4, 3))
+        assert C.placement(console.plan, identifier)['row'] == 4
         # Real list hold, distinct module; reject an out-of-board drop without loss.
         import ctypes
 
         scroll = console.selector
         x, y = scroll.to_window(scroll.center_x, scroll.center_y)
+        yield from self.position_gesture((x, y), (x, y))
         pointer(x, y)
         yield 0.08
         ctypes.windll.user32.mouse_event(0x0800, 0, 0, -120, 0)
         yield 0.3
 
-        def visible_row(row):
-            x, y = row[2].to_window(row[2].center_x, row[2].center_y)
+        def visible_rows():
             xx, yy = scroll.to_window(*scroll.pos)
-            return (
-                row[0] != identifier
-                and xx <= x <= xx + scroll.width
-                and yy <= y <= yy + scroll.height
-            )
+            result = []
+            for entry in scroll.rendered_rows():
+                widget = entry[2]
+                rx, ry = widget.to_window(*widget.pos)
+                low, high = max(ry, yy), min(ry + widget.height, yy + scroll.height)
+                if (
+                    entry[0] != identifier
+                    and high - low >= min(widget.height, scroll.height) * 0.4
+                ):
+                    result.append(
+                        (
+                            entry,
+                            (max(rx, xx) + min(rx + widget.width, xx + scroll.width))
+                            / 2,
+                            (low + high) / 2,
+                        )
+                    )
+            return result
 
-        second = next(row for row in scroll.rendered_rows() if visible_row(row))
-        sx, sy = second[2].to_window(second[2].center_x, second[2].center_y)
+        for _ in range(12):
+            candidates = visible_rows()
+            if candidates:
+                break
+            yield from self.position_gesture((x, y), (x, y))
+            pointer(x, y)
+            ctypes.windll.user32.mouse_event(0x0800, 0, 0, -120, 0)
+            yield 0.2
+        assert candidates, 'No visible distinct list module after native scroll'
+        second, sx, sy = candidates[0]
+        self.evidence.append(
+            {
+                'distinct_list_drag_start': {
+                    'id': second[0],
+                    'point': [sx, sy],
+                    'viewport': list(scroll.pos) + list(scroll.size),
+                }
+            }
+        )
         before = json.dumps(console.plan, sort_keys=True)
         yield from self.drag(
             (sx, sy),
@@ -444,7 +479,13 @@ class ConsoleProbe(Base):
         self.capture_view(out, 'rejected')
         self.evidence.append({'rejected_drop_preserves_plan': 'PASS'})
         # A distinct list-held module must also be placeable, not just rejected.
-        sx, sy = second[2].to_window(second[2].center_x, second[2].center_y)
+        matches = [
+            (entry, px, py) for entry, px, py in visible_rows() if entry[0] == second[0]
+        ]
+        assert len(matches) == 1, (
+            'Same distinct module must remain visible after rejection'
+        )
+        second, sx, sy = matches[0]
         x, y = self.cell(2, 1)
         yield from self.drag((sx, sy), (x, y - unit / 2 - 48))
         assert C.placement(console.plan, second[0]) is not None

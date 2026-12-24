@@ -74,6 +74,46 @@ def drag(start, target):
     return ui.fresh()
 
 
+def visible_list_point(identifier):
+    # Rows may exceed the viewport height: use the stable visible intersection,
+    # never the centre of an offscreen/pooled row. Scroll via physical gestures.
+    previous = None
+    trail = []
+    for attempt in range(60):
+        state = ui.fresh()
+        view = state['console']['list']
+        row = next((r for r in state['console']['rows'] if r['id'] == identifier), None)
+        clipped = None
+        if row and row['rect']:
+            x, y, w, h = row['rect']
+            vx, vy, vw, vh = view
+            left, bottom = max(x, vx), max(y, vy)
+            right, top = min(x + w, vx + vw), min(y + h, vy + vh)
+            if right > left and top - bottom >= min(h, vh) * 0.65:
+                clipped = [left, bottom, right - left, top - bottom]
+        trail.append(
+            {
+                'attempt': attempt,
+                'id': identifier,
+                'row': row,
+                'viewport': view,
+                'intersection': clipped,
+            }
+        )
+        (ui.out / 'list_pointer_progress.json').write_text(
+            json.dumps(trail, indent=2) + '\n', encoding='utf-8', newline='\n'
+        )
+        if clipped is not None:
+            if previous and max(abs(a - b) for a, b in zip(previous, clipped)) < 1:
+                return point(clipped, state), state
+            previous = clipped
+            continue
+        previous = None
+        reverse = bool(row and row['rect'] and row['rect'][1] > view[1])
+        ui.swipe(view, state, reverse=reverse)
+    raise AssertionError(('Visible list ID unreachable', identifier, trail))
+
+
 def modal_choice(identifier):
     # Native gestures continue even when the target row is virtual/unattached.
     trail = []
@@ -267,7 +307,7 @@ try:
     checks.append({'name': 'ANDROID_DRAG_EXISTING', 'status': 'PASS'})
     capture('drag_result')
     second = next(r for r in s['console']['rows'] if r['id'] != identifier)
-    start = point(second['rect'], s)
+    start, s = visible_list_point(second['id'])
     previous = s['console']['plan']
     s = drag(start, (1070, 10))
     assert s['console']['plan'] == previous
@@ -281,15 +321,25 @@ try:
         for r in s['console']['rows']
         if r['id'] != identifier and 'Waagerecht 2' in r['name']
     )
+    start, s = visible_list_point(second['id'])
+    capture('list_drag_start')
     x, y = cell(s, 2, 1)
-    s = drag(point(second['rect'], s), (x, round(y + (24 + 48) * density)))
+    # Horizontal piece height is one board field. Its preview centre is
+    # half that height + 48 dp above the finger (not the former 24-dp guess).
+    unit = s['console']['board'][2] / 5
+    s = drag(start, (x, round(y + unit / 2 + 48 * density)))
+    capture('list_drag_accepted')
     assert len(s['console']['plan']['placements']) == 2
+    added = next(
+        p for p in s['console']['plan']['placements'] if p['item_id'] == second['id']
+    )
+    assert (added['row'], added['column']) == (2, 1), added
     checks.append({'name': 'ANDROID_DRAG_FROM_LIST_ACCEPTED', 'status': 'PASS'})
     previous = s['console']['plan']
     # Real background transition during a held drag must cancel, no mutation.
     s = ui.fresh()
     row = next(r for r in s['console']['rows'] if r['id'] != identifier)
-    x, y = point(row['rect'], s)
+    (x, y), s = visible_list_point(row['id'])
     ui.adb('shell', 'input', 'motionevent', 'DOWN', str(x), str(y))
     time.sleep(0.5)
     ui.adb('shell', 'input', 'keyevent', '3')
@@ -301,7 +351,8 @@ try:
     checks.append({'name': 'ANDROID_BACKGROUND_CANCEL', 'status': 'PASS'})
     # Back cancels selection first, without leaving the editor.
     row = s['console']['rows'][0]
-    tap(row['rect'], s, 'Select for Back')
+    start, s = visible_list_point(row['id'])
+    ui.adb('shell', 'input', 'tap', *map(str, start))
     s = ui.fresh()
     assert s['console']['selected']
     ui.adb('shell', 'input', 'keyevent', '4')

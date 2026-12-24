@@ -587,7 +587,7 @@ class ConsoleProbe(Base):
         # Check actual Kivy font layout after real scrolling, outside timing.
         # A functional PASS alone must not hide overflowing row text.
         text_bounds = []
-        for identifier, name, widget in scroll.rendered_rows():
+        for rendered_identifier, rendered_name, widget in scroll.rendered_rows():
             if not widget.disabled and widget.opacity:
                 widget.texture_update()
                 bounds = {
@@ -612,6 +612,7 @@ class ConsoleProbe(Base):
         from copy import deepcopy
 
         removed_fixture = deepcopy(C.placement(console.plan, identifier))
+        assert removed_fixture is not None, (identifier, console.plan['placements'])
         console.set_filter('shape_filter', 'SHAPE_HORIZONTAL_2')
         yield from self.wait(lambda: console.selector.rows, 'Filtered menu scenario')
         scroll = console.selector

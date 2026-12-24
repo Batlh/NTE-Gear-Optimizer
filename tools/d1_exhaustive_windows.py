@@ -69,6 +69,26 @@ class ExhaustiveProbe(ns['ConsoleProbe']):
         ]
         results = []
         valid_taps = invalid_taps = 0
+        synthetic_uids = set()
+
+        def motion_state():
+            return [
+                {
+                    'uid': m.uid,
+                    'device': m.device,
+                    'type_id': m.type_id,
+                    'is_touch': m.is_touch,
+                }
+                for m in EventLoop.touches
+            ]
+
+        initial_motion = motion_state()
+        (out / 'initial_motion_state.json').write_text(
+            json.dumps(initial_motion, indent=2) + '\n', encoding='utf-8', newline='\n'
+        )
+        assert not any(
+            m['is_touch'] and m['type_id'] != 'hover' for m in initial_motion
+        ), ('unexpected_preexisting_touch', initial_motion)
         started = time.perf_counter()
         try:
             for index in range(548):
@@ -116,6 +136,7 @@ class ExhaustiveProbe(ns['ConsoleProbe']):
                         )
                         before_saves = len(saves)
                         touch = UnitTestTouch(*self.cell(row, col))
+                        synthetic_uids.add(touch.uid)
                         touch.touch_down()
                         assert C.placement(console.plan, chosen['id']) is None, (
                             'early_down',
@@ -124,6 +145,11 @@ class ExhaustiveProbe(ns['ConsoleProbe']):
                             col,
                         )
                         touch.touch_up()
+                        assert touch.uid not in {m.uid for m in EventLoop.touches}, (
+                            'synthetic_touch_leaked',
+                            touch.uid,
+                            motion_state(),
+                        )
                         actual = C.placement(console.plan, chosen['id'])
                         assert self.active_debug[0] is console.popup, (
                             'unexpected_menu',
@@ -187,7 +213,18 @@ class ExhaustiveProbe(ns['ConsoleProbe']):
             console.notice = original_notice
             console.refresh()
         assert len(results) == 548 and valid_taps + invalid_taps == 13700
-        assert len(EventLoop.touches) == 0
+        remaining_motion = motion_state()
+        (out / 'final_motion_state.json').write_text(
+            json.dumps(remaining_motion, indent=2) + '\n',
+            encoding='utf-8',
+            newline='\n',
+        )
+        assert not synthetic_uids & {m['uid'] for m in remaining_motion}, (
+            remaining_motion
+        )
+        assert not any(
+            m['is_touch'] and m['type_id'] != 'hover' for m in remaining_motion
+        ), remaining_motion
         (out / 'exhaustive_ui_results.json').write_text(
             json.dumps(
                 {

@@ -74,6 +74,50 @@ def drag(start, target):
     return ui.fresh()
 
 
+def modal_choice(identifier):
+    # Native gestures continue even when the target row is virtual/unattached.
+    trail = []
+    for attempt in range(60):
+        state = ui.fresh()
+        modal = state['modal']
+        target = next(row for row in modal['rows'] if row['id'] == identifier)
+        rendered = [row for row in modal['rows'] if row['rect'] is not None]
+        trail.append(
+            {
+                'attempt': attempt,
+                'scroll_y': modal['scroll_y'],
+                'target': target,
+                'rendered_indexes': [row['index'] for row in rendered],
+            }
+        )
+        (ui.out / 'modal_choice_progress.json').write_text(
+            json.dumps(trail, indent=2) + '\n', encoding='utf-8', newline='\n'
+        )
+        if target['rect'] is not None and ui.visible(
+            target['rect'], modal['scroll'], state
+        ):
+            # Existing stable-rectangle check, tap exactly the intended ID once.
+            rect, state = ui.reach(
+                lambda snap: next(
+                    row['rect']
+                    for row in snap['modal']['rows']
+                    if row['id'] == identifier
+                ),
+                lambda snap: snap['modal']['scroll'],
+            )
+            tap(rect, state, 'Shape ID ' + str(identifier))
+            return
+        assert rendered, 'No attached modal rows'
+        reverse = target['index'] < min(row['index'] for row in rendered)
+        if target['rect'] is not None:
+            reverse = (
+                target['rect'][1] + target['rect'][3]
+                > modal['scroll'][1] + modal['scroll'][3]
+            )
+        ui.swipe(modal['scroll'], state, reverse=reverse)
+    raise AssertionError(('Modal ID unreachable', identifier, trail))
+
+
 try:
     ns['prepare_locale']()
     subprocess.run([sys.executable, 'tools/a10_install_emulator.py'], check=True)
@@ -146,13 +190,7 @@ try:
         action('Form filtern')
         s = ui.fresh()
         choice = next(r for r in s['modal']['rows'] if shape_name in r['name'])
-        rect, s = ui.reach(
-            lambda state: next(
-                r['rect'] for r in state['modal']['rows'] if shape_name in r['name']
-            ),
-            lambda state: state['modal']['scroll'],
-        )
-        tap(rect, s, shape_name)
+        modal_choice(choice['id'])
         s = wait(
             lambda s: bool(s.get('console')) and s['console']['rows'],
             'Filtered review shape',
@@ -201,7 +239,7 @@ try:
     action('Form filtern')
     s = ui.fresh()
     choice = next(r for r in s['modal']['rows'] if 'Alle Formen' in r['name'])
-    tap(choice['rect'], s, 'Alle Formen')
+    modal_choice(choice['id'])
     s = wait(
         lambda s: bool(s.get('console')) and s['console']['rows'],
         'Original regression restored',

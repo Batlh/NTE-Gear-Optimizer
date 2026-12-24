@@ -37,7 +37,7 @@ if not metadata.exists():
             {
                 'test_build': True,
                 'commit': os.environ['GITHUB_SHA'],
-                'app_version': '0.29.0 Phase 2D-1 (CI)',
+                'app_version': '0.29.0 Phase 2D-1b (CI)',
             }
         )
         + '\n',
@@ -341,19 +341,21 @@ class ConsoleProbe(Base):
             lambda: console.selector.rows, 'Restore original regression'
         )
         # Stationary holds on first/last visible rows must never place a piece.
-        visible_hold_rows = [
-            entry
-            for entry in console.selector.rendered_rows()
-            if entry[2].top > console.selector.y and entry[2].y < console.selector.top
-        ]
+        # Pool rows live in layout-manager coordinates; intersect in Window space.
+        sx, sy = console.selector.to_window(*console.selector.pos)
+        visible_hold_rows = []
+        for entry in console.selector.rendered_rows():
+            widget = entry[2]
+            rx, ry = widget.to_window(*widget.pos)
+            low = max(ry, sy)
+            high = min(ry + widget.height, sy + console.selector.height)
+            if high > low:
+                visible_hold_rows.append(
+                    (entry, (rx + widget.width / 2, (low + high) / 2))
+                )
         assert visible_hold_rows
-        for held_row in [visible_hold_rows[0], visible_hold_rows[-1]]:
+        for held_row, (hx, hy) in [visible_hold_rows[0], visible_hold_rows[-1]]:
             before_hold = json.dumps(console.plan, sort_keys=True)
-            visible_middle_y = (
-                max(held_row[2].y, console.selector.y)
-                + min(held_row[2].top, console.selector.top)
-            ) / 2
-            hx, hy = held_row[2].to_window(held_row[2].center_x, visible_middle_y)
             yield from self.position_gesture((hx, hy), (hx, hy))
             pointer(hx, hy, True)
             yield 0.6
@@ -781,6 +783,37 @@ class ConsoleProbe(Base):
         )
         self.capture_view(out, 'full_console_fixture')
         assert C.plan_summary(full, self.inventory_menu.store.records)['occupied'] == 20
+        # Keep the existing 8-horizontal/2-vertical legacy regression above.
+        # Also show the explicitly required TEN IDENTICAL shapes, unrotated.
+        identical = C.new_plan('AKANE', 'Ten identical synthetic modules')
+        identical['mask_id'] = 'CONSOLE_MASK_TYPE_2'
+        vertical_records = [
+            rec
+            for rec in self.inventory_menu.store.records
+            if console.shape(rec) == 'SHAPE_VERTICAL_2'
+        ][:10]
+        assert len(vertical_records) == 10
+        for index, record in enumerate(vertical_records):
+            assert (
+                C.set_piece(identical, record, 2 if index < 5 else 4, index % 5 + 1)
+                is None
+            )
+        console.plan = identical
+        console.refresh()
+        yield 0.2
+        assert console._summary['occupied'] == 20 and len(identical['placements']) == 10
+        assert (
+            len({placement['shape_id'] for placement in identical['placements']}) == 1
+        )
+        self.capture_view(out, 'full_identical_console_fixture')
+        self.evidence.append(
+            {
+                'full_ten_identical': 'PASS',
+                'occupied': 20,
+                'modules': 10,
+                'distinct_shapes': 1,
+            }
+        )
         mixed = C.new_plan('AKANE', 'Mixed synthetic fixture')
         mixed['mask_id'] = 'CONSOLE_MASK_TYPE_2'
         used = set()

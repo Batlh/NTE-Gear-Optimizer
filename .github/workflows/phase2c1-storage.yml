@@ -2,7 +2,7 @@ name: phase2c1-storage
 on:
   push:
     branches: [v029-phase2a]
-    paths: [src/nte_gear_optimizer_app/**, android/**, tools/c1_*.py, .github/workflows/phase2c1-storage.yml]
+    paths: [src/nte_gear_optimizer_app/**, android/**, tools/c1_*.py, .github/workflows/phase2c1-storage.yml, .github/ci_full_round_2d1c.txt]
 permissions:
   contents: read
   actions: read

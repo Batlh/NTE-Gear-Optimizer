@@ -2,7 +2,7 @@ name: phase2d1-console
 on:
   push:
     branches: [v029-phase2a]
-    paths: [src/nte_gear_optimizer_app/**, tools/d1_*.py, .github/workflows/phase2d1-console.yml]
+    paths: [src/nte_gear_optimizer_app/**, tools/d1_*.py, .github/workflows/phase2d1-console.yml, .github/ci_full_round_2d1c.txt]
 permissions:
   contents: read
   actions: read

@@ -2,7 +2,7 @@ name: phase2c3-import
 on:
   push:
     branches: [v029-phase2a]
-    paths: [src/nte_gear_optimizer_app/**, android/**, tools/c3_*.py, tools/c3b_*.py, tools/native_journal.py, tests/test_native_journal.py, .github/workflows/phase2c3-import.yml]
+    paths: [src/nte_gear_optimizer_app/**, android/**, tools/c3_*.py, tools/c3b_*.py, tools/native_journal.py, tests/test_native_journal.py, .github/workflows/phase2c3-import.yml, .github/ci_full_round_2d1c.txt]
 permissions:
   contents: read
   actions: read

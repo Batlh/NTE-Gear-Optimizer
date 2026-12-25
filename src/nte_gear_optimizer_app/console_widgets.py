@@ -244,6 +244,10 @@ class ConsoleTouchRoot(BoxLayout):
             self.preview.parent.remove_widget(self.preview)
         if self.controller.selector:
             self.controller.selector.do_scroll_y = True
+            self.controller.selector.clear_preview()
+            for row in self.controller.selector.pool:
+                row.state = 'normal'
+                row.press_valid = False
 
     def on_touch_down(self, touch):
         if self.drag or self.pending:
@@ -267,6 +271,15 @@ class ConsoleTouchRoot(BoxLayout):
                     'start': touch.pos,
                     'grid': True,
                     'selected_tap': (row, col),
+                    'drag_piece': next(
+                        (
+                            p
+                            for p in self.controller.plan['placements']
+                            if (row, col)
+                            in C.occupied(p['shape_id'], p['row'], p['column'])
+                        ),
+                        None,
+                    ),
                     'anchor': (placed['row'], placed['column'])
                     if placed
                     else target or (row, col),
@@ -382,6 +395,13 @@ class ConsoleTouchRoot(BoxLayout):
             )
             if distance > touch_slop_policy()['window_px']:
                 if self.pending['grid']:
+                    if 'selected_tap' in self.pending:
+                        placed = self.pending.get('drag_piece')
+                        if placed is None:
+                            self.cancel('EMPTY_GRID_DRAG')
+                            return True
+                        self.pending['id'] = placed['item_id']
+                        self.pending['anchor'] = (placed['row'], placed['column'])
                     self.begin()
                     return True
                 self.cancel('LIST_SWIPE')

@@ -39,6 +39,7 @@ def owner(active=True):
         notice='',
         footer=SimpleNamespace(text=''),
         board=SimpleNamespace(redraw=lambda: calls.append('draw')),
+        refresh=lambda: calls.append('refresh'),
         app=SimpleNamespace(active_debug=(popup if active else object(), {})),
     )
     return obj, calls
@@ -52,4 +53,4 @@ def test_underlying_console_does_not_consume_back_from_another_dialog():
 
 def test_top_console_selection_still_cancels_before_leaving():
     obj, calls = owner(True)
-    assert method()(obj) is True and obj.selected is None and calls == ['draw']
+    assert method()(obj) is True and obj.selected is None and calls == ['refresh']

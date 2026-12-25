@@ -705,6 +705,10 @@ class ComparisonApp(App):
             )
         Window.bind(on_motion=self.observe_touch_lifetime)
         if KIVY_PLATFORM == 'android':
+            from .native_touch_cancel import install_android_touch_cancel
+
+            self.native_touch_cancel = install_android_touch_cancel(self)
+        if KIVY_PLATFORM == 'android':
             # on_key_down precedes ModalView.on_keyboard and Android's default
             # moveTaskToBack. Return False only at the first page with no layer.
             Window.bind(on_key_down=self.android_back)

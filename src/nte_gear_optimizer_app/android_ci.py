@@ -350,6 +350,9 @@ def install_probe(app):
             'settings_button': rect(app.settings_button),
             'console': app.inventory_menu.console.snapshot(rect),
             'console_data_dir': str(app.user_data_dir),
+            'native_touch_cancel': getattr(
+                getattr(app, 'native_touch_cancel', None), 'status', 'NOT_INSTALLED'
+            ),
             'inventory': {
                 'take_button_layout': {
                     key: {

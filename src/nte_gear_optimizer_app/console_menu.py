@@ -14,6 +14,7 @@ from .console_widgets import (
     ShapeGlyph,
 )
 from .design_tokens import rgba
+from .console_viewport import ConsoleViewport, board_extent
 from .design_widgets import DesignTextInput
 from .inventory_codec import fact_value
 from .inventory_fields import display_choice
@@ -32,6 +33,7 @@ class ConsoleMenu:
         self.store = None
         self.plan = None
         self.popup = self.root = self.board = self.selector = None
+        self._cached_popup = None
         self.selected = None
         self.row_by_id = {}
         self.shape_filter = self.type_filter = None
@@ -124,8 +126,6 @@ class ConsoleMenu:
             self.list_scroll_y = self.selector.scroll_y
         if self.root:
             self.root.cancel('VIEW_CLOSED')
-        if self.selector:
-            self.selector.close()
         if self.popup:
             self.popup.dismiss(animation=False)
             if self.app.active_debug and self.app.active_debug[0] is self.popup:
@@ -135,7 +135,13 @@ class ConsoleMenu:
     def show(self):
         self.app.dismiss_keyboard()
         self.close()
-        self.selected = None
+        if self._cached_popup is not None:
+            self.popup = self._cached_popup
+            self.app.active_debug = (self.popup, self._back_controls)
+            self.refresh()
+            self.selector.scroll_y = self.list_scroll_y
+            self.popup.open(animation=False)
+            return
         popup = ModalView(
             size_hint=(0.98, 0.98),
             auto_dismiss=False,
@@ -156,26 +162,41 @@ class ConsoleMenu:
         self.board = ConsoleBoard(self)
         holder.add_widget(self.board)
 
-        def resize_board(*_):
-            side = max(dp(240), holder.width)
-            # Keep list space on the compact 320-dp layout.
-            if popup.width < dp(350):
-                side = dp(240)
-            holder.height = side
-            self.board.size = (side, side)
-
-        holder.bind(width=resize_board)
-        resize_board()
         root.add_widget(holder)
         self.selector = ConsoleModuleList([], self.select_piece, self)
         root.add_widget(self.selector)
         self.footer = self.app.button('', self.values)
         root.add_widget(self.footer)
-        popup.add_widget(root)
+        viewport = ConsoleViewport(self)
+        self.viewport = viewport
+        root.size_hint_y = None
+        viewport.add_widget(root)
+        popup.add_widget(viewport)
+        self._cached_popup = popup
+
+        def resize_board(*_):
+            reserved = (
+                root.padding[1]
+                + root.padding[3]
+                + root.spacing * 4
+                + self.plan_button.height
+                + self.config_button.height
+                + self.footer.height
+                + dp(100)
+            )
+            width = max(dp(1), viewport.width - root.padding[0] - root.padding[2])
+            side, extent = board_extent(width, viewport.height, reserved, dp(240))
+            root.height = extent
+            holder.height = side
+            self.board.size = (side, side)
+
+        viewport.bind(size=resize_board)
+        resize_board()
         self.app.active_debug = (
             popup,
             {'Zurück': self.app.button('Zurück', self.leave)},
         )
+        self._back_controls = self.app.active_debug[1]
         popup.bind(on_dismiss=lambda *_: root.cancel('MODAL_DISMISSED'))
         popup.open(animation=False)
         self.app.debug.trace.attach_tree(popup)
@@ -316,8 +337,10 @@ class ConsoleMenu:
             self.close()
             self.inventory.edit(record)
             return
-        self.selected = identifier
-        self.notice = 'Leuchtendes Feld antippen'
+        self.selected = None if self.selected == identifier else identifier
+        self.notice = (
+            'Leuchtendes Feld antippen' if self.selected else 'Auswahl beendet'
+        )
         self.refresh()
         self.footer.text = self.notice + ' · Werte / Zurück'
         notice = self.assignment_notice(identifier)
@@ -367,7 +390,7 @@ class ConsoleMenu:
             self.selected = None
             self.notice = 'Auswahl beendet'
             self.footer.text = 'Auswahl beendet · Werte / Zurück'
-            self.board.redraw()
+            self.refresh()
             return True
         return False
 
@@ -459,7 +482,11 @@ class ConsoleMenu:
         )
 
     def set_filter(self, key, value):
+        changed = getattr(self, key) != value
         setattr(self, key, value)
+        if changed:
+            self.list_scroll_y = 1
+            self.selector.scroll_y = 1
         self.show()
 
     def piece_actions(self, identifier):

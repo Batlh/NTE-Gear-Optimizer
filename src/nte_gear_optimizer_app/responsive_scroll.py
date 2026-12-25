@@ -146,6 +146,9 @@ class ResponsiveScrollView(ScrollView):
         return result
 
     def _do_touch_up(self, touch, *args):
+        if touch.ud.get('nte.cancelled'):
+            self.cancel_native_touch(touch)
+            return
         key = 'nte.released.' + str(self.uid)
         if touch.ud.get(key):
             return
@@ -248,6 +251,19 @@ class ResponsiveScrollView(ScrollView):
             self.clear_preview()
         return result
 
+    def cancel_native_touch(self, touch):
+        self.clear_preview()
+        if self._touch is touch:
+            self._touch = None
+            for effect in (self.effect_x, self.effect_y):
+                if effect is not None:
+                    effect.cancel()
+        touch.ud['nte.released.' + str(self.uid)] = True
+        touch.ungrab(self)
+
     def on_touch_up(self, touch):
+        if touch.ud.get('nte.cancelled'):
+            self.cancel_native_touch(touch)
+            return True
         self.clear_preview()
         return super().on_touch_up(touch)

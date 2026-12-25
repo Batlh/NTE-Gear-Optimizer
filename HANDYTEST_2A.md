@@ -578,3 +578,12 @@ Noch keine Vorschauadresse/Veröffentlichung. CI-WebKit ersetzt den Gerätetest 
 - Nach Scrollen/Filter Modulmenü öffnen, entfernen und zurück: Liste und Filter bleiben. Bei 412 dp Rasterfelder mindestens 60 dp; große Schrift1,3 prüfen.
 - Fehlende Plan-Datei mit Sicherung sowie neuere Planversion: deutscher Hinweis ohne Dateipfad, Rückweg zur Konsole, keine Änderung an der neueren Datei.
 - Update ohne Deinstallation und alle offenen Abbruch-/Tempo-Prüfungen aus 2D-1 bleiben erforderlich. Kein Gerätetest durch den Builder.
+
+## Phase 2D-1c – Raster und Abbruch
+Teststand, keine Release-Freigabe. Update ohne Deinstallation über 2D-1b.
+- Konsole in Hoch-/Querformat öffnen und Fenstergröße ändern: Plan, Auswahl und Filter bleiben; Raster, Bedienelemente und mindestens eine Listenzeile erreichbar.
+- Gesetztes Modul mindestens ein Feld ziehen, Finger halten und Home bzw. Bildschirm aus; ohne vorheriges Loslassen zurückkehren: alter Platz, nichts gespeichert. Dasselbe aus der Liste.
+- „Leeren bestätigen“ halten und Bildschirm ausschalten: löst nicht aus. Anschließend normal tippen/ziehen: sofortige Reaktion.
+- Modul A wählen und B im Raster ziehen: B bewegt sich. Auf freiem Feld ziehen: nichts versetzt. Erneut auf gewählte Listenzeile tippen: abgewählt. Zurück beendet Markierungen.
+- Menü öffnen/zurück, Modul entfernen/umbenennen: bestehende Ansicht wird aufgefrischt, Ziel unter100ms am Samsung noch zu messen.
+- Neuen Filter aus Listenmitte wählen: Liste oben; ohne Wechsel bleibt Listenstelle. Keine stehengebliebenen Druckränder.

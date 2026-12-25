@@ -77,3 +77,157 @@ jobs:
             baseline/build/d1c_baseline_android
             baseline/build/a10_emulator_install
             baseline/build/a3_probe_apk.json
+
+  fixed-windows-layout:
+    if: "startsWith(github.event.head_commit.message, 'CI target 2D-1c: fixed') || !startsWith(github.event.head_commit.message, 'CI target 2D-1c:')"
+    runs-on: windows-2025
+    timeout-minutes: 45
+    env:
+      KIVY_GL_BACKEND: angle_sdl2
+      KIVY_NO_ARGS: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.14.10'
+      - run: python -m pip install -r requirements-app.txt -r requirements-dev.txt
+      - run: python ci/phase2d1c/fixed_windows.py
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: d1c-fixed-windows-layout-${{ github.run_attempt }}
+          path: build/d1c_fixed_windows
+  fixed-android-probe-build:
+    if: "startsWith(github.event.head_commit.message, 'CI target 2D-1c: fixed')"
+    strategy:
+      fail-fast: false
+      matrix:
+        abi: [x86_64]
+    concurrency:
+      group: phase2a-android-native-${{ matrix.abi }}
+      cancel-in-progress: false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      JAVA_HOME: /usr/lib/jvm/java-17-openjdk-amd64
+      NTE_TEST_BUILD: '1'
+      NTE_ANDROID_ABI: ${{ matrix.abi }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12.14'
+      - run: sudo apt-get update && sudo apt-get install -y git zip unzip openjdk-17-jdk autoconf automake libtool libltdl-dev pkg-config zlib1g-dev libncurses-dev libtinfo6 cmake libffi-dev libssl-dev libbz2-dev liblzma-dev gettext autopoint
+      - name: Restore only this order's exact download cache
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
+        id: android-cache
+        if: env.NTE_TEST_BUILD == '1'
+        with:
+          path: |
+            ~/.buildozer/android/platform/android-sdk
+            ~/.buildozer/android/platform/android-ndk-r28c
+            ~/.buildozer/android/packages
+            .buildozer/android/platform/build-${{ matrix.abi }}/packages
+            ~/.gradle/wrapper/dists
+            ~/.gradle/caches/modules-2/files-2.1
+            build/a10_cache_checksums.json
+          key: nte-2D-1c-${{ matrix.abi }}-${{ hashFiles('build_recipes/**', 'requirements-android.txt', 'buildozer.spec', 'tools/configure_android_ci.py', 'tools/android_ime_hook.py', '.github/scripts/a10_cache_integrity.py', '.github/scripts/a10_prepare_sdk.py') }}
+      - name: Verify restored download bytes before use
+        id: cache-verify
+        if: env.NTE_TEST_BUILD == '1'
+        env:
+          NTE_CACHE_SCOPE: ${{ steps.android-cache.outputs.cache-primary-key }}
+          NTE_CACHE_HIT: ${{ steps.android-cache.outputs.cache-hit }}
+        run: python .github/scripts/a10_cache_integrity.py verify
+      - run: python -m pip install -r requirements-android.txt
+      - run: python tools/configure_android_ci.py
+      - run: python tools/check_android_manifest.py
+      - name: Pin stable SDK packages before native build
+        run: python .github/scripts/a10_prepare_sdk.py
+      - run: python tools/stage_android.py
+      - run: python tools/a4_run_android_build.py
+      - name: Checksum complete downloaded bytes even if native build failed
+        if: always() && env.NTE_TEST_BUILD == '1' && steps.android-cache.outcome == 'success' && steps.cache-verify.outcome == 'success'
+        id: cache-checksums
+        env:
+          NTE_CACHE_SCOPE: ${{ steps.android-cache.outputs.cache-primary-key }}
+        run: python .github/scripts/a10_cache_integrity.py record
+      - name: Save only this order's checksummed downloads
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830
+        if: always() && env.NTE_TEST_BUILD == '1' && steps.cache-checksums.outcome == 'success' && steps.android-cache.outputs.cache-hit != 'true'
+        with:
+          path: |
+            ~/.buildozer/android/platform/android-sdk
+            ~/.buildozer/android/platform/android-ndk-r28c
+            ~/.buildozer/android/packages
+            .buildozer/android/platform/build-${{ matrix.abi }}/packages
+            ~/.gradle/wrapper/dists
+            ~/.gradle/caches/modules-2/files-2.1
+            build/a10_cache_checksums.json
+          key: ${{ steps.android-cache.outputs.cache-primary-key }}
+      - run: python tools/record_android_dependencies.py
+      - name: Sign fixed-key user test APK
+        if: matrix.abi == 'arm64-v8a'
+        env:
+          SIGNING_STORE_B64: ${{ secrets.SIGNING_STORE_B64 }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: python tools/sign_android.py
+      - name: Record exact APK hashes and Python requirements
+        run: python tools/record_android.py
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: ${{ matrix.abi == 'arm64-v8a' && 'android-debug-apk' || 'android-emulator-only-apk' }}
+          path: |
+            bin/${{ matrix.abi == 'arm64-v8a' && '*-signed.apk' || '*.apk' }}
+            build/signature.json
+            build/certificate_public.txt
+            build/android_artifact.json
+            build/android_build_tail.txt
+            build/android_build_primary_errors.txt
+            build/android_build_redacted.log.gz
+            build/android_build_diagnostic.json
+            build/manifest_preflight
+            build/android_runtime_dependencies.txt
+            build/a10_sdk_preflight.json
+            build/a10_cache_checksums.json
+            .buildozer/android/platform/build-*/dists/*/build/outputs/logs/manifest-merger-debug-report.txt
+
+  fixed-android-system-cancel:
+    needs: fixed-android-probe-build
+    if: "always() && (startsWith(github.event.head_commit.message, 'CI target 2D-1c: fixed') || !startsWith(github.event.head_commit.message, 'CI target 2D-1c:'))"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.14.10'
+      - name: Fetch exact corrected application payload
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python tools/a3_fetch_probe_apk.py android-emulator-only-apk
+      - name: Isolated runner KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - run: python -m pip install -r requirements-dev.txt
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 33
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          force-avd-creation: true
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: python ci/phase2d1c/fixed_android.py
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: d1c-fixed-android-system-cancel-${{ github.run_attempt }}
+          path: |
+            build/d1c_fixed_android
+            build/a10_emulator_install
+            build/a3_probe_apk.json

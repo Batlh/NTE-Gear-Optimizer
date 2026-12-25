@@ -57,6 +57,10 @@ class DesignButton(Button):
         return super().on_touch_move(touch)
 
     def on_touch_up(self, touch):
+        if touch.ud.get('nte.cancelled'):
+            touch.ungrab(self)
+            self.state = 'normal'
+            return True
         intent = touch.ud.get(self._nte_intent_key)
         if intent is not None and intent.move(touch.x, touch.y) == 'SWIPE':
             # Footer/debug/modal buttons are outside the page ScrollView.

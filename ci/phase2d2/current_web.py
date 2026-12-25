@@ -279,6 +279,7 @@ try:
             # A separate stale tab must never overwrite any active file, in one transaction.
             for kind in ['comparisons', 'inventory', 'plans']:
                 ctx = browser.new_context(has_touch=True)
+                ns['listen'](ctx, browser_name + ' two tabs ' + kind, errors)
                 a, b = ctx.new_page(), ctx.new_page()
                 for tab in [a, b]:
                     tab.goto(ns['origin'] + '/')
@@ -325,6 +326,9 @@ try:
                 # Render the pending state notice through existing Library call.
                 b.locator('#library').click()
                 b.get_by_role('button', name='Konsole', exact=True).click()
+                b.wait_for_function(
+                    "document.getElementById('library-notice').textContent.includes('In einem anderen Tab geändert. Bitte neu laden.')"
+                )
                 assert (
                     'In einem anderen Tab geändert. Bitte neu laden.'
                     in b.locator('#storage-status').inner_text()
@@ -337,6 +341,139 @@ try:
                     }
                 )
                 ctx.close()
+            # Real 2,000-module data from the same existing native CI preparer.
+            from d1_prepare_fixture import prepare as prepare_console
+
+            data_folder = ns['out'] / ('console_2000_' + browser_name)
+            data_folder.mkdir()
+            prepare_console(data_folder)
+            raw_files = {
+                p.relative_to(data_folder).as_posix(): p.read_text(encoding='utf-8')
+                for p in data_folder.rglob('*')
+                if p.is_file()
+            }
+            bulk_context = browser.new_context(
+                has_touch=True, viewport={'width': 412, 'height': 860}
+            )
+            ns['listen'](bulk_context, browser_name + ' bulk/offline', errors)
+            bulk_page = bulk_context.new_page()
+            bulk_page.goto(ns['origin'] + '/')
+            ns['ready'](bulk_page)
+            bulk_page.evaluate(
+                "async files=>{const io=await import('./database.js');const db=await io.openDatabase();await io.writeFiles(db,{files,removed:[],expected:{}});db.close();}",
+                raw_files,
+            )
+            bulk_page.reload()
+            ns['ready'](bulk_page)
+            bulk_page.locator('#library').click()
+            started = __import__('time').perf_counter()
+            bulk_page.get_by_role('button', name='Konsole', exact=True).click()
+            bulk_page.locator('#console-list button').first.wait_for()
+            open_ms = (__import__('time').perf_counter() - started) * 1000
+            bulk_state = bulk_page.evaluate(
+                "async()=>{const s=await window.__nte_rpc({op:'store_console_state'});return s.payload;}"
+            )
+            assert len(bulk_state['rows']) == 2000
+            bulk_page.locator('#console-list').hover()
+            bulk_page.evaluate(
+                '()=>{window.__d2_frames=[];window.__d2_frame_active=true;let previous=performance.now();function tick(now){if(!window.__d2_frame_active)return;window.__d2_frames.push(now-previous);previous=now;requestAnimationFrame(tick);}requestAnimationFrame(tick);}'
+            )
+            bulk_page.mouse.wheel(0, 1800)
+            bulk_page.wait_for_timeout(1200)
+            frames = bulk_page.evaluate(
+                '()=>{window.__d2_frame_active=false;return window.__d2_frames;}'
+            )
+            pool = bulk_page.locator('#console-list .console-module-row').count()
+            assert pool < 20
+            observations.append(
+                {
+                    'browser': browser_name,
+                    'case': 'console_2000_virtual_list',
+                    'result': 'PASS',
+                    'rows': 2000,
+                    'pooled_rows': pool,
+                    'open_ms': open_ms,
+                    'frame_durations_ms': frames,
+                    'scope': 'CI browser timings, not Samsung screen presentation',
+                }
+            )
+            bulk_page.screenshot(
+                path=str(ns['out'] / (browser_name + '_2000_modules.png'))
+            )
+            bulk_context.set_offline(True)
+            bulk_page.reload()
+            ns['ready'](bulk_page)
+            bulk_page.locator('#library').click()
+            bulk_page.get_by_role('button', name='Konsole', exact=True).click()
+            bulk_page.locator('#console-grid').wait_for()
+            assert (
+                bulk_page.evaluate(
+                    "async()=>{const s=await window.__nte_rpc({op:'store_console_state'});return s.payload.rows.length;}"
+                )
+                == 2000
+            )
+            observations.append(
+                {
+                    'browser': browser_name,
+                    'case': 'offline_console_restart',
+                    'result': 'PASS',
+                }
+            )
+            bulk_context.set_offline(False)
+            # Damaged plan file must not block other native stores or the page.
+            bulk_page.evaluate(
+                "async()=>{const io=await import('./database.js');const db=await io.openDatabase();const files=await io.readFiles(db);await io.writeFiles(db,{files:{'console_plans.json':'{broken'},removed:[],expected:files});db.close();}"
+            )
+            bulk_page.reload()
+            ns['ready'](bulk_page)
+            assert (
+                bulk_page.evaluate('window.__nte_state().storage.inventory_count')
+                == 2000
+            )
+            bulk_page.locator('#library').click()
+            bulk_page.get_by_role('button', name='Konsole', exact=True).click()
+            corrupt = bulk_page.evaluate(
+                "async()=>{const s=await window.__nte_rpc({op:'store_console_state'});return s.payload;}"
+            )
+            assert corrupt['notices'] and corrupt['plan'] is None
+            observations.append(
+                {
+                    'browser': browser_name,
+                    'case': 'corrupt_plan_other_domains_available',
+                    'result': 'PASS',
+                }
+            )
+            bulk_context.close()
+            # Existing write error path applies to consoles without blocking export.
+            blocked_context = browser.new_context()
+            blocked_context.add_init_script(
+                "(()=>{const original=IDBDatabase.prototype.transaction;IDBDatabase.prototype.transaction=function(names,mode,...rest){if(mode==='readwrite')throw new DOMException('Synthetic quota fixture','QuotaExceededError');return original.call(this,names,mode,...rest);};})()"
+            )
+            ns['listen'](blocked_context, browser_name + ' blocked storage', errors)
+            blocked_page = blocked_context.new_page()
+            blocked_page.goto(ns['origin'] + '/')
+            ns['ready'](blocked_page)
+            blocked_page.locator('#library').click()
+            blocked_page.get_by_role('button', name='Konsole', exact=True).click()
+            blocked_page.get_by_role('button', name='Neuer Plan', exact=True).click()
+            blocked_page.locator('#console-grid').wait_for()
+            assert (
+                'Bitte als JSON sichern'
+                in blocked_page.locator('#storage-status').inner_text()
+            )
+            exported_blocked = blocked_page.evaluate(
+                "async()=>{const s=await window.__nte_rpc({op:'store_console_export'});return s.payload.files;}"
+            )
+            assert len(exported_blocked) == 1
+            observations.append(
+                {
+                    'browser': browser_name,
+                    'case': 'storage_failure_calculation_export_available',
+                    'result': 'PASS',
+                }
+            )
+            blocked_context.close()
+
             ns['audit'](page)
             assert not errors, errors
             context.close()

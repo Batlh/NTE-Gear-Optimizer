@@ -39,19 +39,26 @@ def key(code, up=False):
     ctypes.windll.user32.keybd_event(code, 0, 2 if up else 0, 0)
 
 
-def paste(text):
+def paste(widget, text):
+    # Delete through actual native keys, independent of platform Ctrl+A mapping.
+    # The earlier shortcut attempt remains a failed probe, not a product PASS.
+    count = len(widget.text)
+    for _ in range(count):
+        for code in [0x08, 0x2E]:
+            key(code)
+            yield 0.02
+            key(code, True)
+            yield 0.02
+    assert widget.text == '', 'Native deletion did not clear the focused field'
     Clipboard.copy(text)
-    # Real OS shortcuts must span native SDL pumps. Back-to-back press/release
-    # in the app thread loses Ctrl before Kivy processes the queued keydown.
-    for code in [0x41, 0x56]:
-        key(0x11)
-        yield 0.06
-        key(code)
-        yield 0.08
-        key(code, True)
-        yield 0.03
-        key(0x11, True)
-        yield 0.08
+    key(0x11)
+    yield 0.06
+    key(0x56)
+    yield 0.08
+    key(0x56, True)
+    yield 0.03
+    key(0x11, True)
+    yield 0.08
 
 
 class Probe(Base):
@@ -81,7 +88,7 @@ class Probe(Base):
         self.click(widget)
         yield 0.3
         plan_name = 'D2_WINDOWS_PRIVATE_Äß'
-        yield from paste(plan_name)
+        yield from paste(widget, plan_name)
         yield 0.3
         assert widget.text == plan_name
         yield from self.action('Übernehmen')
@@ -92,7 +99,7 @@ class Probe(Base):
         yield from self.action('Umbenennen')
         self.click(self.settings_menu.name_input)
         yield 0.3
-        yield from paste('D2_CANCEL_PRIVATE')
+        yield from paste(self.settings_menu.name_input, 'D2_CANCEL_PRIVATE')
         yield 0.2
         yield from self.action('Abbrechen')
         assert c.plan['name'] == plan_name
@@ -135,7 +142,7 @@ class Probe(Base):
         self.click(widget)
         yield 0.3
         compare_name = 'D2_WINDOWS_COMPARE_Äß'
-        yield from paste(compare_name)
+        yield from paste(widget, compare_name)
         yield 0.3
         assert widget.text == compare_name
         yield from self.action('Speichern')

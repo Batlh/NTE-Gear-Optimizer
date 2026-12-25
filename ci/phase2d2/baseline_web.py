@@ -86,19 +86,15 @@ try:
                 page.evaluate('async()=>await window.__nte_idle()')
             a.reload()
             ns['ready'](a)
-            files = json.loads(
-                a.evaluate(
-                    "async()=>{const io=await import('./database.js');const db=await io.openDatabase();const files=await io.readFiles(db);db.close();return JSON.stringify(files);} "
-                )
+            live_ids = a.evaluate(
+                "async()=>{const state=await window.__nte_rpc({op:'store_inventory_index'});return state.payload.rows.map(row=>row.id);}"
             )
-            joined = '\n'.join(files.values())
             observations.append(
                 {
                     'browser': browser_name,
                     'case': 'inventory',
-                    'lost_A': example['id'] not in joined
-                    and '00000001-0000-4000-8000-000000000099' not in joined,
-                    'B_present': '00000002-0000-4000-8000-000000000099' in joined,
+                    'lost_A': '00000001-0000-4000-8000-000000000099' not in live_ids,
+                    'B_present': '00000002-0000-4000-8000-000000000099' in live_ids,
                 }
             )
             a.screenshot(path=str(out / (browser_name + '_two_tabs.png')))

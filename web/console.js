@@ -53,7 +53,7 @@ export class ConsolePlanner {
   let offset=[0,0];if(placed&&placed.item_id===id&&!listID)offset=[(e.clientY-rect.top)/unit-(placed.row-1),(e.clientX-rect.left)/unit-(placed.column-1)];
   if(listID)this.suppressListClickUntil=performance.now()+1000;
   this.drag={pointer:e.pointerId,target,id,list:!!listID,placed:!!placed,previousSelected:this.data.selected,tapData:this.data,start:[e.clientX,e.clientY],last:[e.clientX,e.clientY],offset,ready:false,moved:false};target.setPointerCapture(e.pointerId);
-  this.drag.promise=this.data.selected===id?Promise.resolve(this.data):this.command('select',{id,force:true});
+  this.drag.promise=this.command('select',{id,force:true});
   try{const d=await this.drag.promise;if(!this.drag||generation!==this.generation)return;this.data=d;this.drag.ready=true;this.preview(e.clientX,e.clientY);}catch(error){this.cancel();this.l.error(error);}
  }
  move(e){const g=this.drag;if(!g||g.pointer!==e.pointerId)return;g.last=[e.clientX,e.clientY];g.moved ||= Math.hypot(e.clientX-g.start[0],e.clientY-g.start[1])>6;if(g.moved){if(!g.list)e.preventDefault();this.preview(e.clientX,e.clientY);}}

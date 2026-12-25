@@ -67,3 +67,18 @@ def test_numeric_diagnostics_remain_complete_after_private_name_in_same_session(
     )
     for full in [False, True]:
         assert '12345.6789' in journal.report({}, {}, full=full)
+
+
+def test_saved_comparison_banner_is_private_even_in_upgrade_logs(tmp_path):
+    journal = DebugJournal(tmp_path)
+    secret = 'PRIVATE_SAVED_COMPARISON_NAME'
+    journal.emit('storage_notice', message='Vergleich gespeichert: ' + secret)
+    journal.emit('sdl_input_raw', private=False, text='2560.5', action='commit')
+    for full in [False, True]:
+        report = journal.report({}, {}, full=full)
+        assert secret not in report
+        assert '2560.5' in report
+        payload = json.loads(report.split(JSON_MARKER)[1])
+        rows = [r for r in payload['events'] if r['event'] == 'storage_notice']
+        assert rows[0]['message_length'] == len('Vergleich gespeichert: ' + secret)
+    assert any(secret in r.get('message', '') for r in journal.events())

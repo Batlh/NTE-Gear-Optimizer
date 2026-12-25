@@ -104,6 +104,10 @@ def report_event(value):
     from copy import deepcopy
 
     row = deepcopy(value)
+    # Storage banners may contain a private saved/imported comparison name.
+    # Keep their occurrence and length, never their free-form text.
+    if row.get('event') == 'storage_notice' and 'message' in row:
+        row['message_length'] = len(str(row.pop('message')))
     streams = {
         'native_editor_context',
         'native_editor_mirrored',

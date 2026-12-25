@@ -109,6 +109,7 @@ class ConsoleMenu:
 
     def open_current(self):
         self.selected = None
+        self.notice = ''
         current = next(
             (p for p in self.store.plans if p['id'] == self.store.current_id), None
         )
@@ -378,6 +379,7 @@ class ConsoleMenu:
 
     def leave(self):
         self.selected = None
+        self.notice = ''
         self.save()
         self.close()
         self.inventory.menu()
@@ -472,7 +474,11 @@ class ConsoleMenu:
         self.close()
         record = self.record(identifier)
         notes = [
-            n['status']
+            (
+                'Modul fehlt im Inventar'
+                if n['status'] == 'Stück entfernt'
+                else n['status']
+            )
             for n in C.plan_summary(
                 self.plan, self.inventory.store.records, self.inventory.store.archived
             )['notes']
@@ -540,7 +546,15 @@ class ConsoleMenu:
         r = C.plan_summary(
             self.plan, self.inventory.store.records, self.inventory.store.archived
         )
-        actions = []
+        actions = [
+            (label, self.show)
+            for label in dict.fromkeys(
+                'Modul fehlt im Inventar'
+                if n['status'] == 'Stück entfernt'
+                else n['status']
+                for n in r['notes']
+            )
+        ]
         for row in r['totals']:
             label = display_choice('', row['stat_id'], self.app.vm.catalog)
             label += (
@@ -599,6 +613,7 @@ class ConsoleMenu:
 
         def selected(identifier):
             self.selected = None
+            self.notice = ''
             self.plan = deepcopy(
                 next(p for p in self.store.plans if p['id'] == identifier)
             )
@@ -611,12 +626,14 @@ class ConsoleMenu:
 
     def create_plan(self):
         self.selected = None
+        self.notice = ''
         self.plan = C.new_plan(self.plan['character_id'])
         self.save()
         self.show()
 
     def copy_plan(self):
         self.selected = None
+        self.notice = ''
         self.plan = deepcopy(self.plan)
         self.plan['id'] = str(uuid.uuid4())
         self.plan['name'] += ' (Kopie)'

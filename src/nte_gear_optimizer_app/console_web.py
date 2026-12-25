@@ -132,6 +132,8 @@ class WebConsole:
     def operation(self, message):
         action = message['op'].removeprefix('store_console_')
         plan = self.current()
+        if action in ('new', 'open', 'copy', 'delete', 'leave'):
+            self.notice = ''
         if action == 'export':
             return {
                 'files': [

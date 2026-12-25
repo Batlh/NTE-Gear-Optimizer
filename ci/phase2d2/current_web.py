@@ -488,8 +488,12 @@ try:
                 # Render the pending state notice through existing Library call.
                 b.locator('#library').click()
                 b.get_by_role('button', name='Konsole', exact=True).click()
-                b.wait_for_function(
-                    "document.getElementById('library-notice').textContent.includes('In einem anderen Tab geändert. Bitte neu laden.')"
+                # Existing helper evaluates a function through Playwright's
+                # trusted protocol; wait_for_function uses eval under this CSP.
+                ns['until'](
+                    b,
+                    "document.getElementById('library-notice').textContent.includes('In einem anderen Tab geändert. Bitte neu laden.')",
+                    timeout=10000,
                 )
                 assert (
                     'In einem anderen Tab geändert. Bitte neu laden.'

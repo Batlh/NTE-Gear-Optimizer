@@ -36,7 +36,7 @@ class SettingsMenu:
         self.refresh_integrity_notice()
         debug = getattr(self.app, 'debug', None)
         if debug is not None:
-            debug.journal.emit('storage_notice', message=text)
+            debug.journal.emit('storage_notice', message_length=len(text))
 
     def refresh_integrity_notice(self):
         current = self.p.store.current

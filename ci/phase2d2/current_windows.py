@@ -137,11 +137,13 @@ class Probe(Base):
         yield 0.2
         yield from self.action('Kopieren')
         assert c.selected is None
+        assert 'Leuchtendes Feld antippen' not in c.footer.text
         yield from self.choose_visible_module(c)
         self.click(c.plan_button)
         yield 0.2
         yield from self.action('Neuer Plan')
         assert c.selected is None
+        assert 'Leuchtendes Feld antippen' not in c.footer.text
         yield from self.choose_visible_module(c)
         self.click(c.plan_button)
         yield 0.25
@@ -172,12 +174,12 @@ class Probe(Base):
             report = self.debug.journal.report(
                 self.debug.device(), self.debug.state(), full=full
             )
+            (out / ('REPORT_FULL.txt' if full else 'REPORT_SHORT.txt')).write_text(
+                report, encoding='utf-8', newline='\n'
+            )
             assert all(
                 name not in report
                 for name in [plan_name, compare_name, 'D2_CANCEL_PRIVATE']
-            )
-            (out / ('REPORT_FULL.txt' if full else 'REPORT_SHORT.txt')).write_text(
-                report, encoding='utf-8', newline='\n'
             )
         self.evidence.append(
             {

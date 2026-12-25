@@ -714,7 +714,7 @@ try:
             bulk_context.set_offline(False)
             # Damaged plan file must not block other native stores or the page.
             bulk_page.evaluate(
-                "async()=>{const io=await import('./database.js');const db=await io.openDatabase();const files=await io.readFiles(db);await io.writeFiles(db,{files:{'console_plans.json':'{broken'},removed:[],expected:files});db.close();}"
+                "async()=>{const io=await import('./database.js');const db=await io.openDatabase();const files=await io.readFiles(db);if(!files['console_plans.json'])throw Error('Missing fixture plan');await io.writeFiles(db,{files:{'console_plans.json.bak':files['console_plans.json'],'console_plans.json':'{broken'},removed:[],expected:files});db.close();}"
             )
             bulk_page.reload()
             ns['ready'](bulk_page)
@@ -727,7 +727,46 @@ try:
             corrupt = bulk_page.evaluate(
                 "async()=>{const s=await window.__nte_rpc({op:'store_console_state'});return s.payload;}"
             )
-            assert corrupt['notices'] and corrupt['plan'] is None
+            (ns['out'] / (browser_name + '_backup_recovery.json')).write_text(
+                json.dumps(corrupt, ensure_ascii=False, indent=2),
+                encoding='utf-8',
+                newline='\n',
+            )
+            assert 'Sicherung des Planstands geladen' in corrupt['notices']
+            assert corrupt['plan'] is not None
+            observations.append(
+                {
+                    'browser': browser_name,
+                    'case': 'corrupt_primary_valid_backup_recovered',
+                    'result': 'PASS',
+                }
+            )
+            # To test the unrecoverable case, both own file and backup must be
+            # corrupt. A valid backup is required to recover, not lose the plan.
+            bulk_page.evaluate(
+                "async()=>{const io=await import('./database.js');const db=await io.openDatabase();const files=await io.readFiles(db);await io.writeFiles(db,{files:{'console_plans.json':'{broken','console_plans.json.bak':'{broken'},removed:[],expected:files});db.close();}"
+            )
+            bulk_page.reload()
+            ns['ready'](bulk_page)
+            assert (
+                bulk_page.evaluate('window.__nte_state().storage.inventory_count')
+                == 2000
+            )
+            bulk_page.locator('#library').click()
+            bulk_page.get_by_role('button', name='Konsole', exact=True).click()
+            corrupt = bulk_page.evaluate(
+                "async()=>{const s=await window.__nte_rpc({op:'store_console_state'});return s.payload;}"
+            )
+            (ns['out'] / (browser_name + '_unrecoverable_plan.json')).write_text(
+                json.dumps(corrupt, ensure_ascii=False, indent=2),
+                encoding='utf-8',
+                newline='\n',
+            )
+            assert (
+                'Plan-Datei nicht lesbar; übrige App bleibt nutzbar'
+                in corrupt['notices']
+            )
+            assert corrupt['plan'] is None
             observations.append(
                 {
                     'browser': browser_name,

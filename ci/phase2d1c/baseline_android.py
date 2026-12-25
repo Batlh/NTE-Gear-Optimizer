@@ -90,9 +90,18 @@ def moved_cancel(kind, state):
     assert abs(destination[1] - start[1]) >= unit - 2
     begin = len(sequence)
     native('shell', 'input', 'motionevent', 'DOWN', *map(str, start))
-    for step in range(1, 7):
-        x = round(start[0] + (destination[0] - start[0]) * step / 6)
-        y = round(start[1] + (destination[1] - start[1]) * step / 6)
+    # Confirm the real DOWN has reached SDL before continuing the gesture.
+    # This is test preparation, never a delayed product cancellation fix.
+    down_state = wait(
+        lambda s: bool(s.get('motions')) and s['motions'][-1]['event'] == 'begin',
+        'Native DOWN did not reach SDL',
+    )
+    (ui.out / (kind + '_down_state.json')).write_text(
+        json.dumps(down_state, indent=2) + '\n', encoding='utf-8', newline='\n'
+    )
+    for step in range(1, 13):
+        x = round(start[0] + (destination[0] - start[0]) * step / 12)
+        y = round(start[1] + (destination[1] - start[1]) * step / 12)
         native('shell', 'input', 'motionevent', 'MOVE', str(x), str(y))
         time.sleep(0.03)
     moving = wait(
@@ -147,6 +156,23 @@ try:
         ns,
     )
     state = ns['s']
+    native(
+        'shell',
+        'am',
+        'start',
+        '-n',
+        ns['ACTIVITY'],
+        '--ez',
+        'nte_ci_test',
+        'true',
+        '--ez',
+        'nte_ci_pause_snapshot',
+        'false',
+    )
+    state = wait(
+        lambda s: s.get('performance_probe', {}).get('ci_snapshot_pause') is False,
+        'CI observation still deferred during gestures',
+    )
     ns['tap'](state['console']['config'], state, 'Type setup')
     action('Typ 2')
     state = ui.fresh()

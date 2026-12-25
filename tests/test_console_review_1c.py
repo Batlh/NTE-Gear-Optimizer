@@ -121,3 +121,21 @@ def test_selected_a_does_not_own_drag_that_begins_on_b():
     owner.pending['drag_piece'] = None
     calls.clear()
     assert run(owner, touch) is True and calls == ['EMPTY_GRID_DRAG']
+
+
+def test_stationary_hold_keeps_selection_but_tap_toggles():
+    record = item('one', 'SHAPE_HORIZONTAL_2')
+    owner = NS(
+        selected='one',
+        record=lambda _: record,
+        shape=lambda _: C.fact_value(record['native_shape_id']),
+        notice='',
+        refresh=lambda: None,
+        footer=NS(text=''),
+        assignment_notice=lambda _: None,
+    )
+    run = method('console_menu.py', 'ConsoleMenu', 'select_piece', {'C': C})
+    run(owner, 'one', toggle=False)
+    assert owner.selected == 'one'
+    run(owner, 'one')
+    assert owner.selected is None

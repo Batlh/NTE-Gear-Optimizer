@@ -66,7 +66,7 @@ def test_long_hold_without_motion_only_selects():
     calls = []
     controller = NS(
         drop=lambda *a: calls.append(('drop', a)),
-        select_piece=lambda i: calls.append(('select', i)),
+        select_piece=lambda i, **kwargs: calls.append(('select', i, kwargs['toggle'])),
     )
     root = NS(
         controller=controller,
@@ -74,4 +74,4 @@ def test_long_hold_without_motion_only_selects():
         cancel=lambda reason: calls.append(('cancel', reason)),
     )
     assert method('on_touch_up')(root, NS(uid='one', ud={})) is True
-    assert calls == [('cancel', 'FINISHED'), ('select', 'chosen')]
+    assert calls == [('cancel', 'FINISHED'), ('select', 'chosen', False)]

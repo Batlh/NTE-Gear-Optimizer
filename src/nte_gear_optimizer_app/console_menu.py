@@ -329,7 +329,7 @@ class ConsoleMenu:
 
         self.inventory.p.submit(work, done)
 
-    def select_piece(self, identifier):
+    def select_piece(self, identifier, *, toggle=True):
         record = self.record(identifier)
         if record is None:
             return
@@ -337,7 +337,7 @@ class ConsoleMenu:
             self.close()
             self.inventory.edit(record)
             return
-        self.selected = None if self.selected == identifier else identifier
+        self.selected = None if toggle and self.selected == identifier else identifier
         self.notice = (
             'Leuchtendes Feld antippen' if self.selected else 'Auswahl beendet'
         )

@@ -79,7 +79,7 @@ jobs:
             baseline/build/a3_probe_apk.json
 
   fixed-windows-layout:
-    if: "startsWith(github.event.head_commit.message, 'CI target 2D-1c: fixed') || !startsWith(github.event.head_commit.message, 'CI target 2D-1c:')"
+    if: "startsWith(github.event.head_commit.message, 'CI target 2D-1c: fixed') || startsWith(github.event.head_commit.message, 'CI target 2D-1c: windows') || !startsWith(github.event.head_commit.message, 'CI target 2D-1c:')"
     runs-on: windows-2025
     timeout-minutes: 45
     env:

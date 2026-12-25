@@ -418,7 +418,7 @@ class ConsoleTouchRoot(BoxLayout):
             if target:
                 self.controller.drop(identifier, *target)
             else:
-                self.controller.select_piece(identifier)
+                self.controller.select_piece(identifier, toggle=False)
             return True
         if self.pending and touch.uid == self.pending['touch'].uid:
             if self.pending['grid']:

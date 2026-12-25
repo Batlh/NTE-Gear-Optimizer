@@ -136,3 +136,41 @@ jobs:
         with:
           name: d2-current-windows-${{ github.run_attempt }}
           path: build/d2_current_windows
+
+  web-storage-regression:
+    if: "github.event.head_commit.message == 'CI target 2D-2: storage regression'"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      NTE_TEST_BUILD: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.14.10'
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        if: env.NTE_TEST_BUILD == '1'
+        with:
+          path: .tools/web-2d1
+          key: nte-2D-2-pyodide-${{ hashFiles('tools/fetch_pyodide.py', 'tools/build_web.py', 'requirements-web.txt') }}
+      - run: python -m pip install -r requirements-web.txt -r requirements-dev.txt
+      - run: |
+          if [ ! -f .tools/web-2d1/runtime.tar.bz2 ]; then python tools/fetch_pyodide.py 314.0.8 .tools/web-2d1; fi
+          python tools/build_web.py build/web .tools/web-2d1/runtime.tar.bz2
+          python tools/build_web.py build/web-ci .tools/web-2d1/runtime.tar.bz2 --ci
+      - run: python -m playwright install --with-deps chromium webkit
+      - run: python tools/run_native_parity.py build/native-web-reference.json
+      - run: python tests/web_storage_parity.py build/native-storage-reference.json
+      - run: python tools/test_web_browser.py build/web-ci build/web-evidence build/native-web-reference.json
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: d2-storage-regression-${{ github.run_attempt }}
+          path: |
+            build/web
+            build/web-ci
+            build/web-evidence
+            build/native-web-reference.json
+            build/native-storage-reference.json
+            build/web_headers.txt
+            build/web-ci_headers.txt

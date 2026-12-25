@@ -110,6 +110,12 @@ class WebConsole:
                 f'{r},{c}': list(anchor)
                 for (r, c), anchor in C.tap_places(plan, record['id'], shape).items()
             }
+            result['tap_rejections'] = {
+                f'{r},{c}': C.tap_rejection_reason(plan, record['id'], shape, (r, c))
+                for r in range(1, 6)
+                for c in range(1, 6)
+                if f'{r},{c}' not in result['tap_places']
+            }
             result['anchors'] = [
                 list(a) for a in C.possible_places(plan, record['id'], shape)
             ]

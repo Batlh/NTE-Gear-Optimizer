@@ -22,6 +22,7 @@ jobs:
       - run: python -m pytest tools/d1_drag_review_cases.py --junitxml=build/d1_console_windows/drag-handler-tests.xml
       - run: python tools/d1_console_windows.py
       - run: python ci/phase2d1c/fixed_windows.py
+      - run: python ci/phase2d2/current_windows.py
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: always()
         with:
@@ -29,6 +30,7 @@ jobs:
           path: |
             build/d1_console_windows
             build/d1c_fixed_windows
+            build/d2_current_windows
   android-console:
     runs-on: ubuntu-24.04
     timeout-minutes: 100
@@ -59,6 +61,7 @@ jobs:
           script: |
             python tools/d1_console_android.py
             python ci/phase2d1c/fixed_android.py
+            python ci/phase2d2/current_android.py
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: always()
         with:
@@ -66,6 +69,8 @@ jobs:
           path: |
             build/d1_console_android
             build/d1c_fixed_android
+            build/d2_current_android
+            build/d2_prior_emulator_install_REV_*
             build/d1c_prior_emulator_install_REV_*
             build/a10_emulator_install
             build/a3_probe_apk.json

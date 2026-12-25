@@ -22,6 +22,7 @@ from .debug_journal import (
 from .background_journal import BackgroundJournal
 from .frame_profile import FrameProfiler, phase
 from .design_tokens import rgba
+from .design_widgets import DesignTextInput
 from .debug_export import (
     android_download,
     android_share,
@@ -108,7 +109,11 @@ class DebugControl:
                 self.journal.emit,
                 android=platform == 'android',
                 private_input=lambda: bool(
-                    self.app.numeric_mirror and self.app.numeric_mirror.private_input
+                    DesignTextInput.private_input
+                    or (
+                        self.app.numeric_mirror
+                        and self.app.numeric_mirror.private_input
+                    )
                 ),
             )
         self.bound = weakref.WeakSet()

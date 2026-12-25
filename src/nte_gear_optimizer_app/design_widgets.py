@@ -88,6 +88,14 @@ class DesignButton(Button):
 
 
 class DesignTextInput(TextInput):
+    # Keep private-name capture masked through closing events, including desktop
+    # reports where no Android NumericMirror exists. Next numeric focus resets.
+    private_input = False
+
+    def private_focus(self, widget, focused):
+        if focused:
+            DesignTextInput.private_input = bool(getattr(widget, '_nte_textual', False))
+
     def __init__(self, **kwargs):
         kwargs.update(
             background_normal=patch_source('input_normal'),
@@ -100,6 +108,7 @@ class DesignTextInput(TextInput):
             border=[44] * 4,
         )
         super().__init__(**kwargs)
+        self.bind(focus=self.private_focus)
         # Preserve Kivy's cursor, selection and foreground instructions.
         self.fill = native_patch(self.canvas.before)
         self.edge = self.fill

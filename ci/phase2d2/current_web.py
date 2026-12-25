@@ -73,7 +73,11 @@ try:
             chosen = data['rows'][0]['id']
             page.locator('#console-list button').first.click()
             data = console()
-            assert data['tap_places']
+            assert data['tap_places'], {
+                'selected': data['selected'],
+                'rows': len(data['rows']),
+                'anchors': len(data['anchors']),
+            }
             cell, anchor = next(iter(data['tap_places'].items()))
             page.locator('[data-cell="' + cell + '"]').click()
             page.wait_for_timeout(600)
@@ -88,6 +92,9 @@ try:
             # Select a placed module, move it with actual mouse pointer events.
             before = console()
             p = before['plan']['placements'][0]
+            page.locator(
+                '[data-cell="' + str(p['row']) + ',' + str(p['column']) + '"]'
+            ).scroll_into_view_if_needed()
             start = page.locator(
                 '[data-cell="' + str(p['row']) + ',' + str(p['column']) + '"]'
             ).bounding_box()

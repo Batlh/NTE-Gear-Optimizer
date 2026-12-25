@@ -1,0 +1,163 @@
+"""CI-only Windows pointer/name/layout regression using actual app widgets."""
+
+from pathlib import Path
+import os, sys, json, subprocess
+
+assert os.environ.get('GITHUB_ACTIONS') == 'true' and sys.platform == 'win32'
+root = Path.cwd()
+if len(sys.argv) == 1:
+    codes = []
+    for size in ['900x700', '1280x720', '412x860', '320x640']:
+        for font in ['1', '1.3']:
+            codes.append(
+                subprocess.run(
+                    [sys.executable, __file__, size, font], check=False, timeout=420
+                ).returncode
+            )
+    assert codes == [0] * 8, codes
+    raise SystemExit(0)
+size, font = sys.argv[1:]
+os.environ.update(KIVY_METRICS_DENSITY='1', KIVY_METRICS_FONTSCALE=font)
+source = root / 'tools/d1_console_windows.py'
+sys.path.insert(0, str(root / 'tools'))
+sys.argv = [str(source), size, font]
+prefix = (
+    source.read_text(encoding='utf-8')
+    .split('\napp = ConsoleProbe()')[0]
+    .replace('build/d1_console_windows', 'build/d2_current_windows')
+)
+ns = {'__file__': str(source), '__name__': '_d2_current_windows'}
+exec(compile(prefix, str(source), 'exec'), ns)
+Base, Window, out = ns['ConsoleProbe'], ns['Window'], ns['out']
+from kivy.core.clipboard import Clipboard
+import ctypes
+from nte_gear_optimizer_app import console_plans as C
+from nte_gear_optimizer_app.console_transfer import encode
+
+
+def key(code, up=False):
+    ctypes.windll.user32.keybd_event(code, 0, 2 if up else 0, 0)
+
+
+def paste(text):
+    Clipboard.copy(text)
+    key(0x11)
+    key(0x41)
+    key(0x41, True)
+    key(0x11, True)
+    key(0x11)
+    key(0x56)
+    key(0x56, True)
+    key(0x11, True)
+
+
+class Probe(Base):
+    def scenarios(self):
+        yield 0.5
+        self.click(self.settings_button)
+        yield 0.2
+        yield from self.action('Inventar')
+        yield from self.wait(lambda: self.inventory_menu.store is not None, 'Inventory')
+        yield from self.action('Konsole planen')
+        c = self.inventory_menu.console
+        yield from self.wait(lambda: c.popup is not None and c.selector.rows, 'Console')
+        yield 0.4
+        if Window.width > Window.height:
+            assert c.board.right <= c.selector.x + 2, (
+                c.board.pos,
+                c.board.size,
+                c.selector.pos,
+                c.selector.size,
+            )
+            assert c.selector.height >= 176
+        self.capture_view(out, 'console_layout')
+        self.click(c.plan_button)
+        yield 0.2
+        yield from self.action('Umbenennen')
+        widget = self.settings_menu.name_input
+        self.click(widget)
+        yield 0.3
+        plan_name = 'D2_WINDOWS_PRIVATE_Äß'
+        paste(plan_name)
+        yield 0.3
+        assert widget.text == plan_name
+        yield from self.action('Übernehmen')
+        yield 0.3
+        assert c.plan['name'] == plan_name
+        self.click(c.plan_button)
+        yield 0.2
+        yield from self.action('Umbenennen')
+        self.click(self.settings_menu.name_input)
+        yield 0.3
+        paste('D2_CANCEL_PRIVATE')
+        yield 0.2
+        yield from self.action('Abbrechen')
+        assert c.plan['name'] == plan_name
+        row = next(iter(c.selector.rendered_rows()))
+        self.click(row[2])
+        yield 0.4
+        assert c.selected
+        self.click(c.plan_button)
+        yield 0.2
+        yield from self.action('Kopieren')
+        assert c.selected is None
+        row = next(iter(c.selector.rendered_rows()))
+        self.click(row[2])
+        yield 0.3
+        assert c.selected
+        self.click(c.plan_button)
+        yield 0.2
+        yield from self.action('Neuer Plan')
+        assert c.selected is None
+        row = next(iter(c.selector.rendered_rows()))
+        self.click(row[2])
+        yield 0.3
+        assert c.selected
+        c.leave()
+        yield 0.4
+        assert c.selected is None
+        # Invoke the same document-receive boundary; native file picker covered Android.
+        payload = encode([dict(C.new_plan('AKANE'), id='synthetic-receive')])
+        c.import_payload(payload)
+        yield from self.wait(
+            lambda: any(p['id'] == 'synthetic-receive' for p in c.store.plans),
+            'Console import receive',
+        )
+        yield 0.4
+        self.active_debug[0].dismiss()
+        self.active_debug = None
+        self.settings_menu.save_as()
+        yield 0.2
+        widget = self.settings_menu.name_input
+        self.click(widget)
+        yield 0.3
+        compare_name = 'D2_WINDOWS_COMPARE_Äß'
+        paste(compare_name)
+        yield 0.3
+        assert widget.text == compare_name
+        yield from self.action('Speichern')
+        yield 0.4
+        for full in [False, True]:
+            report = self.debug.journal.report(
+                self.debug.device(), self.debug.state(), full=full
+            )
+            assert all(
+                name not in report
+                for name in [plan_name, compare_name, 'D2_CANCEL_PRIVATE']
+            )
+            (out / ('REPORT_FULL.txt' if full else 'REPORT_SHORT.txt')).write_text(
+                report, encoding='utf-8', newline='\n'
+            )
+        self.evidence.append(
+            {
+                'case': 'D2_NATIVE_NAME_LAYOUT_SELECTION_IMPORT_PRIVACY',
+                'status': 'PASS',
+                'size': size,
+                'font': font,
+            }
+        )
+
+
+app = Probe()
+app.run()
+assert app.result['status'] == 'PASS', app.result

@@ -1,4 +1,4 @@
-Phase 2D-2 complete review validation — round 1
+Phase 2D-2 complete review validation — round 2
 2026-12-25
 All fifteen original workflows and additive 2D-2 browser/native console checks.
 No reduced matrix, no release approval or publication.

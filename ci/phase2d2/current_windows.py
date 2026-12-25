@@ -196,10 +196,52 @@ class Probe(Base):
         yield 0.2
         yield from self.action('Abbrechen')
         assert c.plan['name'] == plan_name
+        original_id = c.plan['id']
         yield from self.choose_visible_module(c)
         self.click(c.plan_button)
         yield 0.2
         yield from self.action('Kopieren')
+        assert c.selected is None
+        assert 'Leuchtendes Feld antippen' not in c.footer.text
+        # Cover the remaining two required transitions through actual controls.
+        copied_id = c.plan['id']
+        yield from self.wait(
+            lambda: any(p['id'] == copied_id for p in c.store.plans),
+            'Copied plan saved before selector',
+        )
+        yield from self.choose_visible_module(c)
+        self.click(c.plan_button)
+        yield 0.2
+        yield from self.action('Pläne öffnen')
+        yield from self.wait(
+            lambda: self.active_selector and self.active_selector[2].rendered_rows(),
+            'Saved plan selector',
+        )
+        original_row = next(
+            row
+            for row in self.active_selector[2].rendered_rows()
+            if row[0] == original_id
+        )
+        self.click(original_row[2])
+        yield from self.wait(
+            lambda: c.popup is not None and c.plan['id'] == original_id,
+            'Original plan opened by OS pointer',
+        )
+        assert c.selected is None
+        assert 'Leuchtendes Feld antippen' not in c.footer.text
+        yield from self.choose_visible_module(c)
+        self.click(c.plan_button)
+        yield 0.2
+        yield from self.action('Plan löschen')
+        yield from self.action('Löschen bestätigen')
+        yield from self.wait(
+            lambda: (
+                c.popup is not None
+                and c.plan['id'] != original_id
+                and not any(p['id'] == original_id for p in c.store.plans)
+            ),
+            'Selected original deleted; remaining plan shown',
+        )
         assert c.selected is None
         assert 'Leuchtendes Feld antippen' not in c.footer.text
         yield from self.choose_visible_module(c)

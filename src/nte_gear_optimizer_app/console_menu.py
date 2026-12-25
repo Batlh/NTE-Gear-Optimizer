@@ -185,7 +185,8 @@ class ConsoleMenu:
             reserved = (
                 root.padding[1]
                 + root.padding[3]
-                + root.spacing * 4
+                + root.spacing * 3
+                + content.spacing
                 + self.plan_button.height
                 + self.config_button.height
                 + self.footer.height
@@ -195,7 +196,7 @@ class ConsoleMenu:
             wide = width > viewport.height and width >= dp(720)
             content.orientation = 'horizontal' if wide else 'vertical'
             if wide:
-                fixed = reserved - dp(100)
+                fixed = reserved - content.spacing - dp(100)
                 side = max(dp(240), min(width * 0.52, viewport.height - fixed))
                 root.height = max(viewport.height, fixed + side)
                 holder.size_hint = (None, 1)

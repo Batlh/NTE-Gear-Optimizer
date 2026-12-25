@@ -18,11 +18,15 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: '3.14.10'
-      - run: python -m pip install -r requirements-app.txt -r requirements-dev.txt
+      - id: console_deps
+        run: python -m pip install -r requirements-app.txt -r requirements-dev.txt
       - run: python -m pytest tools/d1_drag_review_cases.py --junitxml=build/d1_console_windows/drag-handler-tests.xml
-      - run: python tools/d1_console_windows.py
-      - run: python ci/phase2d1c/fixed_windows.py
-      - run: python ci/phase2d2/current_windows.py
+      - if: ${{ !cancelled() && steps.console_deps.outcome == 'success' }}
+        run: python tools/d1_console_windows.py
+      - if: ${{ !cancelled() && steps.console_deps.outcome == 'success' }}
+        run: python ci/phase2d1c/fixed_windows.py
+      - if: ${{ !cancelled() && steps.console_deps.outcome == 'success' }}
+        run: python ci/phase2d2/current_windows.py
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: always()
         with:
@@ -59,9 +63,7 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: |
-            python tools/d1_console_android.py
-            python ci/phase2d1c/fixed_android.py
-            python ci/phase2d2/current_android.py
+            python ci/phase2d2/run_android_console_suites.py
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: always()
         with:
@@ -70,6 +72,7 @@ jobs:
             build/d1_console_android
             build/d1c_fixed_android
             build/d2_current_android
+            build/d2_all_console_suites.json
             build/d2_prior_emulator_install_REV_*
             build/d1c_prior_emulator_install_REV_*
             build/a10_emulator_install

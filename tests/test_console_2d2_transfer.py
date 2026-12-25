@@ -131,3 +131,52 @@ def test_failure_rolls_memory_back_and_current_stays(tmp_path, monkeypatch):
     with pytest.raises(OSError):
         T.import_plans(a, T.encode([C.new_plan()]))
     assert a.plans == before and a.current_id == current
+
+
+def test_import_missing_changed_unknown_keeps_current_values(tmp_path):
+    from decimal import Decimal
+    from nte_gear_optimizer_app.inventory_draft import fact
+
+    a = store(tmp_path)
+    record = item()
+    plan = C.new_plan('AKANE')
+    assert C.set_piece(plan, record, 2, 1) is None
+    plan['character_id'] = 'UNKNOWN_IMPORTED_CHARACTER'
+    result = T.import_plans(a, T.encode([plan]))
+    assert result['counts']['ACCEPTED'] == 1
+    imported = a.plans[0]
+    assert C.character_geometry(imported['character_id']) is None
+    missing = C.plan_summary(imported, [])
+    assert missing['notes'][0]['status'] == 'Stück entfernt'
+    assert len(imported['placements']) == 1
+    changed = deepcopy(record)
+    changed['checksum'] = 'changed-after-plan-export'
+    changed['enhancement_level'] = fact(0)
+    changed['main_stats']['STAT_ATK']['value'] = fact('321.25')
+    actual = C.plan_summary(imported, [changed])
+    assert actual['notes'][0]['status'].startswith('Werte geändert')
+    attack = next(
+        r
+        for r in actual['totals']
+        if r['stat_id'] == 'STAT_ATK' and r['unit'] == 'FLAT'
+    )
+    assert Decimal(attack['value']) == Decimal('321.25')
+    assert imported == plan
+
+
+def test_import_overlap_and_blocked_cells_are_preserved_with_warning(tmp_path):
+    for kind in ['overlap', 'blocked']:
+        a = store(tmp_path / kind)
+        plan = C.new_plan('AKANE')
+        assert C.set_piece(plan, item(), 2, 1) is None
+        if kind == 'overlap':
+            plan['placements'].append(
+                dict(plan['placements'][0], item_id='second-piece')
+            )
+        else:
+            plan['placements'][0]['row'] = 1
+            plan['placements'][0]['column'] = 5
+        result = T.import_plans(a, T.encode([plan]))
+        assert result['counts']['ACCEPTED'] == 1
+        assert a.plans[0] == plan
+        assert C.plan_summary(a.plans[0], [])['layout_issue'] is not None

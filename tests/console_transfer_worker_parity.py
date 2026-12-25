@@ -15,6 +15,8 @@ def run():
             'test_duplicate_ids_same_and_changed_copy_without_overwrite',
             'test_partial_invalid_and_geometry_not_gated_modified',
             'test_file_limits_export_split_and_manual_creation_unlimited',
+            'test_import_missing_changed_unknown_keeps_current_values',
+            'test_import_overlap_and_blocked_cells_are_preserved_with_warning',
         ]:
             path = root / name
             path.mkdir()

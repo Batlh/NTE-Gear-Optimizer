@@ -79,6 +79,30 @@ def saved_bytes(plan):
     )
 
 
+def wait_screen_asleep():
+    # A rapid POWER/OFF/POWER pair can wake the device before Android ever
+    # dispatches a real screen-off/focus cancellation. Observe the OS state,
+    # never inject UP, never replace the drag/cancel assertions with a delay.
+    deadline = time.monotonic() + 15
+    samples = []
+    while True:
+        raw = ui.adb('shell', 'dumpsys', 'power')
+        import re
+
+        states = re.findall(r'mWakefulness=(\w+)', raw)
+        samples.append({'monotonic': time.monotonic(), 'wakefulness': states})
+        path = ui.out / ('screen_off_witness_' + str(len(sequence)) + '.json')
+        path.write_text(
+            json.dumps(samples, indent=2) + '\n', encoding='utf-8', newline='\n'
+        )
+        if states and all(value in ('Asleep', 'Dozing') for value in states):
+            return
+        assert time.monotonic() < deadline, (
+            'TEST_PRECONDITION: actual OS screen-off was not observed'
+        )
+        time.sleep(0.05)
+
+
 def screen_resume(require_console=True):
     native('shell', 'input', 'keyevent', '26')
     native('shell', 'input', 'keyevent', '82')
@@ -127,7 +151,7 @@ def moved_cancel(kind, state):
         )
     else:
         native('shell', 'input', 'keyevent', '26')
-        time.sleep(0.2)
+        wait_screen_asleep()
         after = screen_resume()
     assert not any('UP' in v['command'] for v in sequence[begin:]), (
         'Invalid test: UP injected before system cancel'
@@ -201,7 +225,7 @@ def list_cancel(kind, state):
         )
     else:
         native('shell', 'input', 'keyevent', '26')
-        time.sleep(0.2)
+        wait_screen_asleep()
         state = screen_resume()
     assert not any('UP' in v['command'] for v in sequence[begin:])
     raw_after = saved_bytes(before)
@@ -277,7 +301,7 @@ try:
     native('shell', 'input', 'motionevent', 'DOWN', *map(str, point(rect, state)))
     time.sleep(0.2)
     native('shell', 'input', 'keyevent', '26')
-    time.sleep(0.2)
+    wait_screen_asleep()
     screen_resume(require_console=False)
     state = ui.fresh()
     if not state.get('console'):

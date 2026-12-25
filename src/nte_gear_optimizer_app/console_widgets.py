@@ -315,9 +315,25 @@ class ConsoleTouchRoot(BoxLayout):
                         'start': touch.pos,
                         'grid': False,
                     }
-                    self.hold = Clock.schedule_once(lambda _: self.begin(), 0.35)
+                    self.hold = Clock.schedule_once(
+                        lambda _: self.begin_deferred(), 0.35
+                    )
                     break
         return super().on_touch_down(touch)
+
+    def begin_deferred(self):
+        if not self.pending:
+            return
+        touch = self.pending['touch']
+        # A Clock callback runs after ConsoleViewport has restored Window
+        # coordinates. Re-enter the same parent frame as on_touch_down/move;
+        # Kivy also accounts for rotation and keyboard pan here.
+        touch.push()
+        try:
+            Window.transform_motion_event_2d(touch, self)
+            self.begin()
+        finally:
+            touch.pop()
 
     def begin(self):
         if not self.pending:

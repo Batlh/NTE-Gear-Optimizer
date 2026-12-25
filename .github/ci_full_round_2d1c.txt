@@ -1,4 +1,5 @@
-Phase 2D-1c complete review validation
+Phase 2D-1c complete review validation — round 2
 2026-12-25
+Correct deferred hold coordinates; preserve consecutive Android installation evidence.
 All fifteen original workflows, original assertions plus new native console cases.
 No release approval.

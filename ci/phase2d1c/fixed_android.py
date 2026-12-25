@@ -18,6 +18,15 @@ source = root / 'tools/d1_console_android.py'
 text = source.read_text(encoding='utf-8')
 prefix, rest = text.split('\ntry:\n', 1)
 prefix = prefix.replace('build/d1_console_android', 'build/d1c_fixed_android')
+# The original console suite precedes this additive suite in the full job.
+# Preserve its installation evidence; the shared installer deliberately refuses
+# to overwrite an existing output directory and must still run all checks.
+prior_install = root / 'build/a10_emulator_install'
+if prior_install.exists():
+    revision = 1
+    while (root / f'build/d1c_prior_emulator_install_REV_{revision}').exists():
+        revision += 1
+    prior_install.rename(root / f'build/d1c_prior_emulator_install_REV_{revision}')
 ns = {'__file__': str(source), '__name__': '_d1c_fixed_android'}
 exec(compile(prefix, str(source), 'exec'), ns)
 ui, wait, launch, action, point, cell, capture = [

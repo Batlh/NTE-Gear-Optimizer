@@ -66,6 +66,7 @@ jobs:
           path: |
             build/d1_console_android
             build/d1c_fixed_android
+            build/d1c_prior_emulator_install_REV_*
             build/a10_emulator_install
             build/a3_probe_apk.json
 

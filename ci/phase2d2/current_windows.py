@@ -72,6 +72,63 @@ def paste(widget, text):
 
 
 class Probe(Base):
+    def click(self, widget):
+        # The hosted desktop is 1024px wide, but the required logical app is
+        # 1280px. Verify the actual Win32 client origin after moving the window;
+        # a cached SDL mouse coordinate alone does not prove a clickable point.
+        from ctypes import wintypes
+
+        api = ctypes.windll.user32
+        api.FindWindowW.restype = wintypes.HWND
+        api.FindWindowW.argtypes = [wintypes.LPCWSTR, wintypes.LPCWSTR]
+        api.ClientToScreen.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.POINT)]
+        api.GetWindowRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
+        api.SetWindowPos.argtypes = [
+            wintypes.HWND,
+            wintypes.HWND,
+            ctypes.c_int,
+            ctypes.c_int,
+            ctypes.c_int,
+            ctypes.c_int,
+            ctypes.c_uint,
+        ]
+        handle = api.FindWindowW(None, self.title)
+        assert handle
+        origin, rect = wintypes.POINT(0, 0), wintypes.RECT()
+        assert api.ClientToScreen(handle, ctypes.byref(origin))
+        assert api.GetWindowRect(handle, ctypes.byref(rect))
+        x, y = widget.to_window(widget.center_x, widget.center_y)
+        screen_x, screen_y = origin.x + x, origin.y + Window.height - y
+        wanted_x, wanted_y = api.GetSystemMetrics(0) // 2, api.GetSystemMetrics(1) // 2
+        assert api.SetWindowPos(
+            handle,
+            None,
+            round(rect.left + wanted_x - screen_x),
+            round(rect.top + wanted_y - screen_y),
+            0,
+            0,
+            0x0001 | 0x0004 | 0x0010,
+        )
+
+        def moved(_):
+            actual = wintypes.POINT(0, 0)
+            assert api.ClientToScreen(handle, ctypes.byref(actual))
+            xx, yy = widget.to_window(widget.center_x, widget.center_y)
+            point = [actual.x + xx, actual.y + Window.height - yy]
+            self.evidence.append(
+                {
+                    'verified_win32_click_point': point,
+                    'desktop': [api.GetSystemMetrics(0), api.GetSystemMetrics(1)],
+                    'logical_window': list(Window.size),
+                }
+            )
+            assert 0 < point[0] < api.GetSystemMetrics(0) and 0 < point[
+                1
+            ] < api.GetSystemMetrics(1)
+            super(Base, self).click(widget)
+
+        ns['Clock'].schedule_once(moved, 0.12)
+
     def choose_visible_module(self, c):
         # Reuse the accepted visible-intersection path rather than the centre
         # of a partially clipped pooled widget. Wait for on_release explicitly.
@@ -94,7 +151,10 @@ class Probe(Base):
     def scenarios(self):
         yield 0.5
         self.click(self.settings_button)
-        yield 0.2
+        yield 0.25
+        yield from self.wait_click(
+            lambda: bool(self.active_debug), 'Open settings by OS click'
+        )
         yield from self.action('Inventar')
         yield from self.wait(lambda: self.inventory_menu.store is not None, 'Inventory')
         yield from self.action('Konsole planen')
@@ -115,7 +175,8 @@ class Probe(Base):
         yield from self.action('Umbenennen')
         widget = self.settings_menu.name_input
         self.click(widget)
-        yield 0.3
+        yield 0.25
+        yield from self.wait_click(lambda: widget.focus, 'Focused native text field')
         plan_name = 'D2_WINDOWS_PRIVATE_Äß'
         yield from paste(widget, plan_name)
         yield 0.3
@@ -163,7 +224,8 @@ class Probe(Base):
         yield 0.2
         widget = self.settings_menu.name_input
         self.click(widget)
-        yield 0.3
+        yield 0.25
+        yield from self.wait_click(lambda: widget.focus, 'Focused native text field')
         compare_name = 'D2_WINDOWS_COMPARE_Äß'
         yield from paste(widget, compare_name)
         yield 0.3

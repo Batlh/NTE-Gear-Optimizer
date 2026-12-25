@@ -89,7 +89,7 @@ jobs:
           path: baseline/build/d2_old_tabs
 
   web-current-console:
-    if: "startsWith(github.event.head_commit.message, 'CI target 2D-2: current') || !startsWith(github.event.head_commit.message, 'CI target ')"
+    if: "(startsWith(github.event.head_commit.message, 'CI target 2D-2: current') && !contains(github.event.head_commit.message, 'Windows')) || !startsWith(github.event.head_commit.message, 'CI target ')"
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
@@ -118,7 +118,7 @@ jobs:
           path: build/d2_current_web
 
   windows-current-console:
-    if: "github.event.head_commit.message == 'CI target 2D-2: current UI'"
+    if: "github.event.head_commit.message == 'CI target 2D-2: current UI' || github.event.head_commit.message == 'CI target 2D-2: current Windows'"
     runs-on: windows-2025
     timeout-minutes: 45
     env:

@@ -188,7 +188,10 @@ class Probe(Base):
         yield 0.2
         yield from self.action('Umbenennen')
         self.click(self.settings_menu.name_input)
-        yield 0.3
+        yield 0.25
+        yield from self.wait_click(
+            lambda: self.settings_menu.name_input.focus, 'Focused cancel-name field'
+        )
         yield from paste(self.settings_menu.name_input, 'D2_CANCEL_PRIVATE')
         yield 0.2
         yield from self.action('Abbrechen')

@@ -209,6 +209,7 @@ try:
         report = raw.decode('utf-8')
         payload = json.loads(report.split('\n--- NTE_DEBUG_JSON ---\n')[1])
         assert payload['report_mode'] == mode
+        (ui.out / ('APP_REPORT_' + mode + '.txt')).write_bytes(raw)
         assert all(
             name not in report
             for name in [
@@ -218,7 +219,6 @@ try:
                 'D2_RENAME_PROBE',
             ]
         )
-        (ui.out / ('APP_REPORT_' + mode + '.txt')).write_bytes(raw)
         checks.append({'case': 'PRIVATE_NAMES_ABSENT_' + mode, 'result': 'PASS'})
     home()
     ui.adb('shell', 'am', 'force-stop', PKG)

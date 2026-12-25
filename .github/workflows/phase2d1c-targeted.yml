@@ -7,7 +7,7 @@ permissions:
   actions: read
 jobs:
   old-windows-layout:
-    if: startsWith(github.event.head_commit.message, 'CI target 2D-1c: baseline')
+    if: "startsWith(github.event.head_commit.message, 'CI target 2D-1c: baseline')"
     runs-on: windows-2025
     timeout-minutes: 20
     env:
@@ -34,7 +34,7 @@ jobs:
           name: d1c-old-windows-layout-${{ github.run_attempt }}
           path: baseline/build/d1c_baseline_windows
   old-android-system-cancel:
-    if: startsWith(github.event.head_commit.message, 'CI target 2D-1c: baseline')
+    if: "startsWith(github.event.head_commit.message, 'CI target 2D-1c: baseline')"
     runs-on: ubuntu-24.04
     timeout-minutes: 50
     steps:

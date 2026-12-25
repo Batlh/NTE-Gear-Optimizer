@@ -55,13 +55,14 @@ def build(destination, runtime_archive, *, ci=False):
         'worker.js',
         'database.js',
         'library.js',
+        'console.js',
     ):
         shutil.copyfile(ROOT / 'web' / name, destination / name)
     commit = subprocess.check_output(
         ['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True
     ).strip()
     metadata = {
-        'app_version': '0.29.0 Web 2B-3 (Test)',
+        'app_version': '0.29.0 Web 2D-2 (Test)',
         'commit': commit,
         'pyodide': VERSION,
         'runtime_archive_sha256': RUNTIME_SHA,
@@ -95,6 +96,10 @@ def build(destination, runtime_archive, *, ci=False):
                 'inventory_draft.py',
                 'inventory_fields.py',
                 'inventory_reference.py',
+                'console_plans.py',
+                'console_web.py',
+                'console_transfer.py',
+                'console_presentation.py',
             )
         ]
         paths += [
@@ -107,6 +112,8 @@ def build(destination, runtime_archive, *, ci=False):
             )
         ]
         paths += list((app / 'assets/inventory').rglob('*'))
+        paths += [app / 'assets/console/console_geometry.json']
+        paths += [ROOT / 'web/console_adapter.py']
         paths += [ROOT / 'web/adapter.py']
         if (ROOT / 'web/storage_adapter.py').exists():
             paths += [ROOT / 'web/storage_adapter.py']

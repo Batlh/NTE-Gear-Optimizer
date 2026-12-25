@@ -185,6 +185,7 @@ class SettingsMenu:
             height=dp(52),
         )
         self.name_input._nte_textual = True
+        self.name_input._nte_diagnostic_label = 'Vergleichsname'
         if self.app.numeric_mirror is not None:
             self.app.numeric_mirror.attach(self.name_input)
         # Outside the scrolling actions: name remains reachable above the IME.

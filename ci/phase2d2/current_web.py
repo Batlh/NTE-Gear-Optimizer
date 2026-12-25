@@ -1,0 +1,282 @@
+"""CI-only current console: real Worker, pointer, persistence and privacy paths."""
+
+from pathlib import Path
+import os, sys, json, traceback, copy, importlib.util
+
+assert os.environ.get('GITHUB_ACTIONS') == 'true'
+root = Path.cwd()
+sys.path.insert(0, str(root / 'tools'))
+sys.path.insert(0, str(root / 'tests'))
+source = root / 'tools/test_web_browser.py'
+raw = source.read_text(encoding='utf-8')
+prefix = raw.split('\ntry:\n    prevent_test_driver_style_injection()', 1)[0]
+assert prefix != raw
+sys.argv = [
+    str(source),
+    'build/web-ci',
+    'build/d2_current_web',
+    'build/native-web-reference.json',
+]
+ns = {'__file__': str(source), '__name__': '_d2_current_web'}
+exec(compile(prefix, str(source), 'exec'), ns)
+from nte_gear_optimizer_app import console_plans as C
+from nte_gear_optimizer_app.console_transfer import encode
+from console_worker_parity import run as native_parity
+
+expected = native_parity()
+observations = []
+failure = None
+try:
+    with ns['sync_playwright']() as pw:
+        for browser_name in ['chromium', 'webkit']:
+            browser = getattr(pw, browser_name).launch()
+            context = browser.new_context(
+                has_touch=True, viewport={'width': 412, 'height': 860}
+            )
+            page = context.new_page()
+            page.goto(ns['origin'] + '/')
+            ns['ready'](page)
+            actual = json.loads(
+                page.evaluate(
+                    "async()=>await window.__nte_rpc({op:'console_tap_parity'})"
+                )
+            )
+            assert actual == expected
+            observations.append(
+                {
+                    'browser': browser_name,
+                    'case': '13700_worker_taps',
+                    'result': 'PASS',
+                    'parity': actual,
+                }
+            )
+
+            def rpc(op, **extra):
+                return page.evaluate(
+                    'async message=>await window.__nte_rpc(message)',
+                    {'op': op, **extra},
+                )
+
+            def console():
+                return rpc('store_console_state')['payload']
+
+            inv = (ns['fixtures'] / 'one.json').read_text(encoding='utf-8')
+            rpc('store_import', type='inventory', text=inv)
+            rpc('store_console_new')
+            rpc('store_console_character', id='AKANE')
+            rpc('store_console_mask', id='CONSOLE_MASK_TYPE_2')
+            page.locator('#library').click()
+            page.get_by_role('button', name='Konsole', exact=True).click()
+            page.locator('#console-grid').wait_for()
+            data = console()
+            assert data['rows']
+            chosen = data['rows'][0]['id']
+            page.locator('#console-list button').first.click()
+            data = console()
+            assert data['tap_places']
+            cell, anchor = next(iter(data['tap_places'].items()))
+            page.locator('[data-cell="' + cell + '"]').click()
+            page.wait_for_timeout(600)
+            assert len(console()['plan']['placements']) == 1
+            observations.append(
+                {
+                    'browser': browser_name,
+                    'case': 'real_pointer_tap_place',
+                    'result': 'PASS',
+                }
+            )
+            # Select a placed module, move it with actual mouse pointer events.
+            before = console()
+            p = before['plan']['placements'][0]
+            start = page.locator(
+                '[data-cell="' + str(p['row']) + ',' + str(p['column']) + '"]'
+            ).bounding_box()
+            page.mouse.move(
+                start['x'] + start['width'] / 2, start['y'] + start['height'] / 2
+            )
+            page.mouse.down()
+            page.wait_for_timeout(400)
+            selected = console()
+            anchors = selected['anchors']
+            target = next((a for a in anchors if a != [p['row'], p['column']]), None)
+            assert target
+            target_box = page.locator(
+                '[data-cell="' + str(target[0]) + ',' + str(target[1]) + '"]'
+            ).bounding_box()
+            page.mouse.move(
+                target_box['x'] + target_box['width'] / 2,
+                target_box['y'] + target_box['height'] / 2,
+                steps=12,
+            )
+            page.mouse.up()
+            page.wait_for_timeout(600)
+            assert [
+                console()['plan']['placements'][0][k] for k in ['row', 'column']
+            ] == target
+            observations.append(
+                {
+                    'browser': browser_name,
+                    'case': 'mouse_drag_no_jump',
+                    'result': 'PASS',
+                }
+            )
+            # Escape cancels a real in-progress drag; no UP until after Escape.
+            p = console()['plan']['placements'][0]
+            box = page.locator(
+                '[data-cell="' + str(p['row']) + ',' + str(p['column']) + '"]'
+            ).bounding_box()
+            before = console()['plan']
+            page.mouse.move(box['x'] + box['width'] / 2, box['y'] + box['height'] / 2)
+            page.mouse.down()
+            page.wait_for_timeout(250)
+            page.mouse.move(
+                box['x'] + box['width'] + 20, box['y'] + box['height'] + 20, steps=5
+            )
+            page.keyboard.press('Escape')
+            page.mouse.up()
+            assert console()['plan'] == before
+            observations.append(
+                {'browser': browser_name, 'case': 'escape_cancel', 'result': 'PASS'}
+            )
+            if browser_name == 'chromium':
+                session = context.new_cdp_session(page)
+                p = console()['plan']['placements'][0]
+                box = page.locator(
+                    '[data-cell="' + str(p['row']) + ',' + str(p['column']) + '"]'
+                ).bounding_box()
+                x = box['x'] + box['width'] / 2
+                y = box['y'] + box['height'] / 2
+                before = console()['plan']
+                session.send(
+                    'Input.dispatchTouchEvent',
+                    {'type': 'touchStart', 'touchPoints': [{'x': x, 'y': y, 'id': 1}]},
+                )
+                page.wait_for_timeout(300)
+                session.send(
+                    'Input.dispatchTouchEvent',
+                    {
+                        'type': 'touchMove',
+                        'touchPoints': [{'x': x + 70, 'y': y + 60, 'id': 1}],
+                    },
+                )
+                session.send(
+                    'Input.dispatchTouchEvent',
+                    {'type': 'touchCancel', 'touchPoints': []},
+                )
+                assert console()['plan'] == before
+                observations.append(
+                    {
+                        'browser': browser_name,
+                        'case': 'real_touch_cancel',
+                        'result': 'PASS',
+                    }
+                )
+            else:
+                observations.append(
+                    {
+                        'browser': browser_name,
+                        'case': 'real_touch_cancel',
+                        'result': 'OPEN',
+                        'reason': 'Playwright WebKit exposes tap but no native moving touch cancellation API; not replaced by synthetic event PASS.',
+                    }
+                )
+            for width in [320, 412, 900, 1280]:
+                page.set_viewport_size({'width': width, 'height': 860})
+                page.screenshot(path=str(ns['out'] / f'{browser_name}_{width}.png'))
+                assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            # Shared native-format bytes and private debug contents.
+            native_plan = C.new_plan('AKANE', 'PRIVATE_CONSOLE_NAME_Äß')
+            native_plan['id'] = 'synthetic-roundtrip'
+            encoded = encode([native_plan]).decode()
+            rpc('store_console_import', text=encoded)
+            exported = rpc('store_console_export', id=native_plan['id'])['payload'][
+                'files'
+            ][0]
+            assert exported == encoded
+            report = page.evaluate('window.__nte_debug_report()')
+            assert 'PRIVATE_CONSOLE_NAME' not in report and chosen not in report
+            observations.append(
+                {
+                    'browser': browser_name,
+                    'case': 'native_worker_roundtrip_privacy',
+                    'result': 'PASS',
+                }
+            )
+            # A separate stale tab must never overwrite any active file, in one transaction.
+            for kind in ['comparisons', 'inventory', 'plans']:
+                ctx = browser.new_context(has_touch=True)
+                a, b = ctx.new_page(), ctx.new_page()
+                for tab in [a, b]:
+                    tab.goto(ns['origin'] + '/')
+                    ns['ready'](tab)
+                message_a = {'op': 'store_named', 'name': 'A'}
+                message_b = {'op': 'store_named', 'name': 'B'}
+                if kind == 'inventory':
+                    from nte_gear_optimizer_app.inventory_canonical import seal
+
+                    doc = json.loads(inv)
+                    first = copy.deepcopy(doc['records'][0])
+                    second = copy.deepcopy(first)
+                    second['id'] = '00000002-0000-4000-8000-000000000099'
+                    doc['records'] = [seal(second)]
+                    # Use the existing native exporter to preserve file checksum.
+                    from nte_gear_optimizer_app.inventory_store import InventoryStore
+                    from nte_gear_optimizer_app.legacy_reference import (
+                        load_extended_catalog,
+                    )
+                    import tempfile
+
+                    with tempfile.TemporaryDirectory() as folder:
+                        store = InventoryStore(folder, load_extended_catalog(), 'same')
+                        store.commit(records=doc['records'])
+                        inv_b = store.export()[0].decode()
+                    message_a = {'op': 'store_import', 'type': 'inventory', 'text': inv}
+                    message_b = {
+                        'op': 'store_import',
+                        'type': 'inventory',
+                        'text': inv_b,
+                    }
+                elif kind == 'plans':
+                    message_a = {'op': 'store_console_new'}
+                    message_b = {'op': 'store_console_new'}
+                a.evaluate('async m=>await window.__nte_rpc(m)', message_a)
+                stored = a.evaluate(
+                    "async()=>{const io=await import('./database.js');const db=await io.openDatabase();const result=await io.readFiles(db);db.close();return result;}"
+                )
+                b.evaluate('async m=>await window.__nte_rpc(m)', message_b)
+                after = b.evaluate(
+                    "async()=>{const io=await import('./database.js');const db=await io.openDatabase();const result=await io.readFiles(db);db.close();return result;}"
+                )
+                assert stored == after
+                # Render the pending state notice through existing Library call.
+                b.locator('#library').click()
+                b.get_by_role('button', name='Konsole', exact=True).click()
+                assert (
+                    'In einem anderen Tab geändert. Bitte neu laden.'
+                    in b.locator('#storage-status').inner_text()
+                )
+                observations.append(
+                    {
+                        'browser': browser_name,
+                        'case': 'two_tabs_' + kind,
+                        'result': 'PASS',
+                    }
+                )
+                ctx.close()
+            context.close()
+            browser.close()
+except Exception:
+    failure = traceback.format_exc()
+finally:
+    result = {
+        'observations': observations,
+        'failure': failure,
+        'status': 'FAIL' if failure else 'PASS_WITH_DECLARED_OPEN',
+    }
+    (ns['out'] / 'D2_WEB_RESULT.json').write_text(
+        json.dumps(result, ensure_ascii=False, indent=2) + '\n',
+        encoding='utf-8',
+        newline='\n',
+    )
+    ns['server'].shutdown()
+assert not failure, failure

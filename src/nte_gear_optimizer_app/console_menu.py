@@ -40,6 +40,9 @@ class ConsoleMenu:
         self.notice = ''
         self._summary = None
         self.last_drag_profile = None
+        from .console_presentation import ConsolePresentation
+
+        self.presentation = ConsolePresentation()
         self.list_scroll_y = 1
         profiler = self.app.debug.frame_profiler
         original_active = profiler.active
@@ -105,6 +108,7 @@ class ConsoleMenu:
         )
 
     def open_current(self):
+        self.selected = None
         current = next(
             (p for p in self.store.plans if p['id'] == self.store.current_id), None
         )
@@ -162,9 +166,11 @@ class ConsoleMenu:
         self.board = ConsoleBoard(self)
         holder.add_widget(self.board)
 
-        root.add_widget(holder)
+        content = BoxLayout(orientation='vertical', spacing=dp(8))
+        content.add_widget(holder)
+        root.add_widget(content)
         self.selector = ConsoleModuleList([], self.select_piece, self)
-        root.add_widget(self.selector)
+        content.add_widget(self.selector)
         self.footer = self.app.button('', self.values)
         root.add_widget(self.footer)
         viewport = ConsoleViewport(self)
@@ -185,9 +191,19 @@ class ConsoleMenu:
                 + dp(100)
             )
             width = max(dp(1), viewport.width - root.padding[0] - root.padding[2])
-            side, extent = board_extent(width, viewport.height, reserved, dp(240))
-            root.height = extent
-            holder.height = side
+            wide = width > viewport.height and width >= dp(720)
+            content.orientation = 'horizontal' if wide else 'vertical'
+            if wide:
+                fixed = reserved - dp(100)
+                side = max(dp(240), min(width * 0.52, viewport.height - fixed))
+                root.height = max(viewport.height, fixed + side)
+                holder.size_hint = (None, 1)
+                holder.width = side
+            else:
+                side, extent = board_extent(width, viewport.height, reserved, dp(240))
+                root.height = extent
+                holder.size_hint = (1, None)
+                holder.height = side
             self.board.size = (side, side)
 
         viewport.bind(size=resize_board)
@@ -224,7 +240,7 @@ class ConsoleMenu:
         start = perf_counter()
         records = self.inventory.store.records
         archived = self.inventory.store.archived
-        self._summary = C.plan_summary(self.plan, records, archived)
+        self._summary = self.presentation.summary(self.plan, records, archived)
         ch = C.character_geometry(self.plan['character_id'])
         name = ch['name'] if ch else 'Charakter wählen'
         proof = (
@@ -248,49 +264,11 @@ class ConsoleMenu:
         )
         self.footer.height = dp(48)
         self.board.redraw()
-        rows = C.module_rows(
+        rows = self.presentation.rows(
             self.plan, records, archived, self.shape_filter, self.type_filter
         )
         self.row_by_id = {r['record']['id']: r for r in rows}
-        entries = []
-        for r in rows:
-            rec = r['record']
-            shape = C.geometry()['shapes'].get(r['shape_id'])
-            name = shape['name'] if shape else 'Form ergänzen'
-            rarity = fact_value(rec['rarity']) or '?'
-            level = fact_value(rec['enhancement_level'])
-            level = '?' if level is None else str(level)
-            values = []
-            for key, short in [('STAT_ATK', 'ANG'), ('STAT_HP', 'LP')]:
-                value = fact_value(rec['main_stats'][key]['value'])
-                values.append(
-                    short + ' ' + ('?' if value is None else display_number(value))
-                )
-            state = (
-                'im Plan'
-                if C.placement(self.plan, rec['id'])
-                else 'passt noch'
-                if r['fits']
-                else 'kein Platz'
-            )
-            if rec['id'] == self.selected:
-                state = 'Gewählt · ' + state
-            if r['equipped_here']:
-                state = 'hier ausgerüstet · ' + state
-            entries.append(
-                (
-                    name
-                    + ' · '
-                    + rarity
-                    + ' +'
-                    + level
-                    + '\n'
-                    + ' / '.join(values)
-                    + ' · '
-                    + state,
-                    rec['id'],
-                )
-            )
+        entries = self.presentation.entries(rows, self.selected)
         self.list_scroll_y = self.selector.scroll_y
         self.selector.entries = tuple(entries)
         self.selector.rows = {}
@@ -399,6 +377,7 @@ class ConsoleMenu:
             self.root.cancel('BACKGROUND_OR_SCREEN_OFF')
 
     def leave(self):
+        self.selected = None
         self.save()
         self.close()
         self.inventory.menu()
@@ -587,7 +566,7 @@ class ConsoleMenu:
                 ),
                 ('Unbekannte Angaben: ' + str(r['unknown_components']), self.show),
                 ('Set-Effekte und Konsolenbonus fehlen. Keine Bewertung.', self.show),
-                ('Pläne noch ohne Export / Import.', self.show),
+                ('Für ein anderes Gerät auch das Inventar exportieren.', self.show),
                 ('Zurück', self.show),
                 ('Zurück zum Inventar', self.leave),
             ]
@@ -605,6 +584,9 @@ class ConsoleMenu:
             ('Kopieren', self.copy_plan),
             ('Alles leeren …', self.confirm_clear),
             ('Plan löschen …', self.confirm_delete),
+            ('Diesen Plan exportieren', lambda: self.export_plans(self.plan['id'])),
+            ('Alle Pläne exportieren', self.export_plans),
+            ('Pläne importieren', self.import_dialog),
             ('Zurück', self.show),
             ('Zurück zum Inventar', self.leave),
         ]
@@ -616,6 +598,7 @@ class ConsoleMenu:
         entries = [(p['name'], p['id']) for p in self.store.plans]
 
         def selected(identifier):
+            self.selected = None
             self.plan = deepcopy(
                 next(p for p in self.store.plans if p['id'] == identifier)
             )
@@ -627,11 +610,13 @@ class ConsoleMenu:
         )
 
     def create_plan(self):
+        self.selected = None
         self.plan = C.new_plan(self.plan['character_id'])
         self.save()
         self.show()
 
     def copy_plan(self):
+        self.selected = None
         self.plan = deepcopy(self.plan)
         self.plan['id'] = str(uuid.uuid4())
         self.plan['name'] += ' (Kopie)'
@@ -646,6 +631,11 @@ class ConsoleMenu:
             height=dp(52),
             font_name='NTEText',
         )
+
+        widget._nte_textual = True
+        widget._nte_diagnostic_label = 'Konsole: Planname'
+        if self.app.numeric_mirror is not None:
+            self.app.numeric_mirror.attach(widget)
 
         def accept():
             if widget.text.strip():
@@ -679,6 +669,7 @@ class ConsoleMenu:
 
     def confirm_delete(self):
         def yes():
+            self.selected = None
             if self.store.read_only:
                 self.notice = 'Plan aus neuerer App-Version: Löschen ist nicht möglich'
                 self.show()
@@ -730,3 +721,71 @@ class ConsoleMenu:
             ('Zurück', self.show)
         ]
         self.inventory.settings.popup('Planhinweise', actions)
+
+    def export_plans(self, identifier=None):
+        from .console_transfer import export_plans
+
+        def ready(chunks):
+            self.export_queue = list(enumerate(chunks, 1))
+            self.offer_plan_export()
+
+        self.inventory.p.submit(lambda: export_plans(self.store, identifier), ready)
+
+    def offer_plan_export(self):
+        from .document_delivery import offer_json
+
+        if not self.export_queue:
+            self.inventory.settings.notice(
+                'Pläne bereitgestellt. Für ein anderes Gerät auch das Inventar exportieren.'
+            )
+            return
+        number, payload = self.export_queue[0]
+
+        def done(success):
+            if success:
+                self.export_queue.pop(0)
+                self.offer_plan_export()
+            else:
+                self.inventory.settings.notice('Export abgebrochen; nichts gekürzt.')
+
+        offer_json(
+            self.inventory.settings,
+            payload,
+            'NTE_Konsolenplaene_' + str(number) + '.json',
+            'Konsolenpläne exportieren',
+            done,
+        )
+
+    def import_dialog(self):
+        from .console_transfer import MAX_BYTES
+
+        self.inventory.settings.import_dialog(
+            callback=self.import_payload, max_bytes=MAX_BYTES, kind='Konsolenpläne'
+        )
+
+    def import_payload(self, payload):
+        if payload is None:
+            return
+        from .console_transfer import import_plans
+
+        def work():
+            try:
+                return import_plans(self.store, payload), None
+            except Exception as error:
+                return None, str(error)
+
+        def done(result):
+            data, error = result
+            if error:
+                self.inventory.settings.popup(error, [('Schließen', self.show)])
+                return
+            actions = [
+                (r['name'] + ': ' + r['result'] + ' – ' + r['reason'], lambda: None)
+                for r in data['rows']
+            ]
+            actions.append(('Schließen', self.show))
+            self.inventory.settings.popup(data['summary'], actions)
+            for button in self.app.active_debug[1].values():
+                button._nte_diagnostic_label = 'Konsole: Importergebnis'
+
+        self.inventory.p.submit(work, done)

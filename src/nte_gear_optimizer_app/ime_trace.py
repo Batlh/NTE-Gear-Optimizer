@@ -5,8 +5,9 @@ import time
 
 
 class ImeTrace:
-    def __init__(self, window, emit, *, android=False):
+    def __init__(self, window, emit, *, android=False, private_input=lambda: False):
         self.emit = emit
+        self.private_input = private_input
         self.window = window
         self.native = None
         if android:
@@ -27,7 +28,11 @@ class ImeTrace:
         self.emit(
             'sdl_input_raw',
             action=action,
-            args=list(args),
+            **(
+                {'private': True, 'arg_lengths': [len(str(v)) for v in args]}
+                if self.private_input()
+                else {'args': list(args)}
+            ),
             monotonic_ns=time.monotonic_ns(),
         )
 

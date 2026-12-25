@@ -14,9 +14,18 @@ export function readFiles(db){return new Promise((resolve,reject)=>{
  tx.onabort=()=>reject(tx.error||Error('Lesen abgebrochen'));tx.onerror=()=>{};
 });}
 export function writeFiles(db,changes,observe){return new Promise((resolve,reject)=>{
- let tx;try{tx=db.transaction('files','readwrite');if(observe)observe(tx);const store=tx.objectStore('files');
- for(const [name,text]of Object.entries(changes.files))store.put({name,text});
- for(const name of changes.removed)store.delete(name);
+ let tx,conflict=null;
+ try{
+  tx=db.transaction('files','readwrite');if(observe)observe(tx);
+  const store=tx.objectStore('files');
+  const apply=()=>{for(const [name,text]of Object.entries(changes.files))store.put({name,text});for(const name of changes.removed)store.delete(name);};
+  if(changes.expected){
+   const request=store.getAll();
+   request.onsuccess=()=>{const rows=request.result,current=Object.fromEntries(rows.map(row=>[row.name,row.text])),expected=changes.expected;
+    if(Object.keys(current).length!==Object.keys(expected).length||Object.entries(expected).some(([name,text])=>current[name]!==text)){
+     conflict=Error('In einem anderen Tab geändert. Bitte neu laden.');tx.abort();return;
+    }apply();};
+  }else apply();
  }catch(error){if(tx)try{tx.abort();}catch{}reject(error);return;}
- tx.oncomplete=()=>resolve();tx.onabort=()=>reject(tx.error||Error('Speichern abgebrochen'));tx.onerror=()=>{};
+ tx.oncomplete=()=>resolve();tx.onabort=()=>reject(conflict||tx.error||Error('Speichern abgebrochen'));tx.onerror=()=>{};
 });}

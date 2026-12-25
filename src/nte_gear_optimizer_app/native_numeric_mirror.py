@@ -27,6 +27,7 @@ class NumericMirror:
         self.revisions = {}
         self.updating = False
         self.context_event = None
+        self.private_input = False
 
     def stop(self):
         if self.active is not None:
@@ -97,7 +98,11 @@ class NumericMirror:
             'native_editor_mirrored',
             token=token,
             revision=revision,
-            text=widget.text,
+            **(
+                {'private': True, 'text_length': len(widget.text)}
+                if getattr(widget, '_nte_textual', False)
+                else {'text': widget.text}
+            ),
             selection=[start, end],
         )
 
@@ -112,6 +117,12 @@ class NumericMirror:
         if focused:
             if self.active is not None and self.active is not widget:
                 self.flush(self.active)
+            # Tag at capture time: queued Java rows can be drained after blur.
+            self.private_input = bool(getattr(widget, '_nte_textual', False))
+            if hasattr(self.native, 'setPrivateInput'):
+                self.native.setPrivateInput(
+                    bool(getattr(widget, '_nte_textual', False))
+                )
             self.counter += 1
             token = self.counter
             self.active = widget
@@ -131,6 +142,8 @@ class NumericMirror:
             widget._nte_native_token = None
             if self.active is widget:
                 self.active = None
+            # Keep the native privacy tag through delayed closing events.
+            # The next focused numeric field explicitly resets it.
 
     def context_changed(self, widget, value):
         if widget is not self.active or self.updating:
@@ -167,7 +180,11 @@ class NumericMirror:
             'native_editor_context',
             token=token,
             revision=self.revisions[token],
-            text=widget.text,
+            **(
+                {'private': True, 'text_length': len(widget.text)}
+                if getattr(widget, '_nte_textual', False)
+                else {'text': widget.text}
+            ),
             selection=[start, end],
         )
 

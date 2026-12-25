@@ -104,7 +104,12 @@ class DebugControl:
             from .ime_trace import ImeTrace
 
             self.ime_trace = ImeTrace(
-                Window, self.journal.emit, android=platform == 'android'
+                Window,
+                self.journal.emit,
+                android=platform == 'android',
+                private_input=lambda: bool(
+                    self.app.numeric_mirror and self.app.numeric_mirror.private_input
+                ),
             )
         self.bound = weakref.WeakSet()
         self.full_report = False

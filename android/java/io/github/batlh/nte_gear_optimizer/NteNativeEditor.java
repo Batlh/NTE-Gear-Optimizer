@@ -16,6 +16,7 @@ import java.util.LinkedHashMap;
  * No numeric filtering, timing heuristics, synthetic scancodes or networking.
  */
 public class NteNativeEditor extends EditText {
+    public static void setPrivateInput(boolean value) { NteImeConnection.setPrivateInput(value); }
     public interface Sink { void onState(String json); }
     private static volatile Sink sink;
     private static NteNativeEditor editor;

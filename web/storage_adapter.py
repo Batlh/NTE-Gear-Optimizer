@@ -30,6 +30,7 @@ class WebStorage:
         self.vm, self.directory, self.version = vm, Path(directory), version
         self.directory.mkdir(parents=True, exist_ok=True)
         self.baseline = {}
+        self.baseline_texts = {}
         self.pending = None
         self.emit = emit or (lambda value: None)
         self.import_control = None
@@ -38,6 +39,9 @@ class WebStorage:
         self.draft = None
         self.comparisons = S.ComparisonStore(self.directory, vm.catalog, version)
         self.inventory = InventoryStore(self.directory, vm.catalog, version)
+        from nte_gear_optimizer_app.console_web import WebConsole
+
+        self.console = WebConsole(self)
 
     def raw_files(self, scope='all'):
         return {
@@ -67,6 +71,7 @@ class WebStorage:
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(text, encoding='utf-8', newline='')
         self.baseline = self.hashes(files)
+        self.baseline_texts = dict(files)
         self.comparisons.load()
         if self.comparisons.current:
             S.restore(self.vm, self.comparisons.current['state'])
@@ -74,6 +79,7 @@ class WebStorage:
                 self.vm.calculate()
         self.inventory.build_ids = {r['id'] for r in self.comparisons.records}
         self.inventory.load()
+        self.console.store.load()
 
     def stage(self, scope='all'):
         files = self.raw_files(scope)
@@ -97,12 +103,20 @@ class WebStorage:
                 **hashes,
             },
         )
-        return {'token': token, 'files': changed, 'removed': removed}
+        return {
+            'token': token,
+            'files': changed,
+            'removed': removed,
+            'expected': dict(self.baseline_texts),
+        }
 
     def ack(self, token):
         if not self.pending or token != self.pending[0]:
             raise S.StorageError('Speicherbestätigung gehört nicht zum Vorgang')
         self.baseline = self.pending[1]
+        self.baseline_texts = {
+            n: t for n, t in self.raw_files().items() if n in self.baseline
+        }
         self.pending = None
 
     def autosave(self, *, edited):
@@ -163,10 +177,12 @@ class WebStorage:
                 v.get('item_id') == identifier
                 for v in r.get('inventory_refs', {}).values()
             )
-        ]
+        ] + ['Konsole: ' + name for name in self.console.store.references(identifier)]
 
     def operation(self, message):
         op = message['op']
+        if op.startswith('store_console_'):
+            return self.console.operation(message)
         if op == 'store_import':
             self.import_control = WebProgress(self.emit)
             import base64

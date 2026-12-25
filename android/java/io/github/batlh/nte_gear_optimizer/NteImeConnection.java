@@ -19,6 +19,8 @@ public final class NteImeConnection extends InputConnectionWrapper {
     private final InputConnection target;
     private static final ArrayDeque<String> events = new ArrayDeque<>();
     private static boolean enabled = false;
+    private static boolean privateInput = false;
+    public static synchronized void setPrivateInput(boolean value) { privateInput = value; }
     private static long sequence = 0, dropped = 0;
     public NteImeConnection(InputConnection connection) {
         super(connection, false);
@@ -54,6 +56,13 @@ public final class NteImeConnection extends InputConnectionWrapper {
                 row.put("before", before);
                 row.put("after", state());
                 row.put("returned", result);
+                if (privateInput) {
+                    JSONObject lengths = new JSONObject();
+                    lengths.put("before", before.optString("text", "").length());
+                    lengths.put("after", row.getJSONObject("after").optString("text", "").length());
+                    row.remove("args"); row.remove("before"); row.remove("after"); row.remove("returned");
+                    row.put("private", true); row.put("text_lengths", lengths);
+                }
                 if (events.size() == 4096) { events.removeFirst(); dropped++; }
                 events.addLast(row.toString());
             } catch (Exception error) { dropped++; }

@@ -52,7 +52,7 @@ def web_dispatch(raw):
         storage.ack(message['token']);return 'true'
     if op.startswith('store_'):
         payload=storage.operation(message)
-        readonly={'store_export','store_inventory_index','store_draft','store_draft_field','store_delete_preview','store_take_preview'}
+        readonly={'store_export','store_inventory_index','store_draft','store_draft_field','store_delete_preview','store_take_preview','store_console_state','store_console_select','store_console_filter','store_console_leave','store_console_export'}
         if op not in readonly:changes=storage.stage(scope='all')
     else:
         adapter.dispatch(raw)
@@ -79,7 +79,10 @@ async function handle(message){
  try{
   let value;
   if(message.op==='init')value=await initialize(message);
-  else if(message.op==='parity'){
+  else if(message.op==='console_tap_parity'){
+   await ensureQA();
+   value=python.runPython("from console_worker_parity import run; import json; json.dumps(run(),sort_keys=True)");
+  }else if(message.op==='parity'){
    await ensureQA();
    value=python.runPython("import sys,importlib; sys.path[:0]=['/work/tests','/work/vendor']; importlib.invalidate_caches(); from parity_suite import run; import json; json.dumps(run(),ensure_ascii=False,sort_keys=True)");
   }else if(message.op==='storage_parity'){

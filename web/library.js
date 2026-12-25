@@ -4,7 +4,7 @@ export class Library{
  constructor(api){Object.assign(this,api);this.dialog=document.getElementById('library-dialog');this.body=document.getElementById('library-body');this.title=document.getElementById('library-title');this.cancelButton=document.getElementById('cancel-import');this.cancelButton.onclick=()=>this.cancel();document.getElementById('close-library').onclick=()=>{if(!this.busy)this.dialog.close();};this.dialog.addEventListener('cancel',e=>{if(this.busy){e.preventDefault();this.cancel();}});this.console=new ConsolePlanner(this);this.filter='MODULE';this.archived=false;this.slot=null;this.pool=[];}
  button(label,fn,parent=this.body){const b=this.text('button',label,parent);b.type='button';b.onclick=async()=>{try{await fn();}catch(e){this.error(e);}};return b;}
  error(e){this.log('library_error',{message:String(e),stack:e.stack});document.getElementById('library-notice').textContent=String(e);}
- clear(title){this.title.textContent=title;document.getElementById('close-library').hidden=!!this.busy;this.body.replaceChildren();document.getElementById('library-notice').textContent='';}
+ clear(title){this.body.classList.remove('console-page');this.title.textContent=title;document.getElementById('close-library').hidden=!!this.busy;this.body.replaceChildren();document.getElementById('library-notice').textContent='';}
  async ask(message){return confirm(message);}
  async call(message){const s=await this.rpc(message);this.setState(s);this.renderMain();return s.payload;}
  open(){if(!this.dialog.open)this.dialog.showModal();this.menu();}

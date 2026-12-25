@@ -103,6 +103,10 @@ def decode(payload):
         != {'content_type', 'format_version', 'current_id', 'plans', 'checksum'}
     ):
         raise ValueError('Plan-Datei ungültig')
+    if not isinstance(doc['checksum'], str) or (
+        doc['current_id'] is not None and not isinstance(doc['current_id'], str)
+    ):
+        raise ValueError('Plan-Dateikopf ungültig')
     if not isinstance(doc['plans'], list) or len(doc['plans']) > MAX_PLANS:
         raise ValueError('Höchstens 1.000 Pläne je Import')
     body = {k: v for k, v in doc.items() if k != 'checksum'}

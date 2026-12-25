@@ -587,3 +587,17 @@ Teststand, keine Release-Freigabe. Update ohne Deinstallation über 2D-1b.
 - Modul A wählen und B im Raster ziehen: B bewegt sich. Auf freiem Feld ziehen: nichts versetzt. Erneut auf gewählte Listenzeile tippen: abgewählt. Zurück beendet Markierungen.
 - Menü öffnen/zurück, Modul entfernen/umbenennen: bestehende Ansicht wird aufgefrischt, Ziel unter100ms am Samsung noch zu messen.
 - Neuen Filter aus Listenmitte wählen: Liste oben; ohne Wechsel bleibt Listenstelle. Keine stehengebliebenen Druckränder.
+
+## Phase 2D-2 – nach Review, kein Builder-Gerätetest
+
+Teststand, keine Release-Freigabe. Die folgenden Punkte ersetzen für diesen Stand die frühere Einschränkung „Pläne ohne Export/Import“.
+- Update ohne Deinstallation: Vergleiche, Inventar und Pläne bleiben erhalten.
+- Plan mit Samsung-Tastatur umbenennen: vorhandenen Text ersetzen, löschen, einfügen, Umlaute, übernehmen und abbrechen; Neustart prüfen.
+- Vergleich mit eindeutigem künstlichem Namen speichern; Kurzbericht und vollständigen Bericht exportieren: weder Plan- noch Vergleichsname darf darin stehen. Zahlenfelder bleiben vollständig diagnostizierbar.
+- Nach neuem, kopiertem, gelöschtem oder geöffnetem Plan und nach Verlassen darf keine Auswahl bleiben.
+- Querformat: Raster und Liste nebeneinander; Hochformat unverändert. Auffrischen nach Entfernen mit 2.024 Stücken: Ziel unter 100 ms bis zum Bild am Samsung, CI-Rechenzeit ist kein Gerätebeleg.
+- Einen oder alle Pläne exportieren. Für andere Geräte das Inventar zusätzlich exportieren. Import übernimmt neue Pläne, überspringt identische und erstellt bei anderem Inhalt gleicher ID Kopien. Geöffneter Plan bleibt geöffnet.
+- Fehlende/archivierte/geänderte Module, unbekannte Charaktere oder ungültige Platzierung: Hinweise prüfen, keine Sperre der übrigen App.
+- App ↔ Web Plan-Dateien austauschen. Dateigrenzen: 5 MiB, 1.000 Pläne, Tiefe 20; kein stilles Kürzen und kein Überschreiben.
+- Web: Tippen, Maus-/Fingerziehen, Tastatur mit Pfeilen/Enter/Escape; Abbruch bei Fokus-/Tabwechsel setzt nichts. Vergleich/Inventar/Pläne in zwei Tabs: alter Tab darf neueren Stand nicht überschreiben, Hinweis fordert Neuladen.
+- Web offline neu öffnen, Schrift/Zoom 200 %, 320/412/900/1280 px und 2.000 Stücke prüfen. WebKit-Fälle ohne echte Abbruch-API bleiben ausdrücklich OPEN bis realem Gerätetest.

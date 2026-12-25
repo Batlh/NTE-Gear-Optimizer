@@ -16,7 +16,11 @@ import java.util.LinkedHashMap;
  * No numeric filtering, timing heuristics, synthetic scancodes or networking.
  */
 public class NteNativeEditor extends EditText {
-    public static void setPrivateInput(boolean value) { NteImeConnection.setPrivateInput(value); }
+    private static boolean nextPrivateInput = false;
+    public static synchronized void setPrivateInput(boolean value) {
+        nextPrivateInput = value;
+        if (value) NteImeConnection.setPrivateInput(true);
+    }
     public interface Sink { void onState(String json); }
     private static volatile Sink sink;
     private static NteNativeEditor editor;
@@ -79,9 +83,11 @@ public class NteNativeEditor extends EditText {
 
     private void applyContext() {
         long requestedToken, acknowledged;
+        boolean requestedPrivate;
         String text;
         int start, end;
         synchronized (NteNativeEditor.class) {
+            requestedPrivate = nextPrivateInput;
             requestedToken = nextToken;
             acknowledged = expectedRevision;
             text = nextText; start = nextStart; end = nextEnd;
@@ -100,6 +106,7 @@ public class NteNativeEditor extends EditText {
             setSelection(Math.max(0, Math.min(start, length())),
                          Math.max(0, Math.min(end, length())));
         } finally { seeding = false; }
+        NteImeConnection.setPrivateInput(requestedPrivate);
         remember("state");
         InputMethodManager manager = (InputMethodManager) getContext().getSystemService(Context.INPUT_METHOD_SERVICE);
         if (manager != null && hasFocus()) {

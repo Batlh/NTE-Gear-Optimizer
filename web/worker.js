@@ -79,7 +79,10 @@ async function handle(message){
  try{
   let value;
   if(message.op==='init')value=await initialize(message);
-  else if(message.op==='console_tap_parity'){
+  else if(message.op==='console_transfer_parity'){
+   await ensureQA();
+   value=python.runPython("from console_transfer_worker_parity import run as transfer_run; import json; json.dumps(transfer_run(),sort_keys=True)");
+  }else if(message.op==='console_tap_parity'){
    await ensureQA();
    value=python.runPython("from console_worker_parity import run; import json; json.dumps(run(),sort_keys=True)");
   }else if(message.op==='parity'){

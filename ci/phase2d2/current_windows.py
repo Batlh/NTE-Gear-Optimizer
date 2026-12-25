@@ -41,14 +41,17 @@ def key(code, up=False):
 
 def paste(text):
     Clipboard.copy(text)
-    key(0x11)
-    key(0x41)
-    key(0x41, True)
-    key(0x11, True)
-    key(0x11)
-    key(0x56)
-    key(0x56, True)
-    key(0x11, True)
+    # Real OS shortcuts must span native SDL pumps. Back-to-back press/release
+    # in the app thread loses Ctrl before Kivy processes the queued keydown.
+    for code in [0x41, 0x56]:
+        key(0x11)
+        yield 0.06
+        key(code)
+        yield 0.08
+        key(code, True)
+        yield 0.03
+        key(0x11, True)
+        yield 0.08
 
 
 class Probe(Base):
@@ -78,7 +81,7 @@ class Probe(Base):
         self.click(widget)
         yield 0.3
         plan_name = 'D2_WINDOWS_PRIVATE_Äß'
-        paste(plan_name)
+        yield from paste(plan_name)
         yield 0.3
         assert widget.text == plan_name
         yield from self.action('Übernehmen')
@@ -89,7 +92,7 @@ class Probe(Base):
         yield from self.action('Umbenennen')
         self.click(self.settings_menu.name_input)
         yield 0.3
-        paste('D2_CANCEL_PRIVATE')
+        yield from paste('D2_CANCEL_PRIVATE')
         yield 0.2
         yield from self.action('Abbrechen')
         assert c.plan['name'] == plan_name
@@ -132,7 +135,7 @@ class Probe(Base):
         self.click(widget)
         yield 0.3
         compare_name = 'D2_WINDOWS_COMPARE_Äß'
-        paste(compare_name)
+        yield from paste(compare_name)
         yield 0.3
         assert widget.text == compare_name
         yield from self.action('Speichern')

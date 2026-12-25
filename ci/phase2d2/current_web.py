@@ -27,12 +27,15 @@ expected = native_parity()
 observations = []
 failure = None
 try:
+    ns['prevent_test_driver_style_injection']()
     with ns['sync_playwright']() as pw:
         for browser_name in ['chromium', 'webkit']:
             browser = getattr(pw, browser_name).launch()
             context = browser.new_context(
                 has_touch=True, viewport={'width': 412, 'height': 860}
             )
+            errors = []
+            ns['listen'](context, browser_name + ' console', errors)
             page = context.new_page()
             page.goto(ns['origin'] + '/')
             ns['ready'](page)
@@ -48,6 +51,24 @@ try:
                     'case': '13700_worker_taps',
                     'result': 'PASS',
                     'parity': actual,
+                }
+            )
+
+            from console_transfer_worker_parity import run as transfer_native
+
+            native_cases = transfer_native()
+            worker_cases = json.loads(
+                page.evaluate(
+                    "async()=>await window.__nte_rpc({op:'console_transfer_parity'})"
+                )
+            )
+            assert worker_cases == native_cases
+            observations.append(
+                {
+                    'browser': browser_name,
+                    'case': 'native_worker_transfer_table',
+                    'result': 'PASS',
+                    'cases': worker_cases,
                 }
             )
 
@@ -187,6 +208,52 @@ try:
                         'reason': 'Playwright WebKit exposes tap but no native moving touch cancellation API; not replaced by synthetic event PASS.',
                     }
                 )
+            # Keyboard selection -> movement -> placement -> removal. Existing
+            # fixture setup is separate; all actions below are native key events.
+            rpc('store_console_clear', confirmed=True)
+            page.get_by_role('button', name='Zur Übersicht', exact=True).click()
+            page.get_by_role('button', name='Konsole', exact=True).click()
+
+            def focus_with_tab(selector):
+                for _ in range(90):
+                    page.keyboard.press('Tab')
+                    if page.locator(selector).first.evaluate(
+                        '(el)=>el===document.activeElement'
+                    ):
+                        return
+                raise AssertionError('Keyboard cannot reach ' + selector)
+
+            focus_with_tab('#console-list button')
+            page.keyboard.press('Enter')
+            page.evaluate('async()=>await window.__nte_idle()')
+            data = console()
+            assert data['selected'] and data['tap_places']
+            cell, anchor = next(iter(data['tap_places'].items()))
+            r, c = map(int, cell.split(','))
+            focus_with_tab('#console-grid button')
+            for _ in range(r - 1):
+                page.keyboard.press('ArrowDown')
+            for _ in range(c - 1):
+                page.keyboard.press('ArrowRight')
+            page.keyboard.press('Enter')
+            page.evaluate('async()=>await window.__nte_idle()')
+            assert len(console()['plan']['placements']) == 1
+            focus_with_tab('#console-grid button')
+            for _ in range(r - 1):
+                page.keyboard.press('ArrowDown')
+            for _ in range(c - 1):
+                page.keyboard.press('ArrowRight')
+            page.keyboard.press('Delete')
+            page.evaluate('async()=>await window.__nte_idle()')
+            assert console()['plan']['placements'] == []
+            observations.append(
+                {
+                    'browser': browser_name,
+                    'case': 'native_keyboard_select_place_remove',
+                    'result': 'PASS',
+                }
+            )
+
             for width in [320, 412, 900, 1280]:
                 page.set_viewport_size({'width': width, 'height': 860})
                 page.screenshot(path=str(ns['out'] / f'{browser_name}_{width}.png'))
@@ -270,6 +337,8 @@ try:
                     }
                 )
                 ctx.close()
+            ns['audit'](page)
+            assert not errors, errors
             context.close()
             browser.close()
 except Exception:
@@ -284,6 +353,9 @@ finally:
         json.dumps(result, ensure_ascii=False, indent=2) + '\n',
         encoding='utf-8',
         newline='\n',
+    )
+    (ns['out'] / 'D2_WEB_NETWORK.json').write_text(
+        json.dumps(ns['network'], indent=2) + '\n', encoding='utf-8', newline='\n'
     )
     ns['server'].shutdown()
 assert not failure, failure

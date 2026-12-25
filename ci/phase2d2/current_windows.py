@@ -36,19 +36,29 @@ from nte_gear_optimizer_app.console_transfer import encode
 
 
 def key(code, up=False):
-    ctypes.windll.user32.keybd_event(code, 0, 2 if up else 0, 0)
+    scan = ctypes.windll.user32.MapVirtualKeyW(code, 0)
+    extended = code in {0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x2D, 0x2E}
+    ctypes.windll.user32.keybd_event(
+        code, scan, (2 if up else 0) | (1 if extended else 0), 0
+    )
 
 
 def paste(widget, text):
-    # Delete through actual native keys, independent of platform Ctrl+A mapping.
-    # The earlier shortcut attempt remains a failed probe, not a product PASS.
-    count = len(widget.text)
-    for _ in range(count):
-        for code in [0x08, 0x2E]:
-            key(code)
-            yield 0.02
-            key(code, True)
-            yield 0.02
+    # Native virtual-key + real scan code; extended navigation keys must not be
+    # sent as scan-code zero (the first probe omitted this OS input detail).
+    assert widget.focus
+    key(0x23)
+    yield 0.08
+    key(0x23, True)
+    yield 0.05
+    assert widget.cursor_index() == len(widget.text), (
+        'Native End key did not reach caret'
+    )
+    for _ in range(len(widget.text)):
+        key(0x08)
+        yield 0.05
+        key(0x08, True)
+        yield 0.05
     assert widget.text == '', 'Native deletion did not clear the focused field'
     Clipboard.copy(text)
     key(0x11)

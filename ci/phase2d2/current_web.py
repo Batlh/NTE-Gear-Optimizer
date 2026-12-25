@@ -94,6 +94,13 @@ try:
             chosen = data['rows'][0]['id']
             page.locator('#console-list button').first.click()
             data = console()
+            assert data['selected'] == chosen
+            page.locator('#console-list button').first.click()
+            page.evaluate('async()=>await window.__nte_idle()')
+            assert console()['selected'] is None
+            page.locator('#console-list button').first.click()
+            page.evaluate('async()=>await window.__nte_idle()')
+            data = console()
             assert data['tap_places'], {
                 'selected': data['selected'],
                 'rows': len(data['rows']),
@@ -208,6 +215,108 @@ try:
                         'reason': 'Playwright WebKit exposes tap but no native moving touch cancellation API; not replaced by synthetic event PASS.',
                     }
                 )
+            if browser_name == 'chromium':
+                # Genuine moving touch commit, plus a second simultaneous finger.
+                p = console()['plan']['placements'][0]
+                cell = page.locator(
+                    '[data-cell="' + str(p['row']) + ',' + str(p['column']) + '"]'
+                )
+                cell.scroll_into_view_if_needed()
+                box = cell.bounding_box()
+                x, y = box['x'] + box['width'] / 2, box['y'] + box['height'] / 2
+                session.send(
+                    'Input.dispatchTouchEvent',
+                    {'type': 'touchStart', 'touchPoints': [{'x': x, 'y': y, 'id': 1}]},
+                )
+                page.wait_for_timeout(300)
+                active = console()
+                target = next(
+                    a for a in active['anchors'] if a != [p['row'], p['column']]
+                )
+                b = page.locator(
+                    '[data-cell="' + str(target[0]) + ',' + str(target[1]) + '"]'
+                ).bounding_box()
+                tx, ty = b['x'] + b['width'] / 2, b['y'] + b['height'] / 2
+                for n in range(1, 11):
+                    session.send(
+                        'Input.dispatchTouchEvent',
+                        {
+                            'type': 'touchMove',
+                            'touchPoints': [
+                                {
+                                    'x': x + (tx - x) * n / 10,
+                                    'y': y + (ty - y) * n / 10,
+                                    'id': 1,
+                                }
+                            ],
+                        },
+                    )
+                session.send(
+                    'Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []}
+                )
+                page.evaluate('async()=>await window.__nte_idle()')
+                assert [
+                    console()['plan']['placements'][0][k] for k in ['row', 'column']
+                ] == target
+                observations.append(
+                    {
+                        'browser': browser_name,
+                        'case': 'native_moving_touch_commit',
+                        'result': 'PASS',
+                    }
+                )
+                p = console()['plan']['placements'][0]
+                cell = page.locator(
+                    '[data-cell="' + str(p['row']) + ',' + str(p['column']) + '"]'
+                )
+                cell.scroll_into_view_if_needed()
+                box = cell.bounding_box()
+                x, y = box['x'] + box['width'] / 2, box['y'] + box['height'] / 2
+                before = console()['plan']
+                session.send(
+                    'Input.dispatchTouchEvent',
+                    {'type': 'touchStart', 'touchPoints': [{'x': x, 'y': y, 'id': 1}]},
+                )
+                page.wait_for_timeout(300)
+                session.send(
+                    'Input.dispatchTouchEvent',
+                    {
+                        'type': 'touchMove',
+                        'touchPoints': [{'x': x + 40, 'y': y + 40, 'id': 1}],
+                    },
+                )
+                session.send(
+                    'Input.dispatchTouchEvent',
+                    {
+                        'type': 'touchStart',
+                        'touchPoints': [
+                            {'x': x + 40, 'y': y + 40, 'id': 1},
+                            {'x': x + 90, 'y': y + 90, 'id': 2},
+                        ],
+                    },
+                )
+                session.send(
+                    'Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []}
+                )
+                page.evaluate('async()=>await window.__nte_idle()')
+                assert console()['plan'] == before
+                observations.append(
+                    {
+                        'browser': browser_name,
+                        'case': 'native_second_finger_cancel',
+                        'result': 'PASS',
+                    }
+                )
+            else:
+                observations.append(
+                    {
+                        'browser': browser_name,
+                        'case': 'native_moving_touch_commit_and_second_finger',
+                        'result': 'OPEN',
+                        'reason': 'Playwright WebKit exposes tap but no moving multi-touch injection API',
+                    }
+                )
+
             # Keyboard selection -> movement -> placement -> removal. Existing
             # fixture setup is separate; all actions below are native key events.
             rpc('store_console_clear', confirmed=True)
@@ -254,10 +363,31 @@ try:
                 }
             )
 
-            for width in [320, 412, 900, 1280]:
-                page.set_viewport_size({'width': width, 'height': 860})
-                page.screenshot(path=str(ns['out'] / f'{browser_name}_{width}.png'))
-                assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            for mode in ['normal', 'font-large', 'zoom-double']:
+                page.evaluate(
+                    "mode=>{document.documentElement.classList.remove('font-large','zoom-double');if(mode!=='normal')document.documentElement.classList.add(mode);}",
+                    mode,
+                )
+                for width in [320, 412, 900, 1280]:
+                    page.set_viewport_size({'width': width, 'height': 860})
+                    ns['audit'](page)
+                    page.screenshot(
+                        path=str(ns['out'] / f'{browser_name}_{width}_{mode}.png')
+                    )
+                observations.append(
+                    {
+                        'browser': browser_name,
+                        'case': 'responsive_' + mode,
+                        'result': 'PASS',
+                        'widths': [320, 412, 900, 1280],
+                        'zoom_scope': 'Native CSS zoom 2, not merely a larger screenshot'
+                        if mode == 'zoom-double'
+                        else mode,
+                    }
+                )
+            page.evaluate(
+                "()=>document.documentElement.classList.remove('font-large','zoom-double')"
+            )
             # Shared native-format bytes and private debug contents.
             native_plan = C.new_plan('AKANE', 'PRIVATE_CONSOLE_NAME_Äß')
             native_plan['id'] = 'synthetic-roundtrip'
@@ -397,6 +527,132 @@ try:
                     'scope': 'CI browser timings, not Samsung screen presentation',
                 }
             )
+
+            # A selected list piece must not own a drag of another placed piece.
+            def bulk_rpc(action, **extra):
+                return bulk_page.evaluate(
+                    'async m=>await window.__nte_rpc(m)',
+                    {'op': 'store_console_' + action, **extra},
+                )['payload']
+
+            a_id, b_id = [r['id'] for r in bulk_state['rows'][:2]]
+            b_state = bulk_rpc('select', id=b_id, force=True)
+            anchor = b_state['anchors'][0]
+            bulk_rpc('drop', id=b_id, row=anchor[0], column=anchor[1])
+            bulk_page.get_by_role('button', name='Zur Übersicht', exact=True).click()
+            bulk_page.get_by_role('button', name='Konsole', exact=True).click()
+            bulk_page.locator('#console-list button').first.click()
+            bulk_page.evaluate('async()=>await window.__nte_idle()')
+            assert bulk_rpc('state')['selected'] == a_id
+            placed = next(
+                p
+                for p in bulk_rpc('state')['plan']['placements']
+                if p['item_id'] == b_id
+            )
+            cell = bulk_page.locator(
+                '[data-cell="' + str(placed['row']) + ',' + str(placed['column']) + '"]'
+            )
+            cell.scroll_into_view_if_needed()
+            box = cell.bounding_box()
+            x, y = box['x'] + box['width'] / 2, box['y'] + box['height'] / 2
+            bulk_page.mouse.move(x, y)
+            bulk_page.mouse.down()
+            bulk_page.wait_for_timeout(300)
+            during = bulk_rpc('state')
+            assert during['selected'] == b_id
+            target = next(
+                a for a in during['anchors'] if a != [placed['row'], placed['column']]
+            )
+            target_box = bulk_page.locator(
+                '[data-cell="' + str(target[0]) + ',' + str(target[1]) + '"]'
+            ).bounding_box()
+            bulk_page.mouse.move(
+                target_box['x'] + target_box['width'] / 2,
+                target_box['y'] + target_box['height'] / 2,
+                steps=10,
+            )
+            bulk_page.mouse.up()
+            bulk_page.evaluate('async()=>await window.__nte_idle()')
+            after = bulk_rpc('state')
+            assert not any(p['item_id'] == a_id for p in after['plan']['placements'])
+            assert [
+                after['plan']['placements'][0][k] for k in ['row', 'column']
+            ] == target
+            observations.append(
+                {
+                    'browser': browser_name,
+                    'case': 'selected_A_drag_owns_B',
+                    'result': 'PASS',
+                }
+            )
+            # Native browser lostpointercapture, not a synthetic dispatchEvent.
+            bulk_page.evaluate(
+                "()=>document.addEventListener('pointerdown',e=>window.__d2_pointer=e.pointerId)"
+            )
+            placed = after['plan']['placements'][0]
+            cell = bulk_page.locator(
+                '[data-cell="' + str(placed['row']) + ',' + str(placed['column']) + '"]'
+            )
+            cell.scroll_into_view_if_needed()
+            box = cell.bounding_box()
+            x, y = box['x'] + box['width'] / 2, box['y'] + box['height'] / 2
+            before = after['plan']
+            bulk_page.mouse.move(x, y)
+            bulk_page.mouse.down()
+            bulk_page.wait_for_timeout(300)
+            bulk_page.mouse.move(x + 55, y + 55, steps=6)
+            released = bulk_page.evaluate(
+                "()=>{const id=window.__d2_pointer;const node=[...document.querySelectorAll('#console-grid button')].find(n=>n.hasPointerCapture(id));if(!node)return false;node.releasePointerCapture(id);return true;}"
+            )
+            assert released
+            bulk_page.mouse.move(x + 65, y + 65)
+            bulk_page.mouse.up()
+            bulk_page.evaluate('async()=>await window.__nte_idle()')
+            assert bulk_rpc('state')['plan'] == before
+            observations.append(
+                {
+                    'browser': browser_name,
+                    'case': 'native_lostpointercapture',
+                    'result': 'PASS',
+                }
+            )
+            # Real page visibility/focus transition, supported only if observed.
+            placed = before['placements'][0]
+            cell = bulk_page.locator(
+                '[data-cell="' + str(placed['row']) + ',' + str(placed['column']) + '"]'
+            )
+            cell.scroll_into_view_if_needed()
+            box = cell.bounding_box()
+            x, y = box['x'] + box['width'] / 2, box['y'] + box['height'] / 2
+            bulk_page.mouse.move(x, y)
+            bulk_page.mouse.down()
+            bulk_page.wait_for_timeout(300)
+            bulk_page.mouse.move(x + 70, y + 70, steps=7)
+            other = bulk_context.new_page()
+            other.bring_to_front()
+            hidden = bulk_page.evaluate('document.hidden||!document.hasFocus()')
+            bulk_page.bring_to_front()
+            bulk_page.mouse.up()
+            bulk_page.evaluate('async()=>await window.__nte_idle()')
+            if hidden:
+                assert bulk_rpc('state')['plan'] == before
+                observations.append(
+                    {
+                        'browser': browser_name,
+                        'case': 'native_tab_focus_cancel',
+                        'result': 'PASS',
+                    }
+                )
+            else:
+                observations.append(
+                    {
+                        'browser': browser_name,
+                        'case': 'native_tab_focus_cancel',
+                        'result': 'OPEN',
+                        'reason': 'Headless backend did not expose a real visibility/focus transition',
+                    }
+                )
+            other.close()
             bulk_page.screenshot(
                 path=str(ns['out'] / (browser_name + '_2000_modules.png'))
             )

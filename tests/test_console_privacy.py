@@ -31,7 +31,7 @@ def test_console_trace_and_summary_have_counts_but_no_item_values_or_names(tmp_p
     assert data['console_summary']['action_frame_ms'] == [12]
 
 
-def test_short_report_redacts_plan_name_ime_but_full_report_keeps_raw_evidence(
+def test_both_reports_redact_plan_name_ime_per_2d2_contract(
     tmp_path,
 ):
     journal = DebugJournal(tmp_path)
@@ -44,11 +44,26 @@ def test_short_report_redacts_plan_name_ime_but_full_report_keeps_raw_evidence(
     short = journal.report({}, {}, full=False)
     full = journal.report({}, {}, full=True)
     assert 'PRIVATE_PLAN_NAME' not in short
-    assert 'PRIVATE_PLAN_NAME' in full
+    # 2D-2 step2 explicitly supersedes the older full-report exception.
+    assert 'PRIVATE_PLAN_NAME' not in full
     assert 'commitText' in short
 
 
 def test_ordinary_input_ime_remains_in_short_report(tmp_path):
     journal = DebugJournal(tmp_path)
-    journal.emit('sdl_input_raw', text='2560.5', action='commit')
+    journal.emit('sdl_input_raw', private=False, text='2560.5', action='commit')
     assert '2560.5' in journal.report({}, {}, full=False)
+
+
+def test_numeric_diagnostics_remain_complete_after_private_name_in_same_session(
+    tmp_path,
+):
+    journal = DebugJournal(tmp_path)
+    journal.emit('console_private_input', focused=True)
+    journal.emit('sdl_input_raw', private=True, arg_lengths=[17], action='textinput')
+    journal.emit('console_private_input', focused=False)
+    journal.emit(
+        'sdl_input_raw', private=False, args=['12345.6789'], action='textinput'
+    )
+    for full in [False, True]:
+        assert '12345.6789' in journal.report({}, {}, full=full)

@@ -56,6 +56,7 @@ public final class NteImeConnection extends InputConnectionWrapper {
                 row.put("before", before);
                 row.put("after", state());
                 row.put("returned", result);
+                row.put("private", privateInput);
                 if (privateInput) {
                     JSONObject lengths = new JSONObject();
                     lengths.put("before", before.optString("text", "").length());

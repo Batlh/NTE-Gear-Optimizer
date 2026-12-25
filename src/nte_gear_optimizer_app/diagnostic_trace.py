@@ -35,6 +35,7 @@ class InputTrace:
         except Exception as error:
             return {
                 'class': type(widget).__name__,
+                'private_text': True,
                 'diagnostic_error': type(error).__name__,
             }
 
@@ -54,6 +55,7 @@ class InputTrace:
             node = getattr(node, 'parent', None)
         return {
             'class': type(widget).__name__,
+            'private_text': bool(getattr(widget, '_nte_textual', False)),
             'uid': widget.uid,
             'field': field,
             'in_white_subtree': getattr(self.app, 'white_box', None) in ancestors,

@@ -96,6 +96,50 @@ def clean(value):
     return private_text(value)
 
 
+def report_event(value):
+    # Existing bounded logs survive upgrades. Old input rows have no reliable
+    # field-role tag; export must not reintroduce their private surrounding text.
+    # Raw files remain unchanged, and explicitly tagged numeric diagnostics stay
+    # byte-for-value complete. This is report sanitization, not journal deletion.
+    from copy import deepcopy
+
+    row = deepcopy(value)
+    streams = {
+        'native_editor_context',
+        'native_editor_mirrored',
+        'sdl_input_raw',
+        'android_input_connection',
+    }
+    if row.get('event') in streams and row.get('private') is not False:
+        for key in ['text', 'returned']:
+            if isinstance(row.get(key), str):
+                row[key + '_length'] = len(row.pop(key))
+        if 'args' in row:
+            row['arg_lengths'] = [len(str(arg)) for arg in row.pop('args')]
+        for key in ['before', 'after']:
+            if isinstance(row.get(key), dict) and 'text' in row[key]:
+                row[key]['text_length'] = len(str(row[key].pop('text')))
+        if 'private' not in row:
+            row['legacy_input_redacted'] = True
+
+    def labels(node):
+        if isinstance(node, dict):
+            if (
+                'TextInput' in str(node.get('class', ''))
+                and node.get('private_text') is not False
+                and (node.get('field') is None or node.get('private_text') is True)
+            ):
+                node['label'] = 'Privates oder älteres unzugeordnetes Textfeld'
+            for child in node.values():
+                labels(child)
+        elif isinstance(node, list):
+            for child in node:
+                labels(child)
+
+    labels(row)
+    return row
+
+
 class DebugJournal:
     def __init__(
         self,
@@ -357,7 +401,7 @@ class DebugJournal:
                 'privacy_notice': PRIVACY_NOTICE,
                 'device': {k: v for k, v in device.items() if k in DEVICE_FIELDS},
                 'state': state,
-                'events': self.events(),
+                'events': [report_event(row) for row in self.events()],
                 'storage_failed': self.failed,
             }
         )

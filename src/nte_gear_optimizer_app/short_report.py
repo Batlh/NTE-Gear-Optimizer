@@ -226,6 +226,7 @@ def render_short_report(payload):
             | {'private_console_input': True}
         )
         if row.get('session') in private_sessions
+        and row.get('private') is not False
         and row.get('event') in ('sdl_input_raw', 'android_input_connection')
         else row
         for row in rows

@@ -31,7 +31,7 @@ class ImeTrace:
             **(
                 {'private': True, 'arg_lengths': [len(str(v)) for v in args]}
                 if self.private_input()
-                else {'args': list(args)}
+                else {'private': False, 'args': list(args)}
             ),
             monotonic_ns=time.monotonic_ns(),
         )

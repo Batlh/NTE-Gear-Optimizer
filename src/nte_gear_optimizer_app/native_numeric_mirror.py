@@ -101,7 +101,7 @@ class NumericMirror:
             **(
                 {'private': True, 'text_length': len(widget.text)}
                 if getattr(widget, '_nte_textual', False)
-                else {'text': widget.text}
+                else {'private': False, 'text': widget.text}
             ),
             selection=[start, end],
         )
@@ -183,7 +183,7 @@ class NumericMirror:
             **(
                 {'private': True, 'text_length': len(widget.text)}
                 if getattr(widget, '_nte_textual', False)
-                else {'text': widget.text}
+                else {'private': False, 'text': widget.text}
             ),
             selection=[start, end],
         )

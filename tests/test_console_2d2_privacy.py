@@ -38,3 +38,29 @@ def test_sdl_private_arguments_removed_at_capture_numeric_unchanged():
     private[0] = False
     trace.sdl('textinput', ['123,45'])
     assert logs[-1][1]['args'] == ['123,45']
+
+
+def test_upgrade_report_masks_legacy_inputs_but_preserves_new_numbers(tmp_path):
+    from nte_gear_optimizer_app.debug_journal import DebugJournal
+
+    old = DebugJournal(tmp_path)
+    secret = 'LEGACY_PRIVATE_NAME_Äß'
+    old.emit('native_editor_context', text=secret, token=1)
+    old.emit(
+        'android_input_connection',
+        args=[secret],
+        before={'text': secret},
+        after={'text': secret},
+        returned=secret,
+    )
+    old.emit(
+        'focus', widget={'class': 'DesignTextInput', 'field': None, 'label': secret}
+    )
+    new = DebugJournal(tmp_path)
+    new.emit('native_editor_context', private=False, text='123,456', token=2)
+    for full in [False, True]:
+        report = new.report({}, {}, full=full)
+        assert secret not in report
+        assert '123,456' in report
+    # Sanitization never rewrites or deletes the existing source evidence.
+    assert any(row.get('text') == secret for row in new.events())

@@ -15,3 +15,7 @@ label,h1,h2,h3,button{hyphens:auto} .result-title{font-size:1.35rem;font-weight:
 /* Browser zoom/layout stress uses the standard CSS zoom implementation. */
 html.zoom-double{zoom:2}
 @media(max-width:360px){body{padding:8px}dialog{padding:8px;width:98vw}}
+
+/* Keep the 5-column board reachable at 200% zoom in a 320px viewport. */
+#library-dialog:has(.console-page){width:min(98vw,80rem);max-width:98vw}
+@media(max-width:360px){#library-dialog:has(.console-page){padding:6px}.console-grid{gap:2px}}

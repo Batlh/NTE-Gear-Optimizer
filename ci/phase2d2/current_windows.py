@@ -72,6 +72,25 @@ def paste(widget, text):
 
 
 class Probe(Base):
+    def choose_visible_module(self, c):
+        # Reuse the accepted visible-intersection path rather than the centre
+        # of a partially clipped pooled widget. Wait for on_release explicitly.
+        yield from self.wait(lambda: bool(c.selector.rows), 'Module rows ready')
+        sx, sy = c.selector.to_window(*c.selector.pos)
+        target = None
+        for identifier, _, widget in c.selector.rendered_rows():
+            x, y = widget.to_window(*widget.pos)
+            low, high = max(y, sy), min(y + widget.height, sy + c.selector.height)
+            if high - low >= 40:
+                target = (identifier, (x + widget.width / 2, (low + high) / 2))
+                break
+        assert target is not None
+        identifier, point = target
+        yield from self.tap_point(*point)
+        yield from self.wait(
+            lambda: c.selected == identifier, 'Native module tap on_release'
+        )
+
     def scenarios(self):
         yield 0.5
         self.click(self.settings_button)
@@ -113,28 +132,20 @@ class Probe(Base):
         yield 0.2
         yield from self.action('Abbrechen')
         assert c.plan['name'] == plan_name
-        row = next(iter(c.selector.rendered_rows()))
-        self.click(row[2])
-        yield 0.4
-        assert c.selected
+        yield from self.choose_visible_module(c)
         self.click(c.plan_button)
         yield 0.2
         yield from self.action('Kopieren')
         assert c.selected is None
-        row = next(iter(c.selector.rendered_rows()))
-        self.click(row[2])
-        yield 0.3
-        assert c.selected
+        yield from self.choose_visible_module(c)
         self.click(c.plan_button)
         yield 0.2
         yield from self.action('Neuer Plan')
         assert c.selected is None
-        row = next(iter(c.selector.rendered_rows()))
-        self.click(row[2])
-        yield 0.3
-        assert c.selected
-        c.leave()
-        yield 0.4
+        yield from self.choose_visible_module(c)
+        self.click(c.plan_button)
+        yield 0.25
+        yield from self.action('Zurück zum Inventar')
         assert c.selected is None
         # Invoke the same document-receive boundary; native file picker covered Android.
         payload = encode([dict(C.new_plan('AKANE'), id='synthetic-receive')])

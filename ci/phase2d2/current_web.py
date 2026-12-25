@@ -370,7 +370,26 @@ try:
                 )
                 for width in [320, 412, 900, 1280]:
                     page.set_viewport_size({'width': width, 'height': 860})
-                    ns['audit'](page)
+                    try:
+                        ns['audit'](page)
+                    except AssertionError:
+                        observations.append(
+                            {
+                                'browser': browser_name,
+                                'case': 'responsive_failure',
+                                'mode': mode,
+                                'width': width,
+                                'metrics': page.evaluate(
+                                    "()=>({innerWidth,zoom:getComputedStyle(document.documentElement).zoom,dialog:document.getElementById('library-dialog').getBoundingClientRect().toJSON(),grid:document.getElementById('console-grid').getBoundingClientRect().toJSON(),cells:[...document.querySelectorAll('#console-grid button')].map(e=>e.getBoundingClientRect().toJSON())})"
+                                ),
+                            }
+                        )
+                        page.screenshot(
+                            path=str(
+                                ns['out'] / f'{browser_name}_{width}_{mode}_FAIL.png'
+                            )
+                        )
+                        raise
                     page.screenshot(
                         path=str(ns['out'] / f'{browser_name}_{width}_{mode}.png')
                     )
@@ -389,7 +408,7 @@ try:
                 "()=>document.documentElement.classList.remove('font-large','zoom-double')"
             )
             # Shared native-format bytes and private debug contents.
-            native_plan = C.new_plan('AKANE', 'PRIVATE_CONSOLE_NAME_Äß')
+            native_plan = C.new_plan('CHAR_AKANE_RIN', 'PRIVATE_CONSOLE_NAME_Äß')
             native_plan['id'] = 'synthetic-roundtrip'
             encoded = encode([native_plan]).decode()
             rpc('store_console_import', text=encoded)
@@ -397,6 +416,19 @@ try:
                 'files'
             ][0]
             assert exported == encoded
+            page.get_by_role('button', name='Zur Übersicht', exact=True).click()
+            page.get_by_role('button', name='Konsole', exact=True).click()
+            page.get_by_role('combobox', name='Plan', exact=True).select_option(
+                native_plan['id']
+            )
+            page.evaluate('async()=>await window.__nte_idle()')
+            assert console()['plan']['character_id'] == 'CHAR_AKANE_RIN'
+            assert console()['character_known']
+            assert (
+                page.get_by_role('combobox', name='Charakter', exact=True).input_value()
+                == 'AKANE'
+            )
+
             report = page.evaluate('window.__nte_debug_report()')
             assert 'PRIVATE_CONSOLE_NAME' not in report and chosen not in report
             observations.append(

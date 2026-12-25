@@ -65,3 +65,14 @@ def test_corrupt_console_never_blocks_other_stores(tmp_path):
     s.operation({'op': 'store_named', 'name': 'Vergleich bleibt möglich'})
     assert s.comparisons.records
     assert s.operation({'op': 'store_console_state'})['plan'] is None
+
+
+def test_research_character_alias_display_does_not_rewrite_plan(tmp_path):
+    s = store(tmp_path)
+    s.hydrate({})
+    plan = C.new_plan('CHAR_AKANE_RIN', 'Alias')
+    s.console.store.put(plan)
+    shown = s.operation({'op': 'store_console_state'})
+    assert shown['character_known'] and shown['character_choice_id'] == 'AKANE'
+    assert shown['plan']['character_id'] == 'CHAR_AKANE_RIN'
+    assert s.console.current() == plan

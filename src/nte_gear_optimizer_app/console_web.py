@@ -67,6 +67,11 @@ class WebConsole:
         }
         if plan is None:
             return result
+        known_character = C.character_geometry(plan['character_id'])
+        result['character_known'] = known_character is not None
+        result['character_choice_id'] = (
+            known_character['character_id'] if known_character else None
+        )
         records = self.storage.inventory.records
         archived = self.storage.inventory.archived
         rows = self.presentation.rows(

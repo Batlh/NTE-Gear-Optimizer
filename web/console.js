@@ -11,7 +11,7 @@ export class ConsolePlanner {
  async run(action,extra={}){this.cancel();try{this.data=await this.command(action,extra);this.render();}catch(e){this.l.error(e);}}
  node(tag,value,parent,cls){return this.l.text(tag,value,parent,cls);}
  button(label,fn,parent){return this.l.button(label,fn,parent);}
- select(label,values,value,fn,parent){const box=this.node('label',label,parent),select=this.node('select','',box);for(const row of values){const option=this.node('option',row.label,select);option.value=row.id??'';option.selected=option.value===(value??'');}select.onchange=()=>fn(select.value||null);return select;}
+ select(label,values,value,fn,parent){const box=this.node('label',label,parent),select=this.node('select','',box);select.setAttribute('aria-label',label);for(const row of values){const option=this.node('option',row.label,select);option.value=row.id??'';option.selected=option.value===(value??'');}select.onchange=()=>fn(select.value||null);return select;}
  render(){const l=this.l,d=this.data;if(!d)return;l.clear('Konsole');l.body.classList.add('console-page');
   const bar=this.node('div','',l.body,'console-controls');
   this.button('Neuer Plan',()=>this.run('new'),bar);
@@ -20,7 +20,7 @@ export class ConsolePlanner {
   this.button('Alle Pläne exportieren',()=>this.exports(),bar);this.button('Pläne importieren',()=>this.imports(),bar);
   for(const note of d.notices)this.node('p',note,l.body,'hint');
   if(!d.plan){this.node('p','Lege einen Plan an. Vergleich und Inventar bleiben unabhängig nutzbar.',l.body);return;}
-  this.node('h3',d.plan.name,l.body);this.select('Charakter',[{id:null,label:'Charakter unbekannt'},...d.characters],d.plan.character_id,id=>this.run('character',{id}),l.body);
+  this.node('h3',d.plan.name,l.body);this.select('Charakter',[{id:null,label:'Charakter unbekannt'},...d.characters],d.character_choice_id,id=>this.run('character',{id}),l.body);
   this.select('Konsolentyp',[{id:null,label:'Typ wählen'},...d.masks],d.plan.mask_id,id=>this.run('mask',{id}),l.body);
   const wrap=this.node('div','',l.body,'console-layout'),board=this.node('div','',wrap,'console-grid');board.id='console-grid';board.setAttribute('role','group');board.setAttribute('aria-label','Konsolenraster');this.board=board;
   const allowed=new Set(d.allowed.map(cell=>cell.join(','))),placed=new Map();for(const p of d.placements)for(const cell of p.cells)placed.set(cell.join(','),p);
@@ -33,7 +33,7 @@ export class ConsolePlanner {
   const list=this.node('div','',panel,'console-list');list.id='console-list';list.setAttribute('role','region');list.setAttribute('aria-label','Module');this.virtualRows(list,d.rows);
   this.node('p',d.notice||'Modul auswählen, dann ein leuchtendes Feld antippen.',l.body,'console-notice');
   this.node('p',d.summary.occupied+'/20 · Set-Effekte und Konsolenbonus fehlen. Keine Bewertung.',l.body);
-  if(d.plan.character_id&&!d.characters.some(c=>c.id===d.plan.character_id))this.node('p','Charakter unbekannt',l.body,'hint');
+  if(d.plan.character_id&&!d.character_known)this.node('p','Charakter unbekannt',l.body,'hint');
   if(d.summary.layout_issue)this.node('p','Platzierung prüfen: '+d.summary.layout_issue,l.body,'hint');
   for(const note of d.summary.notes)this.node('p',note.status==='Stück entfernt'?'Modul fehlt im Inventar':note.status,l.body,'hint');
   for(const row of d.totals)this.node('p',row.label+': '+(row.at_least?'mindestens ':'')+row.value+' '+row.unit+(row.missing?' · '+row.missing+' Angaben fehlen':''),l.body);

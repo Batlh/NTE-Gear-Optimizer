@@ -85,10 +85,16 @@ class FixedConsoleProbe(Base):
         yield 0.3
         yield from self.action('Form filtern')
         yield from self.wait(
-            lambda: self.active_selector is not None, 'Filter selector opened'
+            lambda: (
+                self.active_selector is not None
+                and any(
+                    key == value
+                    for key, _, _ in self.active_selector[2].rendered_rows()
+                )
+            ),
+            'Filter selector actual rows ready',
         )
         selector = self.active_selector[2]
-        yield 0.3
         wanted = next(w for key, _, w in selector.rendered_rows() if key == value)
         self.click(wanted)
         yield from self.wait(

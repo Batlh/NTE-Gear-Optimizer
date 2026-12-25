@@ -139,3 +139,18 @@ def test_stationary_hold_keeps_selection_but_tap_toggles():
     assert owner.selected == 'one'
     run(owner, 'one')
     assert owner.selected is None
+
+
+def test_second_finger_cancels_drag_without_a_drop():
+    calls = []
+    controller = NS(selected='A')
+    owner = NS(
+        controller=controller,
+        drag={'touch': NS(uid='first')},
+        pending=None,
+        cancel=lambda reason: calls.append(reason),
+    )
+    touch = NS(uid='second')
+    run = method('console_widgets.py', 'ConsoleTouchRoot', 'on_touch_down', {'C': C})
+    assert run(owner, touch) is True
+    assert calls == ['SECOND_FINGER'] and controller.selected == 'A'

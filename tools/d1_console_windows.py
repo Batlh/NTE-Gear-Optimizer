@@ -37,7 +37,7 @@ if not metadata.exists():
             {
                 'test_build': True,
                 'commit': os.environ['GITHUB_SHA'],
-                'app_version': '0.29.0 Phase 2D-1b (CI)',
+                'app_version': '0.29.0 Phase 2D-1c (CI)',
             }
         )
         + '\n',

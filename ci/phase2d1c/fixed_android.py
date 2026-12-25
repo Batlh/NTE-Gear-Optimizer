@@ -1,5 +1,6 @@
 """CI-only moved-finger system-cancel regression of the source-bound corrected APK."""
 
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -194,11 +195,16 @@ def list_cancel(kind, state):
         time.sleep(0.2)
         state = screen_resume()
     assert not any('UP' in v['command'] for v in sequence[begin:])
-    assert state['console']['plan'] == before and saved_bytes(before) == raw_before
+    raw_after = saved_bytes(before)
+    assert state['console']['plan'] == before and raw_after == raw_before
     assert not state['console']['dragging']
+    (ui.out / ('LIST_' + kind + '_plan_before.json')).write_bytes(raw_before)
+    (ui.out / ('LIST_' + kind + '_plan_after.json')).write_bytes(raw_after)
     observations.append(
         {
             'case': 'LIST_' + kind,
+            'before_file_sha256': hashlib.sha256(raw_before).hexdigest(),
+            'after_file_sha256': hashlib.sha256(raw_after).hexdigest(),
             'raw_contract_result': 'PASS_UNCHANGED',
             'no_prior_up': True,
             'file_unchanged': True,
@@ -271,10 +277,14 @@ try:
             lambda s: bool(s.get('console')), 'Untriggered confirmation did not return'
         )
     raw_after = saved_bytes(state['console']['plan'])
+    (ui.out / 'HELD_CONFIRM_plan_before.json').write_bytes(raw_before)
+    (ui.out / 'HELD_CONFIRM_plan_after.json').write_bytes(raw_after)
     assert not any('UP' in v['command'] for v in sequence[begin:])
     observations.append(
         {
             'case': 'HELD_CLEAR_CONFIRMATION_SCREEN_OFF',
+            'before_file_sha256': hashlib.sha256(raw_before).hexdigest(),
+            'after_file_sha256': hashlib.sha256(raw_after).hexdigest(),
             'raw_contract_result': 'FAIL_TRIGGERED_ON_CANCEL'
             if state['console']['plan']['placements'] != before['placements']
             else 'PASS_NOT_TRIGGERED',
@@ -318,6 +328,82 @@ try:
             'row': 3,
         }
     )
+    # Native Back and repeat tap must clear the actual row text immediately.
+    identifier = next(
+        r['id']
+        for r in state['console']['rows']
+        if r['id'] not in {p['item_id'] for p in state['console']['plan']['placements']}
+    )
+    start, state = ns['visible_list_point'](identifier)
+    native('shell', 'input', 'tap', *map(str, start))
+    state = wait(
+        lambda s: s['console']['selected'] == identifier, 'Select before native Back'
+    )
+    native('shell', 'input', 'keyevent', '4')
+    state = wait(
+        lambda s: bool(s.get('console')) and s['console']['selected'] is None,
+        'Native Back did not end selection',
+    )
+    assert all('Gewählt' not in r['name'] for r in state['console']['rows'])
+    capture('selection_after_native_back')
+    start, state = ns['visible_list_point'](identifier)
+    native('shell', 'input', 'tap', *map(str, start))
+    wait(lambda s: s['console']['selected'] == identifier, 'Select before repeat tap')
+    native('shell', 'input', 'tap', *map(str, start))
+    state = wait(
+        lambda s: s['console']['selected'] is None, 'Repeat tap did not deselect'
+    )
+    assert all('Gewählt' not in r['name'] for r in state['console']['rows'])
+    observations.append(
+        {
+            'case': 'NATIVE_BACK_AND_REPEAT_TAP_CLEAR_SELECTION',
+            'raw_contract_result': 'PASS_NO_SELECTED_ROW_MARKERS',
+        }
+    )
+    capture('selection_after_repeat_tap')
+    # Read the existing asynchronous journal after all real gestures; do not
+    # add runtime probes or claim a timing pass from this correctness run.
+    ui.collect_private_debug()
+    records = []
+    for path in (ui.out / 'private_debug').glob('events_*.jsonl'):
+        records.extend(
+            json.loads(line)
+            for line in path.read_text(encoding='utf-8').splitlines()
+            if line.strip()
+        )
+    installed = [
+        r
+        for r in records
+        if r.get('event') == 'native_touch_cancel_install'
+        and r.get('status') == 'INSTALLED'
+    ]
+    assert installed, 'Native interception installation event missing'
+    session = max(installed, key=lambda r: r['utc'])['session']
+    cancelled = {
+        r['seq']: r
+        for r in records
+        if r.get('event') == 'native_touch_cancel' and r.get('session') == session
+    }
+    # Home + held confirmation were the two actual old failures. Other
+    # system paths can also terminate through on_pause on a given Android
+    # build; all five still require unchanged model and saved plan bytes.
+    assert len(cancelled) >= 2, (
+        'Native interception evidence missing for the old reproduced failures',
+        len(cancelled),
+    )
+    (ui.out / 'NATIVE_CANCEL_JOURNAL_PROOF.json').write_text(
+        json.dumps(
+            {
+                'session': session,
+                'installed': installed,
+                'cancellations': [cancelled[k] for k in sorted(cancelled)],
+            },
+            indent=2,
+        )
+        + '\n',
+        encoding='utf-8',
+        newline='\n',
+    )
 except Exception:
     failure = traceback.format_exc()
 finally:
@@ -342,6 +428,7 @@ finally:
     try:
         (ui.out / 'app.log').write_text(ui.app_logs(), encoding='utf-8', newline='\n')
         capture('final_old_state')
+        ui.collect_private_debug()
     except Exception as diagnostic:
         (ui.out / 'diagnostic_error.txt').write_text(
             str(diagnostic), encoding='utf-8', newline='\n'

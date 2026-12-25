@@ -79,7 +79,7 @@ jobs:
             baseline/build/a3_probe_apk.json
 
   fixed-windows-layout:
-    if: "startsWith(github.event.head_commit.message, 'CI target 2D-1c: fixed') || startsWith(github.event.head_commit.message, 'CI target 2D-1c: windows') || !startsWith(github.event.head_commit.message, 'CI target 2D-1c:')"
+    if: "startsWith(github.event.head_commit.message, 'CI target 2D-1c: fixed') || startsWith(github.event.head_commit.message, 'CI target 2D-1c: windows')"
     runs-on: windows-2025
     timeout-minutes: 45
     env:
@@ -195,7 +195,7 @@ jobs:
 
   fixed-android-system-cancel:
     needs: fixed-android-probe-build
-    if: "always() && (startsWith(github.event.head_commit.message, 'CI target 2D-1c: fixed') || !startsWith(github.event.head_commit.message, 'CI target 2D-1c:'))"
+    if: "always() && (startsWith(github.event.head_commit.message, 'CI target 2D-1c: fixed'))"
     runs-on: ubuntu-24.04
     timeout-minutes: 100
     steps:

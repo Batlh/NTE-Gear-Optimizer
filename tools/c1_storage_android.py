@@ -430,12 +430,26 @@ try:
         '-c',
         'android.intent.category.HOME',
     )
-    evidence = home_focus_evidence(
-        home,
-        ui.adb('shell', 'dumpsys', 'window'),
-        ui.adb('shell', 'dumpsys', 'activity', 'activities'),
-        PKG,
-    )
+    # Keep the complete primary evidence. Read-only settling never substitutes
+    # for the strict actual-HOME assertion and injects no additional input.
+    deadline = time.monotonic() + 10
+    home_samples = []
+    while True:
+        windows = ui.adb('shell', 'dumpsys', 'window')
+        activities = ui.adb('shell', 'dumpsys', 'activity', 'activities')
+        index = len(home_samples)
+        for kind, raw in [('windows', windows), ('activities', activities)]:
+            (ui.out / f'root_back_home_{index}_{kind}.txt').write_text(
+                raw, encoding='utf-8', newline='\n'
+            )
+        evidence = home_focus_evidence(home, windows, activities, PKG)
+        home_samples.append({'monotonic': time.monotonic(), 'evidence': evidence})
+        (ui.out / 'root_back_home_samples.json').write_text(
+            json.dumps(home_samples, indent=2) + '\n', encoding='utf-8', newline='\n'
+        )
+        if evidence['status'] == 'PASS' or time.monotonic() >= deadline:
+            break
+        time.sleep(0.25)
     assert evidence['status'] == 'PASS', evidence
     checks.append(
         {'name': 'ROOT_BACK_NOTICE_THEN_EXIT', 'status': 'PASS', 'evidence': evidence}

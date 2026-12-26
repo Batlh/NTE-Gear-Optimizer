@@ -1,5 +1,6 @@
-Phase 2D-2 complete review validation — round 4
+Phase 2D-2 complete review validation — round 5
 2026-12-26
 All fifteen original workflows and additive 2D-2 browser/native console checks.
-Strict identification of existing SHORT/FULL report schemas; raw reports preserved before assertions.
-No runtime/data/report-format changes; no reduced matrix; not release approval or publication.
+Actual ready-menu restart and original touch/numbers/refocus counterprobes passed before this full matrix.
+Only CI readiness/diagnostics changed since91571f5; no application/runtime/data/report-format changes.
+No reduced matrix; not release approval or publication.

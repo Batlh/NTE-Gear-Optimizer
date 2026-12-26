@@ -386,7 +386,7 @@ try:
                                 .filter(e=>e.getClientRects().length)
                                 .map(e=>({label:e.getAttribute('aria-label')||e.textContent,
                                   rect:e.getBoundingClientRect().toJSON()}));
-                              return {dialog:d.toJSON(),innerWidth,innerHeight,bounds,
+                              return {dialog:d.toJSON(),close:document.getElementById('close-library').getBoundingClientRect().toJSON(),innerWidth,innerHeight,bounds,
                                 bodyOverflow:body.scrollWidth>body.clientWidth+1,
                                 clipped:controls.filter(e=>e.rect.left<bounds.left-1||e.rect.right>bounds.right+1)};
                             }"""
@@ -397,6 +397,20 @@ try:
                         assert (
                             geometry['dialog']['bottom'] <= geometry['innerHeight'] + 1
                         ), geometry
+                        assert (
+                            geometry['close']['top']
+                            >= max(0, geometry['dialog']['top']) - 1
+                        ), geometry
+                        assert (
+                            geometry['close']['bottom']
+                            <= min(
+                                geometry['innerHeight'], geometry['dialog']['bottom']
+                            )
+                            + 1
+                        ), geometry
+                        assert geometry['close']['height'] >= 44, geometry
+                        assert page.locator('#import-progress').is_hidden()
+                        assert page.locator('#import-status').inner_text() == ''
                         assert not geometry['bodyOverflow'], geometry
                         assert not geometry['clipped'], geometry
                     except AssertionError:

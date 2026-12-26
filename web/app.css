@@ -27,3 +27,9 @@ html.zoom-double #library-dialog:has(.console-page) #library-body{max-height:28d
 html.zoom-double .console-layout{grid-template-columns:minmax(0,1fr)}
 .console-controls button{flex:1 1 12rem;min-width:0}
 .console-module-row span{min-width:0}
+
+/* Keep the dialog exit outside the scrolling console content. */
+#library-dialog[open]:has(.console-page){display:flex;flex-direction:column;overflow:hidden;color-scheme:dark}
+#library-dialog:has(.console-page)>:not(#library-body){flex-shrink:0}
+#library-dialog:has(.console-page) #library-body{min-height:0;flex:1 1 auto}
+#library-dialog:has(.console-page)>p:empty{display:none}

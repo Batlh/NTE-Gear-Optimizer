@@ -19,6 +19,9 @@ ns = {'__file__': str(source), '__name__': '_d2_current_android'}
 exec(compile(prefix, str(source), 'exec'), ns)
 ui, wait, action = ns['ui'], ns['wait'], ns['action']
 PKG, ACTIVITY = ns['PKG'], ns['ACTIVITY']
+sys.path.insert(0, str(root))
+from ci.phase2d2.report_contract import validate_report
+
 checks = []
 failure = None
 
@@ -206,18 +209,12 @@ try:
         assert paths
         path = max(paths)
         raw = subprocess.check_output(['adb', 'exec-out', 'cat', path])
-        report = raw.decode('utf-8')
-        payload = json.loads(report.split('\n--- NTE_DEBUG_JSON ---\n')[1])
-        assert payload['report_mode'] == mode
+        # Preserve the actual file even if schema/privacy verification fails.
         (ui.out / ('APP_REPORT_' + mode + '.txt')).write_bytes(raw)
-        assert all(
-            name not in report
-            for name in [
-                plan_name,
-                compare_name,
-                'D2_CANCELLED_NAME',
-                'D2_RENAME_PROBE',
-            ]
+        validate_report(
+            raw,
+            mode,
+            [plan_name, compare_name, 'D2_CANCELLED_NAME', 'D2_RENAME_PROBE'],
         )
         checks.append({'case': 'PRIVATE_NAMES_ABSENT_' + mode, 'result': 'PASS'})
     home()

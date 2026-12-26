@@ -1,4 +1,5 @@
-Phase 2D-2 complete review validation — round 2
-2026-12-25
+Phase 2D-2 complete review validation — round 3
+2026-12-26
 All fifteen original workflows and additive 2D-2 browser/native console checks.
+Screen-off cancellation, private CI editor capture, bounded dialog and strict HOME evidence.
 No reduced matrix, no release approval or publication.

@@ -64,3 +64,57 @@ def test_upgrade_report_masks_legacy_inputs_but_preserves_new_numbers(tmp_path):
         assert '123,456' in report
     # Sanitization never rewrites or deletes the existing source evidence.
     assert any(row.get('text') == secret for row in new.events())
+
+
+def test_ci_observation_private_capture_keeps_probe_result_and_numeric_fields(tmp_path):
+    from copy import deepcopy
+    from nte_gear_optimizer_app.android_ci import input_connection_journal_fields
+    from nte_gear_optimizer_app.debug_journal import DebugJournal
+
+    private = {
+        'nonce': 'synthetic-nonce',
+        'native_state': {
+            'text': 'PRIVATE_CI_PLAN_Äß',
+            'selectionStart': 18,
+            'selectionEnd': 18,
+            'composingStart': -1,
+            'composingEnd': -1,
+        },
+    }
+    original = deepcopy(private)
+    observed = input_connection_journal_fields(private, True)
+    assert private == original  # Actual emulator verification retains exact evidence.
+    assert 'text' not in observed['native_state']
+    assert observed['native_state']['text_length'] == len(
+        private['native_state']['text']
+    )
+    assert observed['native_state']['selectionStart'] == 18
+    numeric = {
+        'nonce': 'numeric',
+        'native_state': {'text': '-123,456', 'selectionStart': 8},
+    }
+    numbers = input_connection_journal_fields(numeric, False)
+    assert numbers['native_state'] == numeric['native_state']
+    journal = DebugJournal(tmp_path)
+    journal.emit('ci_input_connection_result', **observed)
+    journal.emit('ci_input_connection_result', **numbers)
+    for full in [False, True]:
+        report = journal.report({}, {}, full=full)
+        assert private['native_state']['text'] not in report
+        assert '-123,456' in report
+
+
+def test_legacy_ci_observation_is_redacted_only_in_export(tmp_path):
+    from nte_gear_optimizer_app.debug_journal import DebugJournal
+
+    journal = DebugJournal(tmp_path)
+    secret = 'LEGACY_CI_COMPARE_Äß'
+    journal.emit(
+        'ci_input_connection_result',
+        native_state={'text': secret, 'selectionStart': 18},
+    )
+    for full in [False, True]:
+        assert secret not in journal.report({}, {}, full=full)
+    assert any(
+        row.get('native_state', {}).get('text') == secret for row in journal.events()
+    )

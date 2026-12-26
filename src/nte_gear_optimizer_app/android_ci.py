@@ -11,6 +11,18 @@ from .selector_probe_bounds import selector_probe_view
 from pathlib import Path
 
 
+def input_connection_journal_fields(result, private):
+    # Keep raw native probe evidence separate from exportable diagnostics.
+    # Explicit numeric observations remain byte-for-value complete.
+    from .debug_journal import report_event
+
+    observation = report_event(
+        {'event': 'ci_input_connection_result', 'private': private, **result}
+    )
+    del observation['event']
+    return observation
+
+
 def enable_native_fault_trace(emulator_only, opted_in, enable=None, *, file=None):
     """Native abort callsites only in explicit isolated emulator diagnostics."""
     if emulator_only is not True or opted_in is not True:
@@ -173,12 +185,20 @@ def install_probe(app):
                     native = autoclass(
                         'io.github.batlh.nte_gear_optimizer.NteImeConnection'
                     )
+                    private = bool(
+                        getattr(
+                            getattr(app, 'numeric_mirror', None), 'private_input', True
+                        )
+                    )
                     state = str(native.runProgram(activity.getCurrentFocus(), program))
                     result = {'nonce': nonce, 'native_state': json.loads(state)}
                     Clock.schedule_once(
                         lambda dt: perf_state.__setitem__('input_connection', result), 0
                     )
-                    app.debug.journal.emit('ci_input_connection_result', **result)
+                    app.debug.journal.emit(
+                        'ci_input_connection_result',
+                        **input_connection_journal_fields(result, private),
+                    )
                 except Exception as error:
                     failure = {'nonce': nonce, 'error_type': type(error).__name__}
                     Clock.schedule_once(

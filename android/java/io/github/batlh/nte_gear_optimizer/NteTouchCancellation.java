@@ -1,5 +1,10 @@
 package io.github.batlh.nte_gear_optimizer;
 
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.os.Build;
 import android.view.InputDevice;
 import android.view.MotionEvent;
 import java.lang.reflect.Field;
@@ -27,8 +32,31 @@ public final class NteTouchCancellation implements SDLSurface.OnInterceptTouchLi
         Field field = SDLSurface.class.getDeclaredField("mOnInterceptTouchListener");
         field.setAccessible(true);
         if (field.get(surface) != null) return "EXISTING_LISTENER_NOT_REPLACED";
-        surface.setInterceptTouchListener(new NteTouchCancellation(sink));
+        NteTouchCancellation controller = new NteTouchCancellation(sink);
+        // Screen-off/Dozing does not always dispatch a MotionEvent CANCEL or
+        // pause/focus callback to SDL. The real system transition cancels all
+        // active contacts through the same generation-bound path, never UP.
+        BroadcastReceiver screenOff = new BroadcastReceiver() {
+            @Override public void onReceive(Context context, Intent intent) {
+                if (Intent.ACTION_SCREEN_OFF.equals(intent.getAction())) controller.cancelActive();
+            }
+        };
+        Context context = surface.getContext().getApplicationContext();
+        IntentFilter filter = new IntentFilter(Intent.ACTION_SCREEN_OFF);
+        if (Build.VERSION.SDK_INT >= 33) {
+            context.registerReceiver(screenOff, filter, Context.RECEIVER_NOT_EXPORTED);
+        } else {
+            context.registerReceiver(screenOff, filter);
+        }
+        surface.setInterceptTouchListener(controller);
         return "INSTALLED";
+    }
+
+    private void cancelActive() {
+        for (Map.Entry<Integer, Long> entry : active.entrySet()) {
+            sink.onContact(MotionEvent.ACTION_CANCEL, entry.getKey(), entry.getValue());
+        }
+        active.clear();
     }
 
     @Override public boolean onTouch(MotionEvent event) {
@@ -42,10 +70,7 @@ public final class NteTouchCancellation implements SDLSurface.OnInterceptTouchLi
             active.put(pointer, token);
             sink.onContact(MotionEvent.ACTION_DOWN, pointer, token);
         } else if (action == MotionEvent.ACTION_CANCEL) {
-            for (Map.Entry<Integer, Long> entry : active.entrySet()) {
-                sink.onContact(MotionEvent.ACTION_CANCEL, entry.getKey(), entry.getValue());
-            }
-            active.clear();
+            cancelActive();
         } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_POINTER_UP) {
             active.remove(event.getPointerId(event.getActionIndex()));
         }

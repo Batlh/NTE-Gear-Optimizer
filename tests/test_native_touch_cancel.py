@@ -112,3 +112,30 @@ def test_central_cleanup_resets_held_button_without_release_and_ends_observation
     assert ('cancel', 'ANDROID_ACTION_CANCEL') in calls
     assert ('observer_end', 'end') in calls
     assert ('route', '3') in calls
+
+
+def test_screen_off_cancel_without_sdl_end_cleans_contacts_and_allows_next_gesture():
+    calls = []
+    bridge = TouchCancellation(calls.append)
+    first, second = contact(10), contact(11, 1)
+    bridge.receive(0, 0, 1)
+    bridge.receive(0, 1, 2)
+    bridge.process([('begin', first), ('begin', second)])
+    # Real SCREEN_OFF may have no SDL end; cancellation must still clean now.
+    bridge.receive(3, 0, 1)
+    bridge.receive(3, 1, 2)
+    assert bridge.process([]) == []
+    assert calls == [first, second]
+    assert first.ud['nte.cancelled'] and second.ud['nte.cancelled']
+    new = contact(12)
+    bridge.receive(0, 0, 3)
+    actual = [
+        ('end', first),
+        ('end', second),
+        ('begin', new),
+        ('update', new),
+        ('end', new),
+    ]
+    assert bridge.process(actual) == actual[2:]
+    assert new.done == 0 and 'nte.cancelled' not in new.ud
+    assert not bridge.contacts and not bridge.pending and not bridge.cancelled

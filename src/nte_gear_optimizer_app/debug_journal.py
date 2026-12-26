@@ -113,6 +113,7 @@ def report_event(value):
         'native_editor_mirrored',
         'sdl_input_raw',
         'android_input_connection',
+        'ci_input_connection_result',
     }
     if row.get('event') in streams and row.get('private') is not False:
         for key in ['text', 'returned']:
@@ -120,7 +121,7 @@ def report_event(value):
                 row[key + '_length'] = len(row.pop(key))
         if 'args' in row:
             row['arg_lengths'] = [len(str(arg)) for arg in row.pop('args')]
-        for key in ['before', 'after']:
+        for key in ['before', 'after', 'native_state']:
             if isinstance(row.get(key), dict) and 'text' in row[key]:
                 row[key]['text_length'] = len(str(row[key].pop('text')))
         if 'private' not in row:

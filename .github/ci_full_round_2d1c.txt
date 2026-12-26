@@ -1,6 +1,6 @@
-Phase 2D-2 complete review validation — round 5
+Phase 2D-2 complete review validation — round 6
 2026-12-26
 All fifteen original workflows and additive 2D-2 browser/native console checks.
-Actual ready-menu restart and original touch/numbers/refocus counterprobes passed before this full matrix.
-Only CI readiness/diagnostics changed since91571f5; no application/runtime/data/report-format changes.
-No reduced matrix; not release approval or publication.
+Export existing nine-state old/new presentation timing proof from all three core CI operating systems.
+Only CI evidence export changed; no test assertions, runtime, data or format changes.
+Unshrunk matrix, not release approval or publication.

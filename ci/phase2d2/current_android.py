@@ -220,8 +220,21 @@ try:
     home()
     ui.adb('shell', 'am', 'force-stop', PKG)
     ns['launch']()
+    ns['capture']('after_process_restart')
     ns['settings']()
     action('Inventar')
+    # Cold restart loads the 2,000-piece inventory asynchronously. Wait for
+    # the real menu; never tap again or substitute a successful model state.
+    state = wait(
+        lambda s: (
+            s.get('inventory', {}).get('loaded') is True
+            and s['inventory'].get('loading') is False
+            and 'Konsole planen' in s.get('debug', {}).get('buttons', {})
+        ),
+        'Inventory menu did not become visible after process restart',
+        90,
+    )
+    ns['capture']('restart_inventory_menu_ready')
     action('Konsole planen')
     state = wait(lambda s: bool(s.get('console')), 'Console restart')
     assert state['console']['plan']['name'] == plan_name
@@ -230,12 +243,19 @@ try:
 except Exception:
     failure = traceback.format_exc()
 finally:
+    # Preserve the last real screen/state even when a test assertion fails.
+    diagnostic_errors = []
+    try:
+        ns['capture']('final_observed_state')
+    except Exception:
+        diagnostic_errors.append(traceback.format_exc())
     (ui.out / 'D2_ANDROID_RESULT.json').write_text(
         json.dumps(
             {
                 'status': 'FAIL' if failure else 'PASS',
                 'checks': checks,
                 'failure': failure,
+                'diagnostic_errors': diagnostic_errors,
             },
             indent=2,
         )

@@ -149,6 +149,40 @@ finally:
         encoding='utf-8',
         newline='\n',
     )
-    (out / 'app_logcat.txt').write_text(ui.app_logs(), encoding='utf-8', newline='\n')
-    ui.collect_private_debug()
+    diagnostic_errors = []
+    try:
+        (out / 'app_logcat.txt').write_text(
+            ui.app_logs(), encoding='utf-8', newline='\n'
+        )
+    except Exception:
+        diagnostic_errors.append(traceback.format_exc())
+    try:
+        ui.collect_private_debug()
+    except Exception:
+        diagnostic_errors.append(traceback.format_exc())
+    # Isolated synthetic CI emulator only: collect without a living app PID.
+    for label, args in [
+        ('system_logcat', ['logcat', '-d']),
+        ('crash_logcat', ['logcat', '-b', 'crash', '-d']),
+        (
+            'activity_exit_info',
+            [
+                'shell',
+                'dumpsys',
+                'activity',
+                'exit-info',
+                'io.github.batlh.nte_gear_optimizer',
+            ],
+        ),
+    ]:
+        try:
+            raw = subprocess.run(['adb', *args], capture_output=True, timeout=30)
+            (out / (label + '.txt')).write_bytes(raw.stdout + raw.stderr)
+        except Exception:
+            diagnostic_errors.append(traceback.format_exc())
+    (out / 'diagnostic_errors.json').write_text(
+        json.dumps(diagnostic_errors, indent=2) + '\n',
+        encoding='utf-8',
+        newline='\n',
+    )
 assert not failure, failure

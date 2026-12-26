@@ -386,13 +386,17 @@ try:
                                 .filter(e=>e.getClientRects().length)
                                 .map(e=>({label:e.getAttribute('aria-label')||e.textContent,
                                   rect:e.getBoundingClientRect().toJSON()}));
-                              return {dialog:d.toJSON(),innerWidth,bounds,
+                              return {dialog:d.toJSON(),innerWidth,innerHeight,bounds,
                                 bodyOverflow:body.scrollWidth>body.clientWidth+1,
                                 clipped:controls.filter(e=>e.rect.left<bounds.left-1||e.rect.right>bounds.right+1)};
                             }"""
                         )
                         assert geometry['dialog']['left'] >= -1, geometry
                         assert geometry['dialog']['right'] <= width + 1, geometry
+                        assert geometry['dialog']['top'] >= -1, geometry
+                        assert (
+                            geometry['dialog']['bottom'] <= geometry['innerHeight'] + 1
+                        ), geometry
                         assert not geometry['bodyOverflow'], geometry
                         assert not geometry['clipped'], geometry
                     except AssertionError:

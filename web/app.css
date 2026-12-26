@@ -22,7 +22,8 @@ html.zoom-double{zoom:2}
 
 /* A top-layer dialog uses viewport units before root CSS zoom is applied.
    Keep its physical width inside the viewport in the supported zoom stress mode. */
-html.zoom-double #library-dialog:has(.console-page){width:min(49vw,80rem);max-width:49vw}
+html.zoom-double #library-dialog:has(.console-page){width:min(49vw,80rem);max-width:49vw;max-height:45dvh}
+html.zoom-double #library-dialog:has(.console-page) #library-body{max-height:28dvh}
 html.zoom-double .console-layout{grid-template-columns:minmax(0,1fr)}
 .console-controls button{flex:1 1 12rem;min-width:0}
 .console-module-row span{min-width:0}

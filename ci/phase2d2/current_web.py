@@ -372,6 +372,29 @@ try:
                     page.set_viewport_size({'width': width, 'height': 860})
                     try:
                         ns['audit'](page)
+                        # Top-layer clipping is not reflected in document.scrollWidth.
+                        # Every console control must fit horizontally, including
+                        # controls vertically outside the current scroll position.
+                        geometry = page.evaluate(
+                            """()=>{
+                              const dialog=document.getElementById('library-dialog');
+                              const body=document.getElementById('library-body');
+                              const d=dialog.getBoundingClientRect();
+                              const b=body.getBoundingClientRect();
+                              const bounds={left:Math.max(0,b.left),right:Math.min(innerWidth,b.right)};
+                              const controls=[...body.querySelectorAll('button,select')]
+                                .filter(e=>e.getClientRects().length)
+                                .map(e=>({label:e.getAttribute('aria-label')||e.textContent,
+                                  rect:e.getBoundingClientRect().toJSON()}));
+                              return {dialog:d.toJSON(),innerWidth,bounds,
+                                bodyOverflow:body.scrollWidth>body.clientWidth+1,
+                                clipped:controls.filter(e=>e.rect.left<bounds.left-1||e.rect.right>bounds.right+1)};
+                            }"""
+                        )
+                        assert geometry['dialog']['left'] >= -1, geometry
+                        assert geometry['dialog']['right'] <= width + 1, geometry
+                        assert not geometry['bodyOverflow'], geometry
+                        assert not geometry['clipped'], geometry
                     except AssertionError:
                         observations.append(
                             {
@@ -390,6 +413,7 @@ try:
                             )
                         )
                         raise
+                    page.locator('#library-body').evaluate('(node)=>node.scrollTop=0')
                     page.screenshot(
                         path=str(ns['out'] / f'{browser_name}_{width}_{mode}.png')
                     )

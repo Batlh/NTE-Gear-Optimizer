@@ -19,3 +19,10 @@ html.zoom-double{zoom:2}
 /* Keep the 5-column board reachable at 200% zoom in a 320px viewport. */
 #library-dialog:has(.console-page){width:min(98vw,80rem);max-width:98vw}
 @media(max-width:360px){#library-dialog:has(.console-page){padding:6px}.console-grid{gap:2px}}
+
+/* A top-layer dialog uses viewport units before root CSS zoom is applied.
+   Keep its physical width inside the viewport in the supported zoom stress mode. */
+html.zoom-double #library-dialog:has(.console-page){width:min(49vw,80rem);max-width:49vw}
+html.zoom-double .console-layout{grid-template-columns:minmax(0,1fr)}
+.console-controls button{flex:1 1 12rem;min-width:0}
+.console-module-row span{min-width:0}

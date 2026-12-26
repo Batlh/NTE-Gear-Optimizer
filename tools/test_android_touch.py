@@ -94,11 +94,52 @@ def visible(rect, viewport):
     return x >= vx - 2 and x + w <= vx + vw + 2 and y >= vy - 2 and y + h <= vy + vh + 2
 
 
+def wait_initial_layout():
+    # A complete observation can precede Kivy's first settled layout. Do not
+    # send a corrective swipe using the pre-layout selector coordinates.
+    deadline = time.monotonic() + 90
+    previous, stable, observations = None, 0, []
+    while time.monotonic() < deadline:
+        s = fresh()
+        r = s['selectors']['Charakter']['rect']
+        v = s['page_scroll']
+        signature = tuple(s['window'] + v + r)
+        ready = (
+            s['step'] == 0
+            and not s.get('modal')
+            and v[2] > 0
+            and v[3] > 80
+            and v[0] >= 0
+            and v[1] >= 0
+            and v[0] + v[2] <= s['window'][0] + 1
+            and v[1] + v[3] <= s['window'][1] + 1
+            and visible(r, v)
+        )
+        stable = stable + 1 if ready and signature == previous else 0
+        previous = signature if ready else None
+        observations.append(
+            {
+                'signature': signature,
+                'ready': ready,
+                'stable': stable,
+                'modal': s.get('modal', {}).get('title'),
+            }
+        )
+        (out / 'startup_geometry.json').write_text(
+            json.dumps(observations, indent=2) + '\n', encoding='utf-8', newline='\n'
+        )
+        if stable >= 2:
+            return s
+    raise AssertionError('Initial visible page geometry did not settle')
+
+
 def open_list(label):
     s = state()
     previous = None
     stable = 0
     for _ in range(24):
+        # A stale reach operation must never tap an already opened list row.
+        assert not s.get('modal'), ('Unexpected selector during page reach', label)
         r = s['selectors'][label]['rect']
         viewport = s['page_scroll']
         if visible(r, viewport):
@@ -331,6 +372,7 @@ try:
             pass
     else:
         raise AssertionError('App failed to start')
+    s = wait_initial_layout()
     choose('Charakter', last=True)
     choose('Ark', last=True)
     choose('Profil', last=True)

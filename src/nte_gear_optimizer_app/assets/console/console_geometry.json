@@ -753,6 +753,39 @@
       },
       "source_file": "review/R9_KERNPFAD/BELEG_KONSOLENFORMEN_v029.tsv",
       "source_sha256": "3b7c19653e541efa51a34c98deb5c805c656272eaa0210bc17394d8bcf8627fa"
+    },
+    {
+      "character_id": "NITSA",
+      "research_id": "CHAR_NITSA",
+      "name": "Nitsa",
+      "mask_id": "CONSOLE_MASK_TYPE_3",
+      "evidence": {
+        "CharacterID": "NITSA",
+        "ResearchCharacterID": "CHAR_NITSA",
+        "CharacterName": "Nitsa",
+        "MaskID": "CONSOLE_MASK_TYPE_3",
+        "BlockedCellsOneBased": "(1,1);(3,4);(4,3);(4,4);(5,5)",
+        "UsableCellCount": "20",
+        "EvidenceStatus": "DIRECT_GUIDE_BROWSER_NOT_IN_GAME",
+        "SourceCells": "https://www.icy-veins.com/neverness-to-everness/console-tool?b=9,m,--,",
+        "SourceCellsRead": "2026-12-25T22:07:35Z",
+        "SourceType": "https://www.prydwen.gg/neverness-to-everness/characters/nitsa",
+        "SourceTypeRead": "2026-12-25",
+        "Note": "Nitsa über sichtbare UI ausgewählt; fünf gesperrte Zellen im gerenderten DOM und Rasterbild beobachtet. Stimmt mit Review M03 überein. Typ 3 separat bei Prydwen beobachtet.",
+        "SourceID": "P16R_ICY_CONSOLE",
+        "RecordedAtUTC": "2026-12-25T22:07:35Z",
+        "SourcePatch": "1.6",
+        "IndependentConsoleTypeStatus": "DIRECT_GUIDE_OBSERVED",
+        "IndependentBlockedCellsStatus": "DIRECT_BROWSER_OBSERVED_REVIEW_MATCH",
+        "IdentityStatus": "PROPOSED_NEW_CHARACTER_ID",
+        "EmptyReason": "",
+        "CountercheckType": "REVIEW_MATCH_NOT_GAME",
+        "CountercheckSourceID": "P16R_REVIEW",
+        "CountercheckUTC": "2026-12-25T22:10:38.277672+00:00",
+        "CountercheckURL": "D:\\NTE Research Audit Claude\\review\\R9_KERNPFAD\\REVIEW_RESEARCH_PATCH16_v029-1.md"
+      },
+      "source_file": "data/patch_1_6_r1/source/console_masks.tsv",
+      "source_sha256": "d787d56184e851a46ddb2f785a85e0b8b4d0d9b6c30ffbc838d2c97d1b74fdcf"
     }
   ],
   "shapes": {

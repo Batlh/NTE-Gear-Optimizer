@@ -10,6 +10,14 @@ import pytest
 
 def test_source_pairs_and_names_are_not_fabricated_ids():
     rows = load_character_ark_types()
+    assert len(rows) == 53
+    nitsa = [r for r in rows if r['CharacterName'] == 'Nitsa']
+    assert (
+        len(nitsa) == 1
+        and nitsa[0]['SourceKind'] == 'SINGLE_GUIDE_OBSERVED'
+        and nitsa[0]['SourceEvidence'].endswith('/nitsa')
+    )
+    rows = [r for r in rows if r['CharacterName'] != 'Nitsa']
     assert len(rows) == 52
     for name in {r['CharacterName'] for r in rows}:
         pair = [r for r in rows if r['CharacterName'] == name]

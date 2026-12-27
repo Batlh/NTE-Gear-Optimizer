@@ -32,6 +32,7 @@ class InventoryStore:
         self.read_only = False
         self._upgrade = None
         self._import_validation = None
+        self._stamp_equivalents = {}
 
     def _read_json(self, path):
         with path.open('rb') as stream:
@@ -160,12 +161,41 @@ class InventoryStore:
                 and path == self.path
                 and not result['rejected']
                 and unchanged
+                and (
+                    not cache
+                    or cache.get('context', {}).get('data_stamp')
+                    == data_stamp(self.catalog)
+                )
             ):
                 self._upgrade = (directory, meta, original_pointer)
         if not isinstance(archives, list) or any(
             not isinstance(v, str) for v in archives
         ):
             raise I.InventoryError('INV-S01', 'Archiv-Metadaten ungültig')
+        receipts = {}
+        try:
+            for i, page in enumerate(meta.get('stamp_equivalent_pages', [])):
+                value, raw = self._read_json(directory / f'stamp_{i + 1:06d}.json')
+                if hashlib.sha256(raw).hexdigest() != page['sha256'] or not isinstance(
+                    value, dict
+                ):
+                    raise ValueError('Receipt integrity')
+                receipts.update(value)
+        except OSError, ValueError, TypeError, KeyError:
+            # Optional warning evidence cannot block inventory or calculations.
+            receipts = {}
+        self._stamp_equivalents = (
+            {
+                key.lower(): value.lower()
+                for key, value in receipts.items()
+                if isinstance(key, str)
+                and isinstance(value, str)
+                and re.fullmatch(r'[0-9a-fA-F]{64}', key)
+                and re.fullmatch(r'[0-9a-fA-F]{64}', value)
+            }
+            if isinstance(receipts, dict)
+            else {}
+        )
         return result, set(archives)
 
     def _validate_group(
@@ -284,6 +314,14 @@ class InventoryStore:
                     'INV-T01', 'Seite während Cache-Aufbau verändert'
                 )
             atomic_write(target / name, payload)  # Byte-identical user payload.
+        for i, page in enumerate(meta.get('stamp_equivalent_pages', [])):
+            name = f'stamp_{i + 1:06d}.json'
+            payload = (source / name).read_bytes()
+            if hashlib.sha256(payload).hexdigest() != page['sha256']:
+                raise I.InventoryError(
+                    'INV-T01', 'Datenstandnachweis während Cache-Aufbau verändert'
+                )
+            atomic_write(target / name, payload)
         atomic_write(target / 'metadata.json', meta_bytes)
         if self.path.read_bytes() != original_pointer:
             raise I.InventoryError('INV-T01', 'Inventar während Cache-Aufbau verändert')
@@ -304,6 +342,7 @@ class InventoryStore:
         archived=None,
         control=None,
         _record_validator=None,
+        _stamp_equivalents=None,
     ):
         if self.read_only:
             raise I.InventoryError(
@@ -341,16 +380,38 @@ class InventoryStore:
         for i, payload in enumerate(pages):
             atomic_write(directory / f'part_{i + 1:06d}.json', payload)
             digests.append({'sha256': hashlib.sha256(payload).hexdigest()})
+        receipts = (
+            self._stamp_equivalents
+            if _stamp_equivalents is None
+            else _stamp_equivalents
+        )
+        receipt_pages = []
+        keys = sorted(receipts)
+        for start in range(0, len(keys), 512):
+            payload = canonical(
+                {key: receipts[key] for key in keys[start : start + 512]}
+            )
+            atomic_write(
+                directory / f'stamp_{len(receipt_pages) + 1:06d}.json', payload
+            )
+            receipt_pages.append({'sha256': hashlib.sha256(payload).hexdigest()})
         meta = canonical(
             {
                 'pages': digests,
                 'archived': sorted(tombstones),
                 'validated': self._validation_cache(result),
+                'stamp_equivalent_pages': receipt_pages,
             }
         )
         if len(meta) > I.MAX_BYTES:
             # Cache is optional: never impose a new total-inventory cap.
-            meta = canonical({'pages': digests, 'archived': sorted(tombstones)})
+            meta = canonical(
+                {
+                    'pages': digests,
+                    'archived': sorted(tombstones),
+                    'stamp_equivalent_pages': receipt_pages,
+                }
+            )
         atomic_write(directory / 'metadata.json', meta)
         pointer = canonical(
             {
@@ -362,6 +423,8 @@ class InventoryStore:
         if control:
             control.before_commit()
         atomic_write(self.path, pointer)
+        if _stamp_equivalents is not None:
+            self._stamp_equivalents = deepcopy(_stamp_equivalents)
         self.records = result['records']
         self.diagnostics = result['diagnostics']
         self.deferred = result['deferred']
@@ -389,19 +452,59 @@ class InventoryStore:
         ]
         return checked, warnings
 
-    def adopt_data_stamp(self, identifier, *, confirmed=False):
+    @staticmethod
+    def value_fingerprint(record):
+        body = {
+            k: v
+            for k, v in record.items()
+            if k not in ('checksum', 'updated_utc', 'data_stamp')
+        }
+        return hashlib.sha256(canonical(body)).hexdigest()
+
+    def checksum_matches(self, previous, record):
+        return previous == record['checksum'] or self._stamp_equivalents.get(
+            str(previous).lower()
+        ) == self.value_fingerprint(record)
+
+    def _adopt_stamps(self, identifiers, *, confirmed=False):
         if not confirmed:
             raise I.InventoryError(
                 'INV-T03', 'Datenstandübernahme ausdrücklich bestätigen'
             )
         rows = deepcopy(self.records)
-        record = next((r for r in rows if r['id'] == identifier), None)
-        if record is None:
+        waiting = deepcopy(self.deferred)
+        receipts = deepcopy(self._stamp_equivalents)
+        count = 0
+        stamp = data_stamp(self.catalog)
+        now = utc_now()
+        for record in rows + [d['record'] for d in waiting]:
+            if record['id'] not in identifiers or record['data_stamp'] == stamp:
+                continue
+            old = deepcopy(record)
+            fingerprint = self.value_fingerprint(old)
+            record['data_stamp'] = deepcopy(stamp)
+            record['updated_utc'] = now
+            record.update(seal(record))
+            assert self.value_fingerprint(record) == fingerprint
+            receipts[old['checksum']] = fingerprint
+            count += 1
+        if count:
+            self.commit(records=rows, deferred=waiting, _stamp_equivalents=receipts)
+        return count
+
+    def adopt_data_stamp(self, identifier, *, confirmed=False):
+        if not any(r['id'] == identifier for r in self.all_records()):
             raise I.InventoryError('INV-R03', 'Stück fehlt')
-        record['data_stamp'] = data_stamp(self.catalog)
-        record['updated_utc'] = utc_now()
-        rows = [seal(r) if r['id'] == identifier else r for r in rows]
-        self.commit(records=rows)
+        return self._adopt_stamps({identifier}, confirmed=confirmed)
+
+    def different_stamp_count(self):
+        stamp = data_stamp(self.catalog)
+        return sum(record['data_stamp'] != stamp for record in self.all_records())
+
+    def adopt_all_data_stamps(self, *, confirmed=False):
+        return self._adopt_stamps(
+            {r['id'] for r in self.all_records()}, confirmed=confirmed
+        )
 
     def archive(self, identifier):
         if not any(r['id'] == identifier for r in self.all_records()):

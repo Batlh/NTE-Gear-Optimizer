@@ -2467,6 +2467,21 @@
         "SourceEvidence": "https://sagaup.com/guides/nte-characters-list-rarity-arc/",
         "SourceSHA256": "5AC6BDB9585D0C81AF5D5A184D9C3A4A191727A6EB0475F195F80833BDA934C4",
         "IdentityMapping": "EXACT_CATALOG_NAME_TO_EXISTING_PROJECT_ID"
+      },
+      {
+        "CharacterID": "NITSA",
+        "ResearchCharacterID": "CHAR_NITSA",
+        "CharacterName": "Nitsa",
+        "ArkType": "Solid",
+        "QuelleURL": "https://www.prydwen.gg/neverness-to-everness/characters/nitsa",
+        "AbrufUTC": "2026-12-25T21:22:54Z",
+        "Patch": "1.6",
+        "Quellenart": "Guide",
+        "Status": "SINGLE_GUIDE_OBSERVED",
+        "SourceKind": "SINGLE_GUIDE_OBSERVED",
+        "SourceEvidence": "https://www.prydwen.gg/neverness-to-everness/characters/nitsa",
+        "SourceSHA256": "9d0580c7d21a3d94308f5303c10b87415ff3913644ea0d254f118b9e5aee3aff",
+        "Hinweis": "Eine Guide-Quelle; nicht im Spiel bestaetigt."
       }
     ],
     "Aliases": [
@@ -2539,5 +2554,26 @@
   ],
   "hard_substat_bounds": null,
   "duplicate_stat_ids_across_slots_impossible": null,
-  "rarity_specific_enhancement_caps": null
+  "rarity_specific_enhancement_caps": null,
+  "patch16_arks": [
+    {
+      "ArkID": "ARK_E8_Q",
+      "ArkName": "e8=Q#",
+      "ArkType": "Solid",
+      "BaseATK": "570",
+      "DataStatus": "COMMUNITY_GUIDE_DATA",
+      "EvidenceClass": "COMMUNITY_GUIDE_DATA",
+      "Level": "80",
+      "LevelContext": "SOURCE_EXPLICIT_LV80; NEW_ID_PROPOSAL",
+      "Rarity": "S",
+      "ReleaseStatus": "COMMUNITY_CURRENT_SOURCE",
+      "RetrievedAtUTC": "2026-12-25T21:23:17Z",
+      "SecondaryStatID": "STAT_CRIT_RATE",
+      "SecondaryValue": "24",
+      "SourceID": "P16_NTB_NITSA",
+      "SourcePatch": "1.6",
+      "Unit": "PERCENT_POINTS"
+    }
+  ],
+  "patch16_source_manifest_sha256": "F0DD7C8FEF3E1387790B34DD3BFF9C2CC8EA131CE5422EE73AC909262C044C92"
 }

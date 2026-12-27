@@ -1,0 +1,6 @@
+FindingID	ObjectID	Field	PreviousValue	CurrentValue	SourceID	RecordedAtUTC
+M01	NEW_GUIDE_TARGETS	StatID	14 alias rows	14 canonicalized rows before profile duplication	P16R_REVIEW	2026-12-25T22:10:38.277672+00:00
+M04	ZANKOU;DAFFODILL	BuildProfileID	14 empty bindings	Zankou 7 per existing profile; Daffodill 7 proposed A2_A3_A5	P16R_REVIEW	2026-12-25T22:10:38.277672+00:00
+M02	ARK_E8_Q	MixingLevels	1;5	1;2;3;4;5; 12 observed new rows	P16R_PW_ARCS	2026-12-25T22:10:38.277672+00:00
+M03	NITSA	BlockedCells;UsableCellCount	empty	(1,1);(3,4);(4,3);(4,4);(5,5);20	P16R_ICY_CONSOLE	2026-12-25T22:10:38.277672+00:00
+L02	NITSA	GuideBaseATK	676 level unspecified	676; very likely level 80; no master or exact components	P16R_REVIEW	2026-12-25T22:10:38.277672+00:00

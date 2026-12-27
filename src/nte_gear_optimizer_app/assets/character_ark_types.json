@@ -833,6 +833,21 @@
       "SourceEvidence": "https://sagaup.com/guides/nte-characters-list-rarity-arc/",
       "SourceSHA256": "5AC6BDB9585D0C81AF5D5A184D9C3A4A191727A6EB0475F195F80833BDA934C4",
       "IdentityMapping": "EXACT_CATALOG_NAME_TO_EXISTING_PROJECT_ID"
+    },
+    {
+      "CharacterID": "NITSA",
+      "ResearchCharacterID": "CHAR_NITSA",
+      "CharacterName": "Nitsa",
+      "ArkType": "Solid",
+      "QuelleURL": "https://www.prydwen.gg/neverness-to-everness/characters/nitsa",
+      "AbrufUTC": "2026-12-25T21:22:54Z",
+      "Patch": "1.6",
+      "Quellenart": "Guide",
+      "Status": "SINGLE_GUIDE_OBSERVED",
+      "SourceKind": "SINGLE_GUIDE_OBSERVED",
+      "SourceEvidence": "https://www.prydwen.gg/neverness-to-everness/characters/nitsa",
+      "SourceSHA256": "9d0580c7d21a3d94308f5303c10b87415ff3913644ea0d254f118b9e5aee3aff",
+      "Hinweis": "Eine Guide-Quelle; nicht im Spiel bestaetigt."
     }
   ],
   "Aliases": [

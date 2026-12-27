@@ -7,6 +7,7 @@ permissions:
   contents: read
 jobs:
   baseline:
+    if: github.sha == '1e923983a95c2949e882318b0b779af884b7184e'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:

@@ -53,7 +53,7 @@ def web_dispatch(raw):
     if op.startswith('store_'):
         payload=storage.operation(message)
         readonly={'store_export','store_inventory_index','store_draft','store_draft_field','store_delete_preview','store_take_preview','store_console_state','store_console_select','store_console_filter','store_console_leave','store_console_export'}
-        if op not in readonly:changes=storage.stage(scope='all')
+        if op not in readonly:changes=storage.stage(scope='comparisons' if op.startswith('store_console_') else 'all')
     else:
         adapter.dispatch(raw)
         if op not in ('state','init'):
@@ -97,6 +97,8 @@ async function handle(message){
    try{value=JSON.parse(python.runPython('web_dispatch(transport_message)'));}finally{python.globals.delete('transport_message');}
   }
   postMessage({request_id:message.request_id,type:'result',value,duration_ms:performance.now()-started});
- }catch(error){postMessage({request_id:message.request_id,type:'error',message:String(error),stack:error.stack,duration_ms:performance.now()-started});}
+ }catch(error){let shown='Der Vorgang konnte nicht abgeschlossen werden. Einzelheiten stehen im Debug-Bericht.';
+  if(python)try{python.globals.set('nte_display_error',String(error));shown=python.runPython('from nte_gear_optimizer_app.presentation_messages import human_message\nhuman_message(nte_display_error)');}catch{}finally{try{python.globals.delete('nte_display_error');}catch{}}
+  postMessage({request_id:message.request_id,type:'error',message:shown,stack:error.stack,duration_ms:performance.now()-started});}
 }
 self.onmessage=event=>{queue=queue.then(()=>handle(event.data));};

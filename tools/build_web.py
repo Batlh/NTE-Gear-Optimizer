@@ -62,7 +62,7 @@ def build(destination, runtime_archive, *, ci=False):
         ['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True
     ).strip()
     metadata = {
-        'app_version': '0.29.0 Web 2D-2 (Test)',
+        'app_version': '0.29.0 Web 2D-3 (Test)',
         'commit': commit,
         'pyodide': VERSION,
         'runtime_archive_sha256': RUNTIME_SHA,
@@ -93,6 +93,9 @@ def build(destination, runtime_archive, *, ci=False):
                 'inventory_schema.py',
                 'inventory_canonical.py',
                 'inventory_adapter.py',
+                'stat_aliases.py',
+                'guide_display.py',
+                'presentation_messages.py',
                 'inventory_draft.py',
                 'inventory_fields.py',
                 'inventory_reference.py',

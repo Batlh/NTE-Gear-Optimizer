@@ -1,0 +1,128 @@
+{
+  "revision": 0,
+  "status": "NEW_SOURCE_OBSERVATIONS_FOR_ROOT_REVIEW",
+  "recorded_utc": "2026-12-25T21:23:17Z",
+  "retrieval_time_qualification": "UTC is recording/completion time after this interactive read session; no fabricated per-request start time. All reads occurred2026-12-25 during approximately21:21–21:23UTC.",
+  "proposed_ids": {
+    "CharacterID": "NITSA",
+    "ArkID": "ARK_E8_Q",
+    "status": "PROPOSAL_NOT_EXISTING_REGISTRY_ID"
+  },
+  "identity": {
+    "Nitsa": {
+      "rarity": "S",
+      "element": "Psyche",
+      "role": "Damage",
+      "ark_type": "Solid",
+      "console_type": "3",
+      "console_trait_module_type": "II",
+      "console_trait_atk_pp": "7.5",
+      "source": "P16_PW_NITSA",
+      "secondary_identity_sources": [
+        "P16_IV_NITSA",
+        "P16_NTB_NITSA"
+      ]
+    },
+    "e8=Q#": {
+      "rarity": "S",
+      "ark_type": "Solid",
+      "level80_atk": "570",
+      "level80_crit_rate_pp": "24",
+      "source": "P16_NTB_NITSA",
+      "corroborating_maxima_sources": [
+        "P16_IV_E8Q",
+        "P16_GW_E8Q"
+      ],
+      "observed_name_variants": {
+        "P16_PW_NITSA": "E8=Q#",
+        "P16_IV_E8Q": "e8=Q#",
+        "P16_NTB_E8Q": "E8=Q#",
+        "P16_GW_E8Q": "e8=Q#"
+      }
+    }
+  },
+  "separate_damage_types": [
+    "PSYCHE_DMG",
+    "MENTAL_DMG"
+  ],
+  "scaling_observations": [
+    {
+      "source": "P16_IV_NITSA_KIT",
+      "channel": "DiscoveredCheck_extra_hits",
+      "scaling": "ATTACKING_CHARACTER_ATK",
+      "coefficient_percent": "600",
+      "hit_count": "2",
+      "cooldown_s": "18",
+      "condition": "Support-triggered Psyche-related cycle; active character and Nitsa effects; not panel"
+    },
+    {
+      "source": "P16_IV_NITSA_KIT",
+      "channel": "NovaEnhancement",
+      "scaling": "ACTUAL_DAMAGE_TAKEN_DURING_NOVA",
+      "coefficient_percent": "12",
+      "cap_multiple_of_Nitsa_BaseATK": "800",
+      "damage_type": "MENTAL",
+      "condition": "Nova ends; excluded triggering support damage and that Nova instance; no general damage bonuses/reductions"
+    }
+  ],
+  "scaling_global_status": "UNVERIFIED_FOR_ALL_CHANNELS; do not promote one passive axis to every attack",
+  "guide_explanatory_baseATK": {
+    "value": "676",
+    "source": "P16_PW_NITSA",
+    "basis": "EXPLANATORY_GUIDE_COMPONENT_NOT_QQ_MASTER_OR_RAW_PANEL",
+    "use_as_character_master": "FORBIDDEN_WITHOUT_PRIMARY_LEVEL_COMPONENT_SOURCE"
+  },
+  "priority_conflicts": {
+    "main": {
+      "P16_PW_NITSA": "Crit Rate > Crit DMG > ATK %",
+      "P16_IV_NITSA": "Crit Rate > Crit DMG > Mental DMG% = Psyche DMG"
+    },
+    "sub": {
+      "P16_PW_NITSA": "Crit DMG > DMG% > ATK % > Atk > Crit Rate > Cycle Intensity",
+      "P16_IV_NITSA": "Crit Rate > Crit DMG > ATK% > Universal Damage%"
+    },
+    "skill": {
+      "P16_PW_NITSA": "Skill > Ultimate > Basic > Support",
+      "P16_IV_NITSA": "Ultimate > Skill > Basic > Support"
+    },
+    "disposition": "OPEN_NO_AUTOMATIC_WINNER"
+  },
+  "ark_effect_name_variants": {
+    "P16_IV_E8Q": "Lone Pawn",
+    "P16_NTB_E8Q": "Lone Vanguard"
+  },
+  "ark_level_basis_conflict": {
+    "P16_IV_E8Q": {
+      "SourceLevelColumn": "20",
+      "ATK": "416",
+      "CritRatePP": "9.6",
+      "basis": "Max Level column"
+    },
+    "P16_NTB_E8Q": {
+      "SourceLevelColumn": "20",
+      "ATK": "154",
+      "CritRatePP": "9.6",
+      "basis": "interactive default Lv20 display"
+    },
+    "disposition": "BASIS_UNVERIFIED_NO_AUTOMATIC_WINNER; not proven same ascension state"
+  },
+  "blocked_or_inaccessible": [
+    {
+      "url": "https://www.icy-veins.com/neverness-to-everness/weapons/e8-q",
+      "method": "normal urllib HTTP GET",
+      "result": "HTTP403 after web tool read succeeded; no bypass/retry with alternate identity"
+    },
+    {
+      "url": "https://gachafans.com/nte/weapons/e8-q",
+      "method": "web.open",
+      "result": "tool inaccessible; search snippet exposed M2–4 but not adopted as verified values"
+    }
+  ],
+  "gaps": [
+    "Nitsa QQ/NGA MasterHP/MasterATK/MasterDEF and all level/ascension components not read; parent handles manual-gated NGA; do not infer from676 guide note",
+    "Nitsa locked console cells need second source rendering; no cells inferred from Type3",
+    "Guide targets have no explicitly bound selected Awakening/Mixing/Team state and contain conditional Arc effects; BASIS_UNVERIFIED",
+    "Arc Mixing2–4 not directly obtained, no interpolation",
+    "Ark complete exact level+ascension curve absent; seven Icy MaxLevel column observations only"
+  ]
+}

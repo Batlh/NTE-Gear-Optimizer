@@ -1,0 +1,49 @@
+{
+  "Revision": 0,
+  "ObservedAtUTC": "2026-12-25T21:24:34.155842+00:00",
+  "A3FullRead": [
+    "P16_OFFICIAL_CN",
+    "P16_OFFICIAL_EN"
+  ],
+  "A3Notes": {
+    "formula": "NO_CHANGE_ANNOUNCED, not evidence unchanged and not a blocking reason",
+    "conversion": "Upgrade Materials are named; modules/cartridges/arks individually not specified. Scope remains UNVERIFIED.",
+    "same_source_family": "EN/CN are same official publisher; not independent evidence."
+  },
+  "A4Coverage": {
+    "EXE": {
+      "SourceID": "P16_PW_EXE",
+      "MajorBuildPatch": "1.5",
+      "LastUpdated": "2026-12-23"
+    },
+    "AKANE": {
+      "SourceID": "P16_PW_AKANE",
+      "MajorBuildPatch": "1.4",
+      "LastUpdated": "2026-12-02"
+    },
+    "BLACKBIRD": {
+      "SourceID": "P16_PW_BLACKBIRD",
+      "MajorBuildPatch": "1.4",
+      "LastUpdated": "2026-10-21"
+    },
+    "ELYMS": {
+      "SourceID": "P16_PW_ELYMS",
+      "MajorBuildPatch": "1.5",
+      "LastUpdated": "2026-12-02"
+    }
+  },
+  "GuideBasisWarning": "No team status => BASIS_UNVERIFIED. Pages refreshed recently do not mean build recalculated for1.6. No source prose copied.",
+  "ExePriorityGap": "Source Best Stats explicitly unavailable, no main/sub priority invented.",
+  "ArkGap": "Seven max-level-column points observed for each Ark, but no complete level curve or confirmed ascension context. No interpolation.",
+  "AccessNotes": [
+    {
+      "URL": "https://www.prydwen.gg/neverness-to-everness/characters/akane",
+      "Result": "web tool internal error, corrected to actual normal public akane-rin URL found by search"
+    },
+    {
+      "URL": "https://www.prydwen.gg/neverness-to-everness/characters/elyms",
+      "Method": "Python urllib normal request",
+      "Result": "403 Forbidden, not retried or bypassed. Previously/subsequently ordinary web tool public page access was readable."
+    }
+  ]
+}

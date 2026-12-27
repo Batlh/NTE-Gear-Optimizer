@@ -460,6 +460,7 @@ try:
             assert exported == encoded
             page.get_by_role('button', name='Zur Übersicht', exact=True).click()
             page.get_by_role('button', name='Konsole', exact=True).click()
+            page.get_by_role('button', name='Planaktionen', exact=True).click()
             page.get_by_role('combobox', name='Plan', exact=True).select_option(
                 native_plan['id']
             )

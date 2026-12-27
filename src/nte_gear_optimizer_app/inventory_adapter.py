@@ -8,6 +8,7 @@ from copy import deepcopy
 from decimal import Decimal, localcontext
 
 from .inventory_codec import fact_value
+from .stat_aliases import canonical_stat
 
 
 DIRECT = {
@@ -22,7 +23,7 @@ MAPPING_SOURCES = {
     'STAT_CRIT_RATE': 'src/nte_gear_optimizer_app/viewmodel.py: calculate, mapping STAT_CRIT_RATE -> CritRatePP',
     'STAT_CRIT_DMG': 'src/nte_gear_optimizer_app/viewmodel.py: calculate, mapping STAT_CRIT_DMG -> CritDamagePP',
     'STAT_UNIVERSAL_DMG': 'src/nte_gear_optimizer_app/viewmodel.py: calculate, mapping STAT_UNIVERSAL_DMG -> UniversalPP',
-    'STAT_CYCLE_INTENSITY': 'src/nte_gear_optimizer_app/viewmodel.py: calculate, mapping STAT_CYCLE_INTENSITY -> CycleIntensity; no alias for STAT_CYCLE',
+    'STAT_CYCLE_INTENSITY': 'src/nte_gear_optimizer_app/viewmodel.py: calculate, mapping STAT_CYCLE_INTENSITY -> CycleIntensity; approved stat_aliases.tsv interpreted centrally',
     'STAT_HEALING': 'src/nte_gear_optimizer/comparison/factors.py: factor_values, HEAL uses HealingPP/100; catalogue_evidence.stat_units STAT_HEALING',
     'STAT_ATK': 'src/nte_gear_optimizer_app/viewmodel.py: calculate, ScalingStat ANG -> STAT_ATK -> ScaleDirect (piece FLAT only)',
     'STAT_HP': 'src/nte_gear_optimizer_app/viewmodel.py: calculate, ScalingStat LP -> STAT_HP -> ScaleDirect (piece FLAT only)',
@@ -33,6 +34,7 @@ MAPPING_SOURCES = {
 
 
 def field_for(stat_id, profile, kind):
+    stat_id = canonical_stat(stat_id)
     if stat_id in DIRECT:
         return DIRECT[stat_id]
     if kind != 'ARK' and stat_id == FLAT.get(profile.get('ScalingStat')):
@@ -87,7 +89,14 @@ def adapt_piece(record, profile, *, input_fields, slot):
             )
             continue
         if mapping is None:
-            notes.append(path + ' ' + stat + ': nicht in diesen Vergleich übernehmbar')
+            if canonical_stat(stat) == 'STAT_BREAK_INTENSITY':
+                notes.append(
+                    'Bruchstärke hat hier kein Teil-Eingabefeld. Der Wert bleibt im Inventar und in der Konsolensumme erhalten.'
+                )
+            else:
+                notes.append(
+                    path + ' ' + stat + ': nicht in diesen Vergleich übernehmbar'
+                )
             continue
         field, unit = mapping
         if field not in values:
@@ -140,13 +149,17 @@ def adapt_piece(record, profile, *, input_fields, slot):
     return {'inputs': values, 'reference': reference, 'notes': notes}
 
 
-def reference_status(reference, records, archived, current_inputs):
+def reference_status(
+    reference, records, archived, current_inputs, *, checksum_matches=None
+):
     if reference['item_id'] in archived:
         return 'Stück entfernt'
     item = next((r for r in records if r['id'] == reference['item_id']), None)
     if item is None:
         return 'Stück entfernt'
-    if item['checksum'] != reference['item_checksum']:
+    if item['checksum'] != reference['item_checksum'] and not (
+        checksum_matches and checksum_matches(reference['item_checksum'], item)
+    ):
         return 'Inventarstück geändert'
     if dict(current_inputs) != reference['input_snapshot']:
         return 'Eingaben seit Übernahme von Hand bearbeitet'

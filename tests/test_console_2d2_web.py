@@ -31,13 +31,14 @@ def test_baseline_guard_payload_roundtrip_and_plan_references(tmp_path):
     assert s.refs(record['id']) == ['Konsole: ' + current['name']]
     durable = {}
     first = persist(s, durable)
-    assert first['expected'] == {}
+    assert 'expected' not in first  # 2D-3 CAS revision stays at the IndexedDB boundary.
     original = deepcopy(durable)
     s.operation({'op': 'store_console_rename', 'name': 'Künstlicher Plan Äß'})
     changed = s.stage()
-    assert changed['expected'] == original
+    assert 'expected' not in changed  # Never send the complete inventory on a rename.
     assert changed['files']['console_plans.json'] != original['console_plans.json']
-    assert s.baseline_texts == original
+    assert not hasattr(s, 'baseline_texts')
+    assert s.baseline == {n: s.hashes({n: value})[n] for n, value in original.items()}
     durable.update(changed['files'])
     s.ack(changed['token'])
     native = C.ConsolePlanStore(tmp_path / 'native')

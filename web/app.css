@@ -33,3 +33,23 @@ html.zoom-double .console-layout{grid-template-columns:minmax(0,1fr)}
 #library-dialog:has(.console-page)>:not(#library-body){flex-shrink:0}
 #library-dialog:has(.console-page) #library-body{min-height:0;flex:1 1 auto}
 #library-dialog:has(.console-page)>p:empty{display:none}
+
+/* 2D-3 console: compact controls, board and visible list together. */
+#library-dialog:has(.console-page){height:min(96dvh,900px);max-height:96dvh}
+#library-dialog:has(.console-page) #library-body{max-height:none;overflow:auto}
+.console-actions{margin:0 0 4px}.console-actions summary{min-height:48px;padding:12px;border:1px solid #33414F;border-radius:8px;cursor:pointer}
+.console-name{font-size:.875rem;line-height:1.2;margin:4px 0;overflow-wrap:anywhere}
+.console-choices,.console-filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.console-choices label,.console-filters label{margin:2px 0;font-size:.875rem;min-width:0}
+.console-choices select,.console-filters select{min-height:44px}
+.console-layout{gap:6px;margin:6px 0}
+.console-grid{width:min(100%,max(220px,30dvh));justify-self:center}
+.console-list{--console-row-height:96px;height:calc(var(--console-row-height)*1.35);min-height:var(--console-row-height)}
+.console-module-row button{height:var(--console-row-height);padding:6px 8px;line-height:1.15}
+html.font-large .console-list{--console-row-height:124px}
+.console-notice{margin:4px 0;font-size:.875rem}
+@media(min-width:760px) and (orientation:landscape){.console-grid{width:min(100%,480px)}.console-list{height:calc(var(--console-row-height)*3.4)}}
+html.zoom-double #library-dialog:has(.console-page){height:45dvh;max-height:45dvh}
+html.zoom-double #library-dialog:has(.console-page) #library-body{max-height:none}
+
+.import-outcomes{height:45dvh;min-height:180px;overflow:auto;overscroll-behavior:contain}

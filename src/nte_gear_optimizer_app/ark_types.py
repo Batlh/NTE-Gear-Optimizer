@@ -5,14 +5,51 @@ from functools import cache
 from importlib.resources import files
 
 
+def _type_data():
+    try:
+        data = json.loads(
+            files('nte_gear_optimizer_app')
+            .joinpath('assets/character_ark_types.json')
+            .read_text(encoding='utf-8')
+        )
+        if (
+            not isinstance(data, dict)
+            or not isinstance(data.get('Rows'), list)
+            or not isinstance(data.get('Aliases'), list)
+        ):
+            return None
+        aliases = {r['From']: r['To'] for r in data['Aliases']}
+        allowed = {'Gas', 'Liquid', 'Solid', 'Plasma', 'Condensate'}
+        seen = {}
+        for row in data['Rows']:
+            if (
+                not isinstance(row, dict)
+                or row.get('Status')
+                not in ('GUIDE_X2_USER_SPOTCHECK', 'SINGLE_GUIDE_OBSERVED')
+                or not all(
+                    row.get(k)
+                    for k in ('CharacterName', 'SourceEvidence', 'AbrufUTC', 'Patch')
+                )
+            ):
+                return None
+            value = aliases.get(row.get('ArkType'), row.get('ArkType'))
+            identity = (
+                ('ID', row['CharacterID'])
+                if row.get('CharacterID')
+                else ('NAME', row['CharacterName'].casefold())
+            )
+            if value not in allowed or identity in seen and seen[identity] != value:
+                return None
+            seen[identity] = value
+        return data
+    except OSError, ValueError, TypeError, KeyError:
+        return None
+
+
 @cache
 def type_aliases():
-    data = json.loads(
-        files('nte_gear_optimizer_app')
-        .joinpath('assets/character_ark_types.json')
-        .read_text(encoding='utf-8')
-    )
-    return {r['From']: r['To'] for r in data['Aliases']}
+    data = _type_data()
+    return {r['From']: r['To'] for r in data['Aliases']} if data is not None else {}
 
 
 def canonical_type(value):
@@ -20,25 +57,8 @@ def canonical_type(value):
 
 
 def load_character_ark_types():
-    try:
-        data = json.loads(
-            files('nte_gear_optimizer_app')
-            .joinpath('assets/character_ark_types.json')
-            .read_text(encoding='utf-8')
-        )
-    except OSError, ValueError:
-        return []
-    rows = data['Rows']
-    assert len(rows) == 52
-    assert len({r['CharacterName'] for r in rows}) == 26
-    assert all(
-        r['Status'] == 'GUIDE_X2_USER_SPOTCHECK'
-        and r['SourceEvidence']
-        and r['AbrufUTC']
-        and r['Patch']
-        for r in rows
-    )
-    return rows
+    data = _type_data()
+    return data['Rows'] if data is not None else []
 
 
 def character_type(character_id, mappings, character_name=None):
@@ -57,7 +77,8 @@ def character_type(character_id, mappings, character_name=None):
     known = {
         canonical_type(r.get('ArkType'))
         for r in matches
-        if r.get('SourceKind') in ('USER_INGAME', 'GUIDE_X2_USER_SPOTCHECK')
+        if r.get('SourceKind')
+        in ('USER_INGAME', 'GUIDE_X2_USER_SPOTCHECK', 'SINGLE_GUIDE_OBSERVED')
         and r.get('SourceEvidence', '').strip()
         and canonical_type(r.get('ArkType'))
         in ('Gas', 'Liquid', 'Solid', 'Plasma', 'Condensate')

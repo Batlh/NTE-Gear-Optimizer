@@ -1,0 +1,530 @@
+{
+  "A1A2": {
+    "ERRATUM_UNITS.json": {
+      "revision": 0,
+      "status": "UNIT_CLARIFICATION_NOT_GAME_CONFIRMATION",
+      "affected_artifact": "numeric_evidence.json",
+      "affected_field": "scaling_observations[channel=NovaEnhancement].cap_multiple_of_Nitsa_BaseATK",
+      "original_value": "800",
+      "original_field_meaning": "MULTIPLIER_OF_BASE_ATK",
+      "source_checks": [
+        {
+          "SourceID": "P16_IV_NITSA_KIT",
+          "URL": "https://www.icy-veins.com/neverness-to-everness/nitsa-profile-skills",
+          "Locator": "Discovered Check / Nova Enhancement, web lines280",
+          "ObservedNumber": "800",
+          "ObservedUnitWord": "times",
+          "WebObservationRef": "turn97view0",
+          "EvidenceClass": "COMMUNITY_GUIDE_DATA"
+        },
+        {
+          "SourceID": "P16_PW_NITSA",
+          "URL": "https://www.prydwen.gg/neverness-to-everness/characters/nitsa",
+          "Locator": "Passive Discovered Check, web lines142",
+          "ObservedNumber": "800",
+          "ObservedUnitWord": "times",
+          "WebObservationRef": "turn97view1",
+          "EvidenceClass": "COMMUNITY_GUIDE_DATA",
+          "SourcePatch": "1.6"
+        }
+      ],
+      "clarified_value": "800",
+      "clarified_unit": "DIMENSIONLESS_MULTIPLIER_OF_NITSA_BASE_ATK",
+      "is_percent": false,
+      "percent_value": null,
+      "qualification": "Beide erneut gelesenen Guides nennen ausdrücklich times, nicht Prozent. Das frühere Feld meinte daher800fach und wird nicht auf8fach oder800Prozent umgedeutet. Ob die Guide-Einheit das Spiel richtig wiedergibt, ist ohne Spielbeleg weiterhinUNVERIFIED; keine Zahl allein aus Plausibilität ändern. Der12%-Anteil bezieht sich auf währendNova erlittenenSchaden und ist eine getrennteGröße.",
+      "independence": "Unabhängigkeit der beidenGuide-Datenketten nicht bewiesen.",
+      "game_countercheck": "UNVERIFIED",
+      "existing_files_overwritten": false,
+      "verified_on_utc_date": "2026-12-25"
+    },
+    "numeric_evidence.json": {
+      "revision": 0,
+      "status": "NEW_SOURCE_OBSERVATIONS_FOR_ROOT_REVIEW",
+      "recorded_utc": "2026-12-25T21:23:17Z",
+      "retrieval_time_qualification": "UTC is recording/completion time after this interactive read session; no fabricated per-request start time. All reads occurred2026-12-25 during approximately21:21–21:23UTC.",
+      "proposed_ids": {
+        "CharacterID": "NITSA",
+        "ArkID": "ARK_E8_Q",
+        "status": "PROPOSAL_NOT_EXISTING_REGISTRY_ID"
+      },
+      "identity": {
+        "Nitsa": {
+          "rarity": "S",
+          "element": "Psyche",
+          "role": "Damage",
+          "ark_type": "Solid",
+          "console_type": "3",
+          "console_trait_module_type": "II",
+          "console_trait_atk_pp": "7.5",
+          "source": "P16_PW_NITSA",
+          "secondary_identity_sources": [
+            "P16_IV_NITSA",
+            "P16_NTB_NITSA"
+          ]
+        },
+        "e8=Q#": {
+          "rarity": "S",
+          "ark_type": "Solid",
+          "level80_atk": "570",
+          "level80_crit_rate_pp": "24",
+          "source": "P16_NTB_NITSA",
+          "corroborating_maxima_sources": [
+            "P16_IV_E8Q",
+            "P16_GW_E8Q"
+          ],
+          "observed_name_variants": {
+            "P16_PW_NITSA": "E8=Q#",
+            "P16_IV_E8Q": "e8=Q#",
+            "P16_NTB_E8Q": "E8=Q#",
+            "P16_GW_E8Q": "e8=Q#"
+          }
+        }
+      },
+      "separate_damage_types": [
+        "PSYCHE_DMG",
+        "MENTAL_DMG"
+      ],
+      "scaling_observations": [
+        {
+          "source": "P16_IV_NITSA_KIT",
+          "channel": "DiscoveredCheck_extra_hits",
+          "scaling": "ATTACKING_CHARACTER_ATK",
+          "coefficient_percent": "600",
+          "hit_count": "2",
+          "cooldown_s": "18",
+          "condition": "Support-triggered Psyche-related cycle; active character and Nitsa effects; not panel"
+        },
+        {
+          "source": "P16_IV_NITSA_KIT",
+          "channel": "NovaEnhancement",
+          "scaling": "ACTUAL_DAMAGE_TAKEN_DURING_NOVA",
+          "coefficient_percent": "12",
+          "cap_multiple_of_Nitsa_BaseATK": "800",
+          "damage_type": "MENTAL",
+          "condition": "Nova ends; excluded triggering support damage and that Nova instance; no general damage bonuses/reductions"
+        }
+      ],
+      "scaling_global_status": "UNVERIFIED_FOR_ALL_CHANNELS; do not promote one passive axis to every attack",
+      "guide_explanatory_baseATK": {
+        "value": "676",
+        "source": "P16_PW_NITSA",
+        "basis": "EXPLANATORY_GUIDE_COMPONENT_NOT_QQ_MASTER_OR_RAW_PANEL",
+        "use_as_character_master": "FORBIDDEN_WITHOUT_PRIMARY_LEVEL_COMPONENT_SOURCE"
+      },
+      "priority_conflicts": {
+        "main": {
+          "P16_PW_NITSA": "Crit Rate > Crit DMG > ATK %",
+          "P16_IV_NITSA": "Crit Rate > Crit DMG > Mental DMG% = Psyche DMG"
+        },
+        "sub": {
+          "P16_PW_NITSA": "Crit DMG > DMG% > ATK % > Atk > Crit Rate > Cycle Intensity",
+          "P16_IV_NITSA": "Crit Rate > Crit DMG > ATK% > Universal Damage%"
+        },
+        "skill": {
+          "P16_PW_NITSA": "Skill > Ultimate > Basic > Support",
+          "P16_IV_NITSA": "Ultimate > Skill > Basic > Support"
+        },
+        "disposition": "OPEN_NO_AUTOMATIC_WINNER"
+      },
+      "ark_effect_name_variants": {
+        "P16_IV_E8Q": "Lone Pawn",
+        "P16_NTB_E8Q": "Lone Vanguard"
+      },
+      "ark_level_basis_conflict": {
+        "P16_IV_E8Q": {
+          "SourceLevelColumn": "20",
+          "ATK": "416",
+          "CritRatePP": "9.6",
+          "basis": "Max Level column"
+        },
+        "P16_NTB_E8Q": {
+          "SourceLevelColumn": "20",
+          "ATK": "154",
+          "CritRatePP": "9.6",
+          "basis": "interactive default Lv20 display"
+        },
+        "disposition": "BASIS_UNVERIFIED_NO_AUTOMATIC_WINNER; not proven same ascension state"
+      },
+      "blocked_or_inaccessible": [
+        {
+          "url": "https://www.icy-veins.com/neverness-to-everness/weapons/e8-q",
+          "method": "normal urllib HTTP GET",
+          "result": "HTTP403 after web tool read succeeded; no bypass/retry with alternate identity"
+        },
+        {
+          "url": "https://gachafans.com/nte/weapons/e8-q",
+          "method": "web.open",
+          "result": "tool inaccessible; search snippet exposed M2–4 but not adopted as verified values"
+        }
+      ],
+      "gaps": [
+        "Nitsa QQ/NGA MasterHP/MasterATK/MasterDEF and all level/ascension components not read; parent handles manual-gated NGA; do not infer from676 guide note",
+        "Nitsa locked console cells need second source rendering; no cells inferred from Type3",
+        "Guide targets have no explicitly bound selected Awakening/Mixing/Team state and contain conditional Arc effects; BASIS_UNVERIFIED",
+        "Arc Mixing2–4 not directly obtained, no interpolation",
+        "Ark complete exact level+ascension curve absent; seven Icy MaxLevel column observations only"
+      ]
+    }
+  },
+  "A3A4": {
+    "console_counterchecks_EXTRA.json": {
+      "revision": 0,
+      "method": "Fresh targeted public Prydwen page reads; same publisher as original review, no independent-source claim.",
+      "captures": [
+        {
+          "header": "Adler Guide and Build | Neverness To Everness (https://www.prydwen.gg/neverness-to-everness/characters/adler)",
+          "consoleType": 1
+        },
+        {
+          "header": "Baicang Guide and Build | Neverness To Everness (https://www.prydwen.gg/neverness-to-everness/characters/baicang)",
+          "consoleType": 3
+        },
+        {
+          "header": "Chaos Guide and Build | Neverness To Everness (https://www.prydwen.gg/neverness-to-everness/characters/chaos)",
+          "consoleType": 3
+        },
+        {
+          "header": "Chiz Guide and Build | Neverness To Everness (https://www.prydwen.gg/neverness-to-everness/characters/chiz)",
+          "consoleType": 3
+        },
+        {
+          "header": "Daffodill Guide and Build | Neverness To Everness (https://www.prydwen.gg/neverness-to-everness/characters/daffodil)",
+          "consoleType": 4
+        },
+        {
+          "header": "Edgar Guide and Build | Neverness To Everness (https://www.prydwen.gg/neverness-to-everness/characters/edgar)",
+          "consoleType": 2
+        },
+        {
+          "header": "Fadia Guide and Build | Neverness To Everness (https://www.prydwen.gg/neverness-to-everness/characters/fadia)",
+          "consoleType": 4
+        },
+        {
+          "header": "Haniel Guide and Build | Neverness To Everness (https://www.prydwen.gg/neverness-to-everness/characters/haniel)",
+          "consoleType": 1
+        },
+        {
+          "header": "Hathor Guide and Build | Neverness To Everness (https://www.prydwen.gg/neverness-to-everness/characters/hathor)",
+          "consoleType": 4
+        },
+        {
+          "header": "Hotori Guide and Build | Neverness To Everness (https://www.prydwen.gg/neverness-to-everness/characters/hotori)",
+          "consoleType": 1
+        },
+        {
+          "header": "Iroi Guide and Build | Neverness To Everness (https://www.prydwen.gg/neverness-to-everness/characters/iroi)",
+          "consoleType": 1
+        },
+        {
+          "header": "Jiuyuan Guide and Build | Neverness To Everness (https://www.prydwen.gg/neverness-to-everness/characters/jiuyuan)",
+          "consoleType": 2
+        },
+        {
+          "header": "Lacrimosa Guide and Build | Neverness To Everness (https://www.prydwen.gg/neverness-to-everness/characters/lacrimosa)",
+          "consoleType": 2
+        },
+        {
+          "header": "Linko Guide and Build | Neverness To Everness (https://www.prydwen.gg/neverness-to-everness/characters/linko)",
+          "consoleType": 3
+        },
+        {
+          "header": "Mint Guide and Build | Neverness To Everness (https://www.prydwen.gg/neverness-to-everness/characters/mint)",
+          "consoleType": 3
+        },
+        {
+          "header": "Nanally Guide and Build | Neverness To Everness (https://www.prydwen.gg/neverness-to-everness/characters/nanally)",
+          "consoleType": 2
+        },
+        {
+          "header": "Sakiri Guide and Build | Neverness To Everness (https://www.prydwen.gg/neverness-to-everness/characters/sakiri)",
+          "consoleType": 1
+        },
+        {
+          "header": "Shinku Guide and Build | Neverness To Everness (https://www.prydwen.gg/neverness-to-everness/characters/shinku)",
+          "consoleType": 2
+        },
+        {
+          "header": "Skia Guide and Build | Neverness To Everness (https://www.prydwen.gg/neverness-to-everness/characters/skia)",
+          "consoleType": 3
+        },
+        {
+          "header": "Zankou Guide and Build | Neverness To Everness (https://www.prydwen.gg/neverness-to-everness/characters/zankou)",
+          "consoleType": 3
+        },
+        {
+          "header": "Zero Guide and Build | Neverness To Everness (https://www.prydwen.gg/neverness-to-everness/characters/zero)",
+          "consoleType": 4
+        },
+        {
+          "header": "Aurelia Guide and Build | Neverness To Everness (https://www.prydwen.gg/neverness-to-everness/characters/aurelia)",
+          "consoleType": 4
+        }
+      ],
+      "additional": [
+        {
+          "CharacterID": "EXE",
+          "SourceID": "P16_PW_EXE",
+          "ConsoleType": 1,
+          "Locator": "Console Grid Type line514"
+        },
+        {
+          "CharacterID": "AKANE",
+          "SourceID": "P16_PW_AKANE",
+          "ConsoleType": 2,
+          "Locator": "Console Grid Type line482"
+        },
+        {
+          "CharacterID": "BLACKBIRD",
+          "SourceID": "P16_PW_BLACKBIRD",
+          "ConsoleType": 4,
+          "Locator": "Console Grid Type line567"
+        },
+        {
+          "CharacterID": "ELYMS",
+          "SourceID": "P16_PW_ELYMS",
+          "ConsoleType": 4,
+          "Locator": "Console Grid Type line539"
+        }
+      ]
+    },
+    "coverage_EXTRA.json": {
+      "Revision": 0,
+      "ObservedAtUTC": "2026-12-25T21:28:35.071011+00:00",
+      "AdditionalCharacters": [
+        "Adler",
+        "Baicang",
+        "Chaos",
+        "Chiz",
+        "Daffodill",
+        "Edgar",
+        "Fadia",
+        "Haniel",
+        "Hathor",
+        "Hotori",
+        "Iroi",
+        "Jiuyuan",
+        "Lacrimosa",
+        "Linko",
+        "Mint",
+        "Nanally",
+        "Sakiri",
+        "Shinku",
+        "Skia",
+        "Zankou",
+        "Zero",
+        "Aurelia"
+      ],
+      "AllExisting26GuideTargetsObserved": true,
+      "Nitsa": "Other agent A1",
+      "PriorityIncomplete": [
+        "Mint has trailing >; not completed",
+        "Zankou source labels do not unambiguously bind both sequences; no winner/mapping invented"
+      ],
+      "VariantNotes": {
+        "DAFFODILL": "A0 vs Awakening2+ (slots A3/A5), separate; unbound new variant profile blank",
+        "ZERO": "Rain and DayOff separate targets and priorities"
+      },
+      "Unparsed": [],
+      "NoCharacterSkippedForTargetReading": true,
+      "DeclaredPatchMissing": [
+        "SourcePatch UNVERIFIED on sources with no captured explicit patch label; last-updated date retained"
+      ],
+      "RemainingA4Gaps": [
+        "All target TeamSolo contexts remain unverified where source does not bind them",
+        "Complete exact level/ascension curves below80 for Echoes andDotted remain unverified",
+        "Ingame release verification Exe/Dotted still absent; ordinary current guide observations are not an ingame screenshot"
+      ]
+    },
+    "evidence.json": {
+      "Revision": 0,
+      "ObservedAtUTC": "2026-12-25T21:24:34.155842+00:00",
+      "A3FullRead": [
+        "P16_OFFICIAL_CN",
+        "P16_OFFICIAL_EN"
+      ],
+      "A3Notes": {
+        "formula": "NO_CHANGE_ANNOUNCED, not evidence unchanged and not a blocking reason",
+        "conversion": "Upgrade Materials are named; modules/cartridges/arks individually not specified. Scope remains UNVERIFIED.",
+        "same_source_family": "EN/CN are same official publisher; not independent evidence."
+      },
+      "A4Coverage": {
+        "EXE": {
+          "SourceID": "P16_PW_EXE",
+          "MajorBuildPatch": "1.5",
+          "LastUpdated": "2026-12-23"
+        },
+        "AKANE": {
+          "SourceID": "P16_PW_AKANE",
+          "MajorBuildPatch": "1.4",
+          "LastUpdated": "2026-12-02"
+        },
+        "BLACKBIRD": {
+          "SourceID": "P16_PW_BLACKBIRD",
+          "MajorBuildPatch": "1.4",
+          "LastUpdated": "2026-10-21"
+        },
+        "ELYMS": {
+          "SourceID": "P16_PW_ELYMS",
+          "MajorBuildPatch": "1.5",
+          "LastUpdated": "2026-12-02"
+        }
+      },
+      "GuideBasisWarning": "No team status => BASIS_UNVERIFIED. Pages refreshed recently do not mean build recalculated for1.6. No source prose copied.",
+      "ExePriorityGap": "Source Best Stats explicitly unavailable, no main/sub priority invented.",
+      "ArkGap": "Seven max-level-column points observed for each Ark, but no complete level curve or confirmed ascension context. No interpolation.",
+      "AccessNotes": [
+        {
+          "URL": "https://www.prydwen.gg/neverness-to-everness/characters/akane",
+          "Result": "web tool internal error, corrected to actual normal public akane-rin URL found by search"
+        },
+        {
+          "URL": "https://www.prydwen.gg/neverness-to-everness/characters/elyms",
+          "Method": "Python urllib normal request",
+          "Result": "403 Forbidden, not retried or bypassed. Previously/subsequently ordinary web tool public page access was readable."
+        }
+      ]
+    },
+    "validation_A3A4.json": {
+      "Revision": 0,
+      "Status": "PASS",
+      "SchemasMatchBaseline": [
+        {
+          "File": "ark_level_observations.tsv",
+          "Rows": 14,
+          "SHA256": "6ddb2e4774d997e2be548ef55528b3bc33e1fa05f181065209260754c8e1a2c9",
+          "Pass": true
+        },
+        {
+          "File": "guide_arc_rankings.tsv",
+          "Rows": 34,
+          "SHA256": "ee820724a01b3a40334cdf8ad199e80a81143b797e35f78d0e4b11dbb68f55ad",
+          "Pass": true
+        },
+        {
+          "File": "guide_priorities.tsv",
+          "Rows": 6,
+          "SHA256": "559a68d222201bdfc9ec63316de3c9417cc1f60cd5728e5eb04357bbd10b6bfc",
+          "Pass": true
+        },
+        {
+          "File": "guide_priorities_EXTRA.tsv",
+          "Rows": 48,
+          "SHA256": "26c6d7727c11d455909fed8fa7ced243cbcfdefbaabcd7e88c99833632197849",
+          "Pass": true
+        },
+        {
+          "File": "guide_targets.tsv",
+          "Rows": 26,
+          "SHA256": "ec422d87bee28c69d19a5d04ac7f1d814863d505fdc33c957485b2e34d8a5f14",
+          "Pass": true
+        },
+        {
+          "File": "guide_targets_EXTRA.tsv",
+          "Rows": 152,
+          "SHA256": "c9d72b520df85cc9f2d0df654b49ad1cd702efb0464c98ea1b1b4277242a550e",
+          "Pass": true
+        },
+        {
+          "File": "patch_changelist.tsv",
+          "Rows": 14,
+          "SHA256": "1238c2916dd9568dc9c2eb17e6ce16efec5f8cecf25a326156780d7eb2540496",
+          "Pass": true
+        },
+        {
+          "File": "sources.tsv",
+          "Rows": 8,
+          "SHA256": "738f877ffc62520647e22f349764b6b0ae3a79a74e9dffed9cc22e08306afd4d",
+          "Pass": true
+        },
+        {
+          "File": "sources_EXTRA.tsv",
+          "Rows": 22,
+          "SHA256": "b6e4829cf5adc652df8afdab37bed3445efb5d6a43090be0430739a45b9e201c",
+          "Pass": true
+        }
+      ],
+      "Sources": 30,
+      "Scope": "Append-ready source observations, not release approval; raw JSON excluded from delivery."
+    }
+  },
+  "A5A6": {
+    "SELFTEST_REPORT.json": {
+      "program_revision": 0,
+      "selftests": {
+        "pass": true,
+        "negative_count": 4,
+        "results": [
+          {
+            "name": "baseline_mutation",
+            "expected_error": "BASELINE_PREFIX_CHANGED",
+            "detected": true,
+            "actual_errors": [
+              {
+                "code": "BASELINE_PREFIX_CHANGED",
+                "file": "characters.tsv"
+              }
+            ]
+          },
+          {
+            "name": "unknown_source",
+            "expected_error": "NEW_ROW_SOURCE_UNRESOLVED",
+            "detected": true,
+            "actual_errors": [
+              {
+                "code": "NEW_ROW_SOURCE_UNRESOLVED",
+                "file": "arks.tsv",
+                "row": 3,
+                "SourceID": "MISSING"
+              }
+            ]
+          },
+          {
+            "name": "future_object",
+            "expected_error": "FORBIDDEN_FUTURE_OBJECT",
+            "detected": true,
+            "actual_errors": [
+              {
+                "code": "FORBIDDEN_FUTURE_OBJECT",
+                "file": "characters.tsv",
+                "row": 4,
+                "column": "CharacterName",
+                "value": "Ellie"
+              },
+              {
+                "code": "FORBIDDEN_FUTURE_OBJECT",
+                "file": "characters.tsv",
+                "row": 4,
+                "column": "CharacterID",
+                "value": "CHAR_ELLIE"
+              }
+            ]
+          },
+          {
+            "name": "name_case",
+            "expected_error": "OFFICIAL_ARK_NAME_CHANGED",
+            "detected": true,
+            "actual_errors": [
+              {
+                "code": "OFFICIAL_ARK_NAME_CHANGED",
+                "file": "arks.tsv",
+                "row": 3,
+                "value": "E8=Q#"
+              }
+            ]
+          }
+        ]
+      },
+      "pass": true
+    },
+    "snapshot_type_comparison.json": {
+      "Archive": "D:\\NTE Research Audit Claude\\builder\\v029_phase2a\\stand_20261225_01\\REPO_SNAPSHOT.zip",
+      "Member": "data/character_ark_types/character_ark_types.json",
+      "MemberSHA256": "9fb96c271d130bfc932923f20912e6ffc5017fddd851507b64dbd8db24d482ae",
+      "ExistingTypeRows": 52,
+      "NitsaPresent": false,
+      "ActualObservation": "Prydwen Nitsa Solid; no existing Nitsa row to contradict",
+      "RecordedAtUTC": "2026-12-25T21:22:54Z"
+    }
+  }
+}

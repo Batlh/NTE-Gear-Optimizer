@@ -1,0 +1,230 @@
+{
+  "checked_utc": "2026-12-25T22:14:45.600956+00:00",
+  "pass": true,
+  "previous_delivery_files_unchanged": 57,
+  "bound_retained_evidence_checks": 32,
+  "historical_baseline_resolutions": [
+    {
+      "SourceID": "BASE_XLSX",
+      "HistoricalRelativeName": "input_hashes.tsv",
+      "ExpectedSHA256": "1c5d62a94164bb3270b9afc4aa61936b113c201e06242fab944528ab58d41ff2",
+      "ResolvedPath": "D:\\NTE Research Audit Claude\\research\\v029_patch15\\stand_20261125_03\\delivery_REV_4\\input_hashes.tsv",
+      "Status": "PASS_BOUND_1_5_BASELINE",
+      "Reason": "Inherited 1.5 observation references the historical file, not its later namesake. Original row remains byte unchanged."
+    },
+    {
+      "SourceID": "LOCAL_RESEARCH",
+      "HistoricalRelativeName": "README.md",
+      "ExpectedSHA256": "742dfb4b92b525d77d6cd0f1d357f8c20a7772fa8db711ff374cbc44a1f541a3",
+      "ResolvedPath": "D:\\NTE Research Audit Claude\\research\\v029_patch15\\stand_20261125_03\\delivery_REV_4\\README.md",
+      "Status": "PASS_BOUND_1_5_BASELINE",
+      "Reason": "Inherited 1.5 observation references the historical file, not its later namesake. Original row remains byte unchanged."
+    }
+  ],
+  "evidence": [
+    {
+      "SourceID": "QQ_MASTER",
+      "file": "D:\\NTE Research Audit Claude\\research\\v029_patch16\\stand_20261225_02\\delivery\\numeric_source_evidence.json",
+      "sha256": "f2934b3f34a1293f6d8ff7bf3acef236ac07514447ed7dd3e32d5bb1647e764d",
+      "pass": true
+    },
+    {
+      "SourceID": "QQ_COMPONENTS",
+      "file": "D:\\NTE Research Audit Claude\\research\\v029_patch16\\stand_20261225_02\\delivery\\numeric_source_evidence.json",
+      "sha256": "f2934b3f34a1293f6d8ff7bf3acef236ac07514447ed7dd3e32d5bb1647e764d",
+      "pass": true
+    },
+    {
+      "SourceID": "NGA_666BJ",
+      "file": "D:\\NTE Research Audit Claude\\research\\v029_patch16\\stand_20261225_02\\delivery\\numeric_source_evidence.json",
+      "sha256": "f2934b3f34a1293f6d8ff7bf3acef236ac07514447ed7dd3e32d5bb1647e764d",
+      "pass": true
+    },
+    {
+      "SourceID": "OFFICIAL_15",
+      "file": "D:\\NTE Research Audit Claude\\research\\v029_patch16\\stand_20261225_02\\delivery\\numeric_source_evidence.json",
+      "sha256": "f2934b3f34a1293f6d8ff7bf3acef236ac07514447ed7dd3e32d5bb1647e764d",
+      "pass": true
+    },
+    {
+      "SourceID": "OFFICIAL_INDEX",
+      "file": "D:\\NTE Research Audit Claude\\research\\v029_patch16\\stand_20261225_02\\delivery\\numeric_source_evidence.json",
+      "sha256": "f2934b3f34a1293f6d8ff7bf3acef236ac07514447ed7dd3e32d5bb1647e764d",
+      "pass": true
+    },
+    {
+      "SourceID": "NV_ELYMS",
+      "file": "D:\\NTE Research Audit Claude\\research\\v029_patch16\\stand_20261225_02\\delivery\\numeric_source_evidence.json",
+      "sha256": "f2934b3f34a1293f6d8ff7bf3acef236ac07514447ed7dd3e32d5bb1647e764d",
+      "pass": true
+    },
+    {
+      "SourceID": "NV_CHARACTERS",
+      "file": "D:\\NTE Research Audit Claude\\research\\v029_patch16\\stand_20261225_02\\delivery\\numeric_source_evidence.json",
+      "sha256": "f2934b3f34a1293f6d8ff7bf3acef236ac07514447ed7dd3e32d5bb1647e764d",
+      "pass": true
+    },
+    {
+      "SourceID": "NV_ECHO",
+      "file": "D:\\NTE Research Audit Claude\\research\\v029_patch16\\stand_20261225_02\\delivery\\numeric_source_evidence.json",
+      "sha256": "f2934b3f34a1293f6d8ff7bf3acef236ac07514447ed7dd3e32d5bb1647e764d",
+      "pass": true
+    },
+    {
+      "SourceID": "NV_DOTTED",
+      "file": "D:\\NTE Research Audit Claude\\research\\v029_patch16\\stand_20261225_02\\delivery\\numeric_source_evidence.json",
+      "sha256": "f2934b3f34a1293f6d8ff7bf3acef236ac07514447ed7dd3e32d5bb1647e764d",
+      "pass": true
+    },
+    {
+      "SourceID": "NV_SETS",
+      "file": "D:\\NTE Research Audit Claude\\research\\v029_patch16\\stand_20261225_02\\delivery\\numeric_source_evidence.json",
+      "sha256": "f2934b3f34a1293f6d8ff7bf3acef236ac07514447ed7dd3e32d5bb1647e764d",
+      "pass": true
+    },
+    {
+      "SourceID": "PW_ARCS",
+      "file": "D:\\NTE Research Audit Claude\\research\\v029_patch16\\stand_20261225_02\\delivery\\numeric_source_evidence.json",
+      "sha256": "f2934b3f34a1293f6d8ff7bf3acef236ac07514447ed7dd3e32d5bb1647e764d",
+      "pass": true
+    },
+    {
+      "SourceID": "PW_MODULES",
+      "file": "D:\\NTE Research Audit Claude\\research\\v029_patch16\\stand_20261225_02\\delivery\\numeric_source_evidence.json",
+      "sha256": "f2934b3f34a1293f6d8ff7bf3acef236ac07514447ed7dd3e32d5bb1647e764d",
+      "pass": true
+    },
+    {
+      "SourceID": "PW_ELYMS",
+      "file": "D:\\NTE Research Audit Claude\\research\\v029_patch16\\stand_20261225_02\\delivery\\numeric_source_evidence.json",
+      "sha256": "f2934b3f34a1293f6d8ff7bf3acef236ac07514447ed7dd3e32d5bb1647e764d",
+      "pass": true
+    },
+    {
+      "SourceID": "PW_EXE",
+      "file": "D:\\NTE Research Audit Claude\\research\\v029_patch16\\stand_20261225_02\\delivery\\numeric_source_evidence.json",
+      "sha256": "f2934b3f34a1293f6d8ff7bf3acef236ac07514447ed7dd3e32d5bb1647e764d",
+      "pass": true
+    },
+    {
+      "SourceID": "PW_SHINKU",
+      "file": "D:\\NTE Research Audit Claude\\research\\v029_patch16\\stand_20261225_02\\delivery\\numeric_source_evidence.json",
+      "sha256": "f2934b3f34a1293f6d8ff7bf3acef236ac07514447ed7dd3e32d5bb1647e764d",
+      "pass": true
+    },
+    {
+      "SourceID": "PW_LINKO",
+      "file": "D:\\NTE Research Audit Claude\\research\\v029_patch16\\stand_20261225_02\\delivery\\numeric_source_evidence.json",
+      "sha256": "f2934b3f34a1293f6d8ff7bf3acef236ac07514447ed7dd3e32d5bb1647e764d",
+      "pass": true
+    },
+    {
+      "SourceID": "PW_AKANE",
+      "file": "D:\\NTE Research Audit Claude\\research\\v029_patch16\\stand_20261225_02\\delivery\\numeric_source_evidence.json",
+      "sha256": "f2934b3f34a1293f6d8ff7bf3acef236ac07514447ed7dd3e32d5bb1647e764d",
+      "pass": true
+    },
+    {
+      "SourceID": "PW_ZERO",
+      "file": "D:\\NTE Research Audit Claude\\research\\v029_patch16\\stand_20261225_02\\delivery\\numeric_source_evidence.json",
+      "sha256": "f2934b3f34a1293f6d8ff7bf3acef236ac07514447ed7dd3e32d5bb1647e764d",
+      "pass": true
+    },
+    {
+      "SourceID": "BASE_N5D",
+      "file": "D:\\NTE Research Audit Claude\\research\\v029_patch16\\stand_20261225_02\\delivery\\numeric_source_evidence.json",
+      "sha256": "f2934b3f34a1293f6d8ff7bf3acef236ac07514447ed7dd3e32d5bb1647e764d",
+      "pass": true
+    },
+    {
+      "SourceID": "BASE_XLSX",
+      "file": "D:\\NTE Research Audit Claude\\research\\v029_patch15\\stand_20261125_03\\delivery_REV_4\\input_hashes.tsv",
+      "sha256": "1c5d62a94164bb3270b9afc4aa61936b113c201e06242fab944528ab58d41ff2",
+      "pass": true
+    },
+    {
+      "SourceID": "LOCAL_RESEARCH",
+      "file": "D:\\NTE Research Audit Claude\\research\\v029_patch15\\stand_20261125_03\\delivery_REV_4\\README.md",
+      "sha256": "742dfb4b92b525d77d6cd0f1d357f8c20a7772fa8db711ff374cbc44a1f541a3",
+      "pass": true
+    },
+    {
+      "SourceID": "IV_ECHO",
+      "file": "D:\\NTE Research Audit Claude\\research\\v029_patch16\\stand_20261225_02\\delivery\\numeric_source_evidence.json",
+      "sha256": "f2934b3f34a1293f6d8ff7bf3acef236ac07514447ed7dd3e32d5bb1647e764d",
+      "pass": true
+    },
+    {
+      "SourceID": "P16_PW_NITSA",
+      "file": "D:\\NTE Research Audit Claude\\research\\v029_patch16\\stand_20261225_02\\delivery\\numeric_evidence.json",
+      "sha256": "1c70ed748ae226ec81f12e8f21ece9468a29cbd3a233c1b7757cfe4155c93cd5",
+      "pass": true
+    },
+    {
+      "SourceID": "P16_IV_NITSA",
+      "file": "D:\\NTE Research Audit Claude\\research\\v029_patch16\\stand_20261225_02\\delivery\\numeric_evidence.json",
+      "sha256": "1c70ed748ae226ec81f12e8f21ece9468a29cbd3a233c1b7757cfe4155c93cd5",
+      "pass": true
+    },
+    {
+      "SourceID": "P16_IV_NITSA_KIT",
+      "file": "D:\\NTE Research Audit Claude\\research\\v029_patch16\\stand_20261225_02\\delivery\\numeric_evidence.json",
+      "sha256": "1c70ed748ae226ec81f12e8f21ece9468a29cbd3a233c1b7757cfe4155c93cd5",
+      "pass": true
+    },
+    {
+      "SourceID": "P16_IV_E8Q",
+      "file": "D:\\NTE Research Audit Claude\\research\\v029_patch16\\stand_20261225_02\\delivery\\numeric_evidence.json",
+      "sha256": "1c70ed748ae226ec81f12e8f21ece9468a29cbd3a233c1b7757cfe4155c93cd5",
+      "pass": true
+    },
+    {
+      "SourceID": "P16_NTB_NITSA",
+      "file": "D:\\NTE Research Audit Claude\\research\\v029_patch16\\stand_20261225_02\\delivery\\numeric_evidence.json",
+      "sha256": "1c70ed748ae226ec81f12e8f21ece9468a29cbd3a233c1b7757cfe4155c93cd5",
+      "pass": true
+    },
+    {
+      "SourceID": "P16_NTB_E8Q",
+      "file": "D:\\NTE Research Audit Claude\\research\\v029_patch16\\stand_20261225_02\\delivery\\numeric_evidence.json",
+      "sha256": "1c70ed748ae226ec81f12e8f21ece9468a29cbd3a233c1b7757cfe4155c93cd5",
+      "pass": true
+    },
+    {
+      "SourceID": "P16_GW_E8Q",
+      "file": "D:\\NTE Research Audit Claude\\research\\v029_patch16\\stand_20261225_02\\delivery\\numeric_evidence.json",
+      "sha256": "1c70ed748ae226ec81f12e8f21ece9468a29cbd3a233c1b7757cfe4155c93cd5",
+      "pass": true
+    },
+    {
+      "SourceID": "P16R_PW_ARCS",
+      "file": "D:\\NTE Research Audit Claude\\research\\v029_patch16\\stand_20261225_02\\delivery\\CORRECTION_EVIDENCE.json",
+      "sha256": "d970c4b5e3f15899f5a74dfc8ddec1bcca11dcbfc1f065287a94883121b2e5a9",
+      "pass": true
+    },
+    {
+      "SourceID": "P16R_ICY_CONSOLE",
+      "file": "D:\\NTE Research Audit Claude\\research\\v029_patch16\\stand_20261225_02\\delivery\\CORRECTION_EVIDENCE.json",
+      "sha256": "d970c4b5e3f15899f5a74dfc8ddec1bcca11dcbfc1f065287a94883121b2e5a9",
+      "pass": true
+    },
+    {
+      "SourceID": "P16R_REVIEW",
+      "file": "D:\\NTE Research Audit Claude\\research\\v029_patch16\\stand_20261225_02\\delivery\\CORRECTION_EVIDENCE.json",
+      "sha256": "d970c4b5e3f15899f5a74dfc8ddec1bcca11dcbfc1f065287a94883121b2e5a9",
+      "pass": true
+    }
+  ],
+  "new_targets": 192,
+  "Zankou_main_dps_targets": 7,
+  "Zankou_sub_dps_targets": 7,
+  "Daffodill_A2_A3_A5_targets": 7,
+  "Nitsa_master_fields_empty": true,
+  "closed_gaps": [
+    "P16-A1A2-G02",
+    "P16-A1A2-G04"
+  ],
+  "conflicts_unchanged": true,
+  "character_components_unchanged": true,
+  "own_new_read_disagrees_with_review": false
+}

@@ -323,6 +323,20 @@ class ComparisonViewModel:
         if row is None:
             return T.NO_CHOICE
         level = self.ark_level.strip()
+        if level == '80' and row.get('Level') == '80':
+            from .inventory_fields import display_choice
+
+            return (
+                row['ArkName']
+                + ' · Stufe 80: Grund-ANG '
+                + str(row.get('BaseATK') or 'unbekannt')
+                + ' · '
+                + display_choice('stat_id', row.get('SecondaryStatID'), self.catalog)
+                + ' '
+                + str(row.get('SecondaryValue') or 'unbekannt').replace('.', ',')
+                + (' %' if row.get('Unit') == 'PERCENT_POINTS' else '')
+                + '. Werte unter Stufe 80 sind unbekannt.'
+            )
         if (
             level
             and int(level) == 80
@@ -573,35 +587,9 @@ class ComparisonViewModel:
         lines += ['', T.GUIDE]
         if not r['guide']:
             lines.append(T.NO_GUIDE)
-        for row in r['guide']:
-            status = (
-                T.GUIDE_WARNING
-                if row.get('SourceStatus') == 'NOT_VERIFIED_FOR_1_5'
-                else T.GUIDE_BASIS
-            )
-            label = {
-                'STAT_ATK': 'ANG',
-                'STAT_HP': 'LP',
-                'STAT_DEF': 'VER',
-                'STAT_CRIT_RATE': 'Krit-Rate',
-                'STAT_CRIT_DMG': 'Krit-Schaden',
-                'STAT_CYCLE_INTENSITY': 'Zyklusstärke',
-            }.get(row.get('StatID'), 'Richtwert')
-            lines.append(
-                label
-                + ': '
-                + str(row.get('Minimum') or 'unbekannt')
-                + ' '
-                + str(row.get('Unit') or '')
-                + ' · '
-                + status
-            )
-            lines.append(
-                T.MESSAGES['source']
-                + str(row.get('Source') or row.get('SourceID') or 'unbekannt')
-                + ' · '
-                + str(row.get('RetrievedAtUTC') or T.MESSAGES['unknown_date'])
-            )
+        from .guide_display import guide_lines
+
+        lines += guide_lines(r['guide'], self.catalog)
         lines += ['', T.HINTS, T.ARK_WARNING]
         lines += [key + ': ' + value for key, value in r['errors'].items()]
         for message in engine.get('Diagnostics', []):
@@ -847,15 +835,9 @@ class ComparisonViewModel:
                 T.MESSAGES['proxy'] + engine['BaseProxyRatio'].replace('.', ',')
             )
         if r['guide']:
-            lines += ['', 'Guide']
-            lines.append(
-                T.GUIDE_WARNING
-                if any(
-                    row.get('SourceStatus') == 'NOT_VERIFIED_FOR_1_5'
-                    for row in r['guide']
-                )
-                else T.GUIDE_BASIS
-            )
+            from .guide_display import guide_lines
+
+            lines += ['', 'Guide'] + guide_lines(r['guide'], self.catalog)
         # Explanations are never inside the collapsible value section.
         full = self._full_display()
         lines += ['', full[full.index('\n' + T.HINTS + '\n') + 1 :]]

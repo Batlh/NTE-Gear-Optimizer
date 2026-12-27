@@ -1,0 +1,38 @@
+{
+  "revision": 0,
+  "status": "UNIT_CLARIFICATION_NOT_GAME_CONFIRMATION",
+  "affected_artifact": "numeric_evidence.json",
+  "affected_field": "scaling_observations[channel=NovaEnhancement].cap_multiple_of_Nitsa_BaseATK",
+  "original_value": "800",
+  "original_field_meaning": "MULTIPLIER_OF_BASE_ATK",
+  "source_checks": [
+    {
+      "SourceID": "P16_IV_NITSA_KIT",
+      "URL": "https://www.icy-veins.com/neverness-to-everness/nitsa-profile-skills",
+      "Locator": "Discovered Check / Nova Enhancement, web lines280",
+      "ObservedNumber": "800",
+      "ObservedUnitWord": "times",
+      "WebObservationRef": "turn97view0",
+      "EvidenceClass": "COMMUNITY_GUIDE_DATA"
+    },
+    {
+      "SourceID": "P16_PW_NITSA",
+      "URL": "https://www.prydwen.gg/neverness-to-everness/characters/nitsa",
+      "Locator": "Passive Discovered Check, web lines142",
+      "ObservedNumber": "800",
+      "ObservedUnitWord": "times",
+      "WebObservationRef": "turn97view1",
+      "EvidenceClass": "COMMUNITY_GUIDE_DATA",
+      "SourcePatch": "1.6"
+    }
+  ],
+  "clarified_value": "800",
+  "clarified_unit": "DIMENSIONLESS_MULTIPLIER_OF_NITSA_BASE_ATK",
+  "is_percent": false,
+  "percent_value": null,
+  "qualification": "Beide erneut gelesenen Guides nennen ausdrücklich times, nicht Prozent. Das frühere Feld meinte daher800fach und wird nicht auf8fach oder800Prozent umgedeutet. Ob die Guide-Einheit das Spiel richtig wiedergibt, ist ohne Spielbeleg weiterhinUNVERIFIED; keine Zahl allein aus Plausibilität ändern. Der12%-Anteil bezieht sich auf währendNova erlittenenSchaden und ist eine getrennteGröße.",
+  "independence": "Unabhängigkeit der beidenGuide-Datenketten nicht bewiesen.",
+  "game_countercheck": "UNVERIFIED",
+  "existing_files_overwritten": false,
+  "verified_on_utc_date": "2026-12-25"
+}

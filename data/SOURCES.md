@@ -32,3 +32,14 @@ claim that absent legacy targets have been rechecked. Below-Lv80 Ark curve is un
 - BASE_XLSX: builder/v028_n5c/NTE_Gear_Optimizer_v0.28.xlsx (retrieved 2026-11-25T21:48:59.065752+00:00; FROZEN_PRODUCT_BASELINE; patch 1.4_TARGET)
 - LOCAL_RESEARCH: LOCAL:AUFTRAG_RESEARCH_PATCH15_v029.md (retrieved 2026-11-25T22:17:12.638770+00:00; LOCAL_ANALYSIS; patch NOT_APPLICABLE)
 - IV_ECHO: https://www.icy-veins.com/neverness-to-everness/weapons/echoes-on-hold (retrieved 2026-11-25T21:37:50.705Z; COMMUNITY_GUIDE_DATA; patch UNVERIFIED)
+
+## Patch 1.6 (Phase 2D-3)
+
+`patch_1_6_r1/source/MANIFEST.tsv` binds the accepted research delivery (59 files,
+manifest SHA-256 F0DD7C8FEF3E1387790B34DD3BFF9C2CC8EA131CE5422EE73AC909262C044C92).
+`tools/import_patch16.py` normalizes approved stat aliases before choosing the newest
+observation per profile/stat. It produces 192 targets, 32 profiles, 27 characters;
+the 74 performance branches remain historical 1.4 data, unverified for 1.6.
+Guide target freshness does not verify their full bonus basis or those branches.
+Missing values remain unknown; lower-level e8=Q# values are not interpolated.
+The original 1.5 package and 1.4 reference dataset remain unchanged.

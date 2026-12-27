@@ -217,7 +217,13 @@ def test_review_stamp_is_provenance_never_an_extra_calculation_gate(
     catalog, stamp, expected
 ):
     doc = sample(catalog)
-    if stamp is not None:
+    if stamp is None:
+        doc['records'][0]['data_stamp'] = {
+            'package_id': 'NTE_PATCH_' + catalog['Patch'],
+            'package_sha256': catalog['PayloadSHA256'],
+        }
+        doc['records'][0] = seal(doc['records'][0])
+    else:
         doc['records'][0]['data_stamp'] = stamp
         doc['records'][0] = seal(doc['records'][0])
     result = I.validate_file(canonical(doc), catalog=catalog)

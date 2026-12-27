@@ -71,6 +71,7 @@ class SettingsMenu:
                         store.records,
                         store.archived,
                         getattr(self.app.vm, 'item_' + slot),
+                        checksum_matches=store.checksum_matches,
                     )
                     piece = next(
                         (r for r in store.records if r['id'] == ref['item_id']), None
@@ -440,7 +441,7 @@ class SettingsMenu:
 
         launch()
 
-    def show_messages(self, title, messages, *, summary=None):
+    def show_messages(self, title, messages, *, summary=None, on_close=None):
         entries = [
             (str(i + 1) + '. ' + message[:200], str(i))
             for i, message in enumerate(messages)
@@ -454,12 +455,17 @@ class SettingsMenu:
                 [
                     (
                         'Zurück',
-                        lambda: self.show_messages(title, messages, summary=summary),
+                        lambda: self.show_messages(
+                            title, messages, summary=summary, on_close=on_close
+                        ),
                     )
                 ],
             ),
             close_label='Schließen',
             summary=summary,
+            inventory_pool=True,
+            private=True,
+            on_cancel=on_close,
         )
 
     def import_payload(self, payload):

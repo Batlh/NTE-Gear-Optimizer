@@ -59,16 +59,13 @@ def test_unknown_irrelevant_hp_does_not_block_atk_or_crit(module):
     assert r['inputs']['ScaleDirect'] is None and r['inputs']['CritRatePP'] == '4'
 
 
-def test_no_guessed_cycle_alias(module):
+def test_review_approved_cycle_alias(module):
     module['substats'][0]['stat_id']['value'] = 'STAT_CYCLE'
     module['substats'][0]['value']['value'] = '20'
     module['substats'][0]['unit']['value'] = 'FLAT'
     r = adapt(module)
-    assert r['inputs']['CycleIntensity'] is None
-    assert any(
-        'STAT_CYCLE' in line and 'nicht in diesen Vergleich' in line
-        for line in r['notes']
-    )
+    assert r['inputs']['CycleIntensity'] == '20'
+    # 2D-3 Review now explicitly approves the formerly unknown relationship.
 
 
 def test_element_only_with_explicit_profile_stat_identity():

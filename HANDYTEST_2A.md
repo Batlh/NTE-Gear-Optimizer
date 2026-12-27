@@ -601,3 +601,16 @@ Teststand, keine Release-Freigabe. Die folgenden Punkte ersetzen für diesen Sta
 - App ↔ Web Plan-Dateien austauschen. Dateigrenzen: 5 MiB, 1.000 Pläne, Tiefe 20; kein stilles Kürzen und kein Überschreiben.
 - Web: Tippen, Maus-/Fingerziehen, Tastatur mit Pfeilen/Enter/Escape; Abbruch bei Fokus-/Tabwechsel setzt nichts. Vergleich/Inventar/Pläne in zwei Tabs: alter Tab darf neueren Stand nicht überschreiben, Hinweis fordert Neuladen.
 - Web offline neu öffnen, Schrift/Zoom 200 %, 320/412/900/1280 px und 2.000 Stücke prüfen. WebKit-Fälle ohne echte Abbruch-API bleiben ausdrücklich OPEN bis realem Gerätetest.
+
+## Phase 2D-3 – Gerätetest nach Review
+
+Noch kein Samsung-Nachweis für diesen Stand. Test-APK nur nach Review installieren,
+als Update ohne Deinstallation. Nitsa, Exe, Daffodill Erwachen 2+/A3/A5 und e8=Q#
+prüfen; unbekannte Werte sperren keine unabhängigen Eingaben. Zyklusstärke aus
+Modul/Kassette übernehmen und in der Konsolensumme gegenprüfen. Richtwerte nach
+Profil, Quelle und Datum lesen. Alte Stücke bleiben bis zur ausdrücklichen
+Datenstand-Übernahme vorläufig; Archiv und Schnappschüsse nach Übernahme prüfen.
+Web: Eingaben und Konsole mit 2.000 Stücken, Raster/Listensicht, Scrollposition,
+Fokus, zweiter Tab, große Importergebnisse und verständliche Hinweise prüfen.
+Alte App-Versionen kennen neue 1.6-Kennungen eventuell nicht. In gemischten Dateien
+bleiben bekannte Datensätze erhalten. Exporte werden nicht rückwärts umgeschrieben.

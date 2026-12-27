@@ -129,7 +129,7 @@ def test_zero_negative_and_comma_critical_swap_match_contract():
 
 def test_source_unknowns_and_legacy_guide_notice():
     vm = ready_model()
-    assert len(vm.catalog['Characters']) == 26
+    assert len(vm.catalog['Characters']) == 27
     vm.choose_ark('ARK_ECHOES_ON_HOLD')
     vm.ark_level = '79'
     assert 'Grundwert unbekannt' in vm.ark_summary()
@@ -139,9 +139,9 @@ def test_source_unknowns_and_legacy_guide_notice():
     vm.choose_character('ADLER')
     vm.choose_profile('BUILD_ADLER_DEFAULT')
     assert any(
-        r['SourceStatus'] == 'NOT_VERIFIED_FOR_1_5' for r in vm.catalog['GuideTargets']
+        r['BasisStatus'] == 'BASIS_UNVERIFIED' for r in vm.catalog['GuideTargets']
     )
-    assert 'für 1.5 nicht geprüft' in vm.display()
+    assert 'Stand 1.4' in vm.display() and 'ungeprüft' in vm.display()
 
 
 def test_identity_changes_cannot_reuse_another_characters_total_or_scale():

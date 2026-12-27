@@ -1,0 +1,9 @@
+{
+  "SourceID": "P16_NGA_ACCESS",
+  "URL": "https://bbs.nga.cn/read.php?tid=46659382",
+  "ObservedAtUTC": "2026-12-25T21:22:51.354884+00:00",
+  "EvidenceClass": "BROWSER_ACCESS_OBSERVATION",
+  "Result": "ERROR_15_GUEST_CANNOT_ACCESS",
+  "ValuesRetrieved": false,
+  "Disposition": "Keinen Weiterleitungs-/Loginlink geklickt; erforderlicher Nutzerklick fehlt. A1 Grundwerte bleiben UNVERIFIED; andere Aufgaben weiter."
+}

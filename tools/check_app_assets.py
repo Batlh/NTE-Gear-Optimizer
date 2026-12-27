@@ -42,7 +42,7 @@ catalog = json.loads(
         encoding='utf-8'
     )
 )
-assert len(catalog['Characters']) == 26 and len(catalog['Branches']) == 74
+assert len(catalog['Characters']) == 27 and len(catalog['Branches']) == 74
 assert 'python3==3.14.2,hostpython3==3.14.2' in (root / 'buildozer.spec').read_text(
     encoding='utf-8'
 )

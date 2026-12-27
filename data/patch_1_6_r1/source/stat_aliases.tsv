@@ -1,0 +1,3 @@
+AliasStatID	CanonicalStatID	Evidence	SourceID	RetrievedAtUTC	EvidenceClass	SourcePatch
+STAT_CYCLE	STAT_CYCLE_INTENSITY	Review M01: same Prydwen Cycle Intensity values Adler 50, Blackbird 100, Zankou 200 as existing _INTENSITY fields.	P16R_REVIEW	2026-12-25T22:10:38.277672+00:00	INDEPENDENT_REVIEW_DECISION	1.6
+STAT_BREAK	STAT_BREAK_INTENSITY	Review M01: same Prydwen Break Intensity value Adler 75 as existing _INTENSITY field.	P16R_REVIEW	2026-12-25T22:10:38.277672+00:00	INDEPENDENT_REVIEW_DECISION	1.6

@@ -281,7 +281,9 @@ def _validate_record(raw, *, catalog):
             ):
                 reject('INV-V02', 'Einheit passt nicht zur Stat-ID: ' + path)
     if kind in ('MODULE', 'CARTRIDGE'):
-        stats = [fact_value(s.get('stat_id')) for s in raw['substats']]
+        from .stat_aliases import canonical_stat
+
+        stats = [canonical_stat(fact_value(s.get('stat_id'))) for s in raw['substats']]
         if len([v for v in stats if v is not None]) != len(
             set(v for v in stats if v is not None)
         ):
@@ -357,7 +359,7 @@ def _validate_record(raw, *, catalog):
         r['SetID'] for r in e['patch15_sets']
     }
     arks = {r['ArkID'] for r in e['legacy_arks']} | {
-        r['ArkID'] for r in e['patch15_arks']
+        r['ArkID'] for r in e['patch15_arks'] + e.get('patch16_arks', [])
     }
     for path, node in walk(raw):
         if not isinstance(node, dict):
@@ -550,7 +552,9 @@ def validate_file(
                 ark = next(
                     (
                         v
-                        for v in evidence()['legacy_arks'] + evidence()['patch15_arks']
+                        for v in evidence()['legacy_arks']
+                        + evidence()['patch15_arks']
+                        + evidence().get('patch16_arks', [])
                         if v['ArkID'] == ark_id
                     ),
                     None,

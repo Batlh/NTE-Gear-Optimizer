@@ -1,0 +1,48 @@
+{
+  "Revision": 0,
+  "ObservedAtUTC": "2026-12-25T21:28:35.071011+00:00",
+  "AdditionalCharacters": [
+    "Adler",
+    "Baicang",
+    "Chaos",
+    "Chiz",
+    "Daffodill",
+    "Edgar",
+    "Fadia",
+    "Haniel",
+    "Hathor",
+    "Hotori",
+    "Iroi",
+    "Jiuyuan",
+    "Lacrimosa",
+    "Linko",
+    "Mint",
+    "Nanally",
+    "Sakiri",
+    "Shinku",
+    "Skia",
+    "Zankou",
+    "Zero",
+    "Aurelia"
+  ],
+  "AllExisting26GuideTargetsObserved": true,
+  "Nitsa": "Other agent A1",
+  "PriorityIncomplete": [
+    "Mint has trailing >; not completed",
+    "Zankou source labels do not unambiguously bind both sequences; no winner/mapping invented"
+  ],
+  "VariantNotes": {
+    "DAFFODILL": "A0 vs Awakening2+ (slots A3/A5), separate; unbound new variant profile blank",
+    "ZERO": "Rain and DayOff separate targets and priorities"
+  },
+  "Unparsed": [],
+  "NoCharacterSkippedForTargetReading": true,
+  "DeclaredPatchMissing": [
+    "SourcePatch UNVERIFIED on sources with no captured explicit patch label; last-updated date retained"
+  ],
+  "RemainingA4Gaps": [
+    "All target TeamSolo contexts remain unverified where source does not bind them",
+    "Complete exact level/ascension curves below80 for Echoes andDotted remain unverified",
+    "Ingame release verification Exe/Dotted still absent; ordinary current guide observations are not an ingame screenshot"
+  ]
+}

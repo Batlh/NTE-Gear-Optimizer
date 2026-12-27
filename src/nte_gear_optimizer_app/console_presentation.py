@@ -30,7 +30,7 @@ class ConsolePresentation:
             self.titles = {k: v for k, v in self.titles.items() if k in live}
         return self.cached_rows
 
-    def summary(self, plan, records, archived=()):
+    def summary(self, plan, records, archived=(), *, checksum_matches=None):
         placed = {p['item_id'] for p in plan['placements']}
         relevant = [r for r in records if r['id'] in placed]
         key = (
@@ -40,6 +40,19 @@ class ConsolePresentation:
         )
         if key != self.summary_key:
             self.cached_summary = C.plan_summary(plan, relevant, archived)
+            if checksum_matches:
+                by_id = {r['id']: r for r in relevant}
+                old = {p['item_id']: p['item_checksum'] for p in plan['placements']}
+                self.cached_summary['notes'] = [
+                    n
+                    for n in self.cached_summary['notes']
+                    if not (
+                        n['status'].startswith('Werte geändert')
+                        and n['item_id'] in by_id
+                        and checksum_matches(old[n['item_id']], by_id[n['item_id']])
+                    )
+                ]
+
             self.summary_key = key
         return self.cached_summary
 

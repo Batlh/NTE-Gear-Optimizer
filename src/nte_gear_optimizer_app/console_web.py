@@ -83,7 +83,12 @@ class WebConsole:
                 self.presentation.entries(rows, self.selected), rows
             )
         ]
-        summary = self.presentation.summary(plan, records, archived)
+        summary = self.presentation.summary(
+            plan,
+            records,
+            archived,
+            checksum_matches=self.storage.inventory.checksum_matches,
+        )
         result['summary'] = summary
         result['totals'] = [
             {
@@ -143,6 +148,9 @@ class WebConsole:
             }
         if action == 'import':
             result = import_plans(self.store, message['text'].encode('utf-8'))
+            from .presentation_messages import displayed_rows
+
+            result = {**result, 'rows': displayed_rows(result['rows'])}
             self.selected = None
             return self.state() | {'import_result': result}
         if action == 'new':

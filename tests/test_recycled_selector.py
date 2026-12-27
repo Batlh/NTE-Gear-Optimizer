@@ -187,14 +187,14 @@ def test_current_app_constructor_and_selection_use_approved_unfiltered_catalog()
         namespace,
     )
     instance = namespace['ComparisonApp']()
-    assert len(instance.vm.catalog['Arks']) == 51
+    assert len(instance.vm.catalog['Arks']) == 52
     for character in [None] + [
         r['CharacterID'] for r in instance.vm.catalog['Characters']
     ]:
         rows, status = filter_arks(
             instance.vm.catalog['Arks'], character, instance.character_ark_type_mappings
         )
-        assert rows and (status == 'SOURCED_TYPE_FILTER' or len(rows) == 51)
+        assert rows and (status == 'SOURCED_TYPE_FILTER' or len(rows) == 52)
         for row in rows:
             shown = ark_display_name(row)
             from nte_gear_optimizer_app.ark_types import canonical_type

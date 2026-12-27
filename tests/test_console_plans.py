@@ -18,7 +18,7 @@ def item(identifier='one', shape='SHAPE_VERTICAL_2'):
 
 
 def test_26_characters_12_shapes_alias_and_empty_not_match():
-    assert len(C.geometry()['characters']) == 26 and len(C.geometry()['shapes']) == 12
+    assert len(C.geometry()['characters']) == 27 and len(C.geometry()['shapes']) == 12
     assert C.character_geometry('AKANE') == C.character_geometry('CHAR_AKANE_RIN')
     assert C.character_geometry(None) is None and C.character_geometry('') is None
     for r in C.geometry()['characters']:

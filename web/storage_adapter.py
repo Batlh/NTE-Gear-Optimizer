@@ -5,6 +5,7 @@ Only their resulting raw UTF-8 files cross the boundary to one IndexedDB
 transaction. An ACK advances the durable baseline; an aborted write does not.
 """
 
+from nte_gear_optimizer_app.presentation_messages import displayed_rows
 from copy import deepcopy
 import hashlib
 from pathlib import Path, PurePosixPath
@@ -30,7 +31,6 @@ class WebStorage:
         self.vm, self.directory, self.version = vm, Path(directory), version
         self.directory.mkdir(parents=True, exist_ok=True)
         self.baseline = {}
-        self.baseline_texts = {}
         self.pending = None
         self.emit = emit or (lambda value: None)
         self.import_control = None
@@ -48,8 +48,12 @@ class WebStorage:
             p.relative_to(self.directory).as_posix(): p.read_text(
                 encoding='utf-8', newline=''
             )
-            for p in sorted(self.directory.rglob('*'))
-            if p.is_file() and (scope != 'comparisons' or p.parent == self.directory)
+            for p in sorted(
+                self.directory.iterdir()
+                if scope == 'comparisons'
+                else self.directory.rglob('*')
+            )
+            if p.is_file()
         }
 
     @staticmethod
@@ -71,7 +75,6 @@ class WebStorage:
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(text, encoding='utf-8', newline='')
         self.baseline = self.hashes(files)
-        self.baseline_texts = dict(files)
         self.comparisons.load()
         if self.comparisons.current:
             S.restore(self.vm, self.comparisons.current['state'])
@@ -107,16 +110,12 @@ class WebStorage:
             'token': token,
             'files': changed,
             'removed': removed,
-            'expected': dict(self.baseline_texts),
         }
 
     def ack(self, token):
         if not self.pending or token != self.pending[0]:
             raise S.StorageError('Speicherbestätigung gehört nicht zum Vorgang')
         self.baseline = self.pending[1]
-        self.baseline_texts = {
-            n: t for n, t in self.raw_files().items() if n in self.baseline
-        }
         self.pending = None
 
     def autosave(self, *, edited):
@@ -138,6 +137,7 @@ class WebStorage:
                 self.inventory.records,
                 self.inventory.archived,
                 getattr(self.vm, 'item_' + slot),
+                checksum_matches=self.inventory.checksum_matches,
             )
         return {
             'warnings': warning,
@@ -199,7 +199,7 @@ class WebStorage:
                 counts = summary_counts(result['summary'])
                 return {
                     'view': 'import_result',
-                    'rows': result['summary'],
+                    'rows': displayed_rows(result['summary']),
                     'counts': counts,
                     'summary': summary_text(counts),
                     'progress': self.import_control.snapshot(),
@@ -249,9 +249,16 @@ class WebStorage:
                 else [self.comparisons.export()]
             )
             return {'files': [p.decode('utf-8') for p in chunks]}
+        elif op == 'store_inventory_adopt_all':
+            return {
+                'adopted': self.inventory.adopt_all_data_stamps(
+                    confirmed=message.get('confirmed', False)
+                )
+            }
         elif op == 'store_inventory_index':
             archived = message.get('archived', False)
             return {
+                'stamp_count': self.inventory.different_stamp_count(),
                 'rows': [
                     {
                         'id': r['id'],
@@ -262,7 +269,7 @@ class WebStorage:
                     for r in self.inventory.all_records()
                     if (r['id'] in self.inventory.archived) == archived
                     and (not message.get('kind') or r['record_type'] == message['kind'])
-                ]
+                ],
             }
         elif op == 'store_draft':
             record = (
@@ -370,7 +377,7 @@ class WebStorage:
         self.plan = None
         return {
             'view': 'import_result',
-            'rows': rows,
+            'rows': displayed_rows(rows),
             'counts': counts,
             'summary': summary_text(counts),
             'progress': self.import_control.snapshot(),

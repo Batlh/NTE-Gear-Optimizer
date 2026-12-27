@@ -152,8 +152,14 @@ class InventoryMenu:
 
     def _menu(self):
         self.settings.popup(
-            'Inventar',
+            'Inventar'
+            + (
+                f' – {self.store.different_stamp_count()} Stücke mit anderem Datenstand'
+                if self.store.different_stamp_count()
+                else ''
+            ),
             [
+                ('Alle auf aktuellen Datenstand übernehmen', self.confirm_adopt_all),
                 ('Konsole planen', self.console.enter),
                 ('Module', lambda: self.type_menu('MODULE')),
                 ('Kassetten', lambda: self.type_menu('CARTRIDGE')),
@@ -225,7 +231,13 @@ class InventoryMenu:
         for r in rows:
             # Identical rolls remain visibly separate physical pieces.
             marker = (
-                '⚠ ' if r['modified'] or self.store.diagnostics.get(r['id']) else ''
+                '⚠ '
+                if r['modified']
+                or any(
+                    w.get('code') != 'INV-T03'
+                    for w in self.store.diagnostics.get(r['id'], [])
+                )
+                else ''
             )
             entries.append(
                 (
@@ -646,6 +658,22 @@ class InventoryMenu:
             choose_char,
         )
 
+    def confirm_adopt_all(self):
+        count = self.store.different_stamp_count()
+        self.settings.popup(
+            f'{count} Stücke einschließlich Archiv auf aktuellen Datenstand übernehmen?',
+            [
+                (
+                    'Übernahme bestätigen',
+                    lambda: self.p.submit(
+                        lambda: self.store.adopt_all_data_stamps(confirmed=True),
+                        lambda _: self._menu(),
+                    ),
+                ),
+                ('Abbrechen', self._menu),
+            ],
+        )
+
     def confirm_adopt(self, record):
         self.settings.popup(
             'Stück ausdrücklich auf aktuellen Datenstand übernehmen?',
@@ -746,7 +774,11 @@ class InventoryMenu:
 
             inputs = getattr(self.app.vm, 'item_' + slot)
             state = reference_status(
-                ref, self.store.records, self.store.archived, inputs
+                ref,
+                self.store.records,
+                self.store.archived,
+                inputs,
+                checksum_matches=self.store.checksum_matches,
             )
             actions.insert(
                 0,

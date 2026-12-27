@@ -242,7 +242,12 @@ class ConsoleMenu:
         start = perf_counter()
         records = self.inventory.store.records
         archived = self.inventory.store.archived
-        self._summary = self.presentation.summary(self.plan, records, archived)
+        self._summary = self.presentation.summary(
+            self.plan,
+            records,
+            archived,
+            checksum_matches=self.inventory.store.checksum_matches,
+        )
         ch = C.character_geometry(self.plan['character_id'])
         name = ch['name'] if ch else 'Charakter wählen'
         proof = (
@@ -480,8 +485,11 @@ class ConsoleMenu:
                 if n['status'] == 'Stück entfernt'
                 else n['status']
             )
-            for n in C.plan_summary(
-                self.plan, self.inventory.store.records, self.inventory.store.archived
+            for n in self.presentation.summary(
+                self.plan,
+                self.inventory.store.records,
+                self.inventory.store.archived,
+                checksum_matches=self.inventory.store.checksum_matches,
             )['notes']
             if n['item_id'] == identifier
         ]
@@ -544,8 +552,11 @@ class ConsoleMenu:
 
     def values(self):
         self.close()
-        r = C.plan_summary(
-            self.plan, self.inventory.store.records, self.inventory.store.archived
+        r = self.presentation.summary(
+            self.plan,
+            self.inventory.store.records,
+            self.inventory.store.archived,
+            checksum_matches=self.inventory.store.checksum_matches,
         )
         actions = [
             (label, self.show)
@@ -795,15 +806,23 @@ class ConsoleMenu:
         def done(result):
             data, error = result
             if error:
-                self.inventory.settings.popup(error, [('Schließen', self.show)])
+                from .presentation_messages import human_message
+
+                self.inventory.settings.popup(
+                    human_message(error), [('Schließen', self.show)]
+                )
                 return
-            actions = [
-                (r['name'] + ': ' + r['result'] + ' – ' + r['reason'], lambda: None)
-                for r in data['rows']
+            from .presentation_messages import displayed_rows
+
+            details = [
+                r['name'] + ': ' + r['display_result'] + ' – ' + r['display_reason']
+                for r in displayed_rows(data['rows'])
             ]
-            actions.append(('Schließen', self.show))
-            self.inventory.settings.popup(data['summary'], actions)
-            for button in self.app.active_debug[1].values():
-                button._nte_diagnostic_label = 'Konsole: Importergebnis'
+            self.inventory.settings.show_messages(
+                'Konsole – Importergebnis',
+                details,
+                summary=data['summary'],
+                on_close=self.show,
+            )
 
         self.inventory.p.submit(work, done)

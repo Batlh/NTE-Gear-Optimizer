@@ -1,0 +1,190 @@
+{
+  "program_revision": 1,
+  "selftests": {
+    "pass": true,
+    "negative_count": 13,
+    "results": [
+      {
+        "name": "baseline_mutation",
+        "expected_error": "BASELINE_PREFIX_CHANGED",
+        "detected": true,
+        "actual_errors": [
+          {
+            "code": "BASELINE_PREFIX_CHANGED",
+            "file": "characters.tsv"
+          }
+        ]
+      },
+      {
+        "name": "unknown_source",
+        "expected_error": "NEW_ROW_SOURCE_UNRESOLVED",
+        "detected": true,
+        "actual_errors": [
+          {
+            "code": "NEW_ROW_SOURCE_UNRESOLVED",
+            "file": "arks.tsv",
+            "row": 3,
+            "SourceID": "MISSING"
+          }
+        ]
+      },
+      {
+        "name": "future_object",
+        "expected_error": "FORBIDDEN_FUTURE_OBJECT",
+        "detected": true,
+        "actual_errors": [
+          {
+            "code": "FORBIDDEN_FUTURE_OBJECT",
+            "file": "characters.tsv",
+            "row": 4,
+            "column": "CharacterName",
+            "value": "Ellie"
+          },
+          {
+            "code": "FORBIDDEN_FUTURE_OBJECT",
+            "file": "characters.tsv",
+            "row": 4,
+            "column": "CharacterID",
+            "value": "CHAR_ELLIE"
+          }
+        ]
+      },
+      {
+        "name": "name_case",
+        "expected_error": "OFFICIAL_ARK_NAME_CHANGED",
+        "detected": true,
+        "actual_errors": [
+          {
+            "code": "OFFICIAL_ARK_NAME_CHANGED",
+            "file": "arks.tsv",
+            "row": 3,
+            "value": "E8=Q#"
+          }
+        ]
+      },
+      {
+        "name": "missing_target_profile",
+        "expected_error": "NEW_TARGET_PROFILE_MISSING",
+        "detected": true,
+        "actual_errors": [
+          {
+            "code": "NEW_TARGET_PROFILE_MISSING",
+            "file": "guide_targets.tsv",
+            "row": 2
+          }
+        ]
+      },
+      {
+        "name": "noncanonical_STAT_CYCLE",
+        "expected_error": "NEW_TARGET_NONCANONICAL_STAT",
+        "detected": true,
+        "actual_errors": [
+          {
+            "code": "NEW_TARGET_NONCANONICAL_STAT",
+            "file": "guide_targets.tsv",
+            "row": 2
+          }
+        ]
+      },
+      {
+        "name": "noncanonical_STAT_BREAK",
+        "expected_error": "NEW_TARGET_NONCANONICAL_STAT",
+        "detected": true,
+        "actual_errors": [
+          {
+            "code": "NEW_TARGET_NONCANONICAL_STAT",
+            "file": "guide_targets.tsv",
+            "row": 2
+          }
+        ]
+      },
+      {
+        "name": "duplicate_target_key",
+        "expected_error": "NEW_TARGET_DUPLICATE_KEY",
+        "detected": true,
+        "actual_errors": [
+          {
+            "code": "NEW_TARGET_DUPLICATE_KEY",
+            "file": "guide_targets.tsv",
+            "row": 3,
+            "key": [
+              "BUILD_TEST",
+              "STAT_CYCLE_INTENSITY",
+              "S1"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "missing_mixing_rank",
+        "expected_error": "E8_MIXING_COVERAGE_INVALID",
+        "detected": true,
+        "actual_errors": [
+          {
+            "code": "E8_MIXING_COVERAGE_INVALID",
+            "file": "ark_mixing.tsv"
+          }
+        ]
+      },
+      {
+        "name": "wrong_observed_mixing_value",
+        "expected_error": "E8_MIXING_VALUE_INVALID",
+        "detected": true,
+        "actual_errors": [
+          {
+            "code": "E8_MIXING_VALUE_INVALID",
+            "file": "ark_mixing.tsv",
+            "rank": "2",
+            "field": "CRIT_RATE"
+          }
+        ]
+      },
+      {
+        "name": "missing_blocked_cell",
+        "expected_error": "NITSA_BLOCKED_CELLS_INVALID",
+        "detected": true,
+        "actual_errors": [
+          {
+            "code": "NITSA_BLOCKED_CELLS_INVALID",
+            "file": "console_masks.tsv"
+          }
+        ]
+      },
+      {
+        "name": "wrong_usable_cell_count",
+        "expected_error": "NITSA_USABLE_COUNT_INVALID",
+        "detected": true,
+        "actual_errors": [
+          {
+            "code": "NITSA_USABLE_COUNT_INVALID",
+            "file": "console_masks.tsv"
+          }
+        ]
+      },
+      {
+        "name": "wrong_alias_mapping",
+        "expected_error": "STAT_ALIAS_MAPPING_INVALID",
+        "detected": true,
+        "actual_errors": [
+          {
+            "code": "STAT_ALIAS_MAPPING_INVALID",
+            "file": "stat_aliases.tsv"
+          }
+        ]
+      }
+    ]
+  },
+  "baseline_binding_errors": [],
+  "delivery": {
+    "pass": true,
+    "counts": {
+      "tsv_files": 36,
+      "baseline_prefixes": 27,
+      "new_rows_with_source": 487,
+      "operational_object_values": 5486,
+      "official_ark_rows": 1
+    },
+    "errors": []
+  },
+  "pass": true
+}

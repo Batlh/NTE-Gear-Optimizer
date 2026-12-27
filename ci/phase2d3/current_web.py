@@ -1,0 +1,216 @@
+"""CI-only real change -> Worker -> IndexedDB timing, current 2D-3 plus atomic revision and responsive console probes."""
+
+import os, sys, json, time, statistics, traceback
+from pathlib import Path
+
+assert os.environ.get('GITHUB_ACTIONS') == 'true'
+r = Path.cwd()
+sys.path[:0] = [str(r / 'tools'), str(r / 'src')]
+source = r / 'tools/test_web_browser.py'
+raw = source.read_text(encoding='utf-8')
+prefix = raw.split('\ntry:\n    prevent_test_driver_style_injection()', 1)[0]
+assert prefix != raw
+sys.argv = [
+    str(source),
+    'build/web-ci',
+    'build/d3_current_web',
+    'build/native-web-reference.json',
+]
+ns = {'__file__': str(source), '__name__': '_d3_timing'}
+exec(compile(prefix, str(source), 'exec'), ns)
+from d1_prepare_fixture import prepare
+from nte_gear_optimizer_app.inventory_store import InventoryStore
+from nte_gear_optimizer_app.legacy_reference import load_extended_catalog
+
+all_data = ns['out'] / 'source2000'
+all_data.mkdir()
+prepare(all_data)
+native = InventoryStore(
+    all_data, load_extended_catalog(), ns['metadata']['app_version']
+)
+native.load()
+assert len(native.records) == 2000
+results = []
+failure = None
+try:
+    with ns['sync_playwright']() as pw:
+        for browser_name in ['chromium', 'webkit']:
+            browser = getattr(pw, browser_name).launch()
+            for count in [100, 700, 2000]:
+                folder = ns['out'] / f'input_{count}_{browser_name}'
+                folder.mkdir()
+                store = InventoryStore(
+                    folder, load_extended_catalog(), ns['metadata']['app_version']
+                )
+                store.commit(records=native.records[:count])
+                files = {
+                    p.relative_to(folder).as_posix(): p.read_text(encoding='utf-8')
+                    for p in folder.rglob('*')
+                    if p.is_file()
+                }
+                context = browser.new_context(viewport={'width': 1280, 'height': 800})
+                page = context.new_page()
+                page.goto(ns['origin'] + '/')
+                ns['ready'](page)
+                page.evaluate(
+                    "async files=>{const io=await import('./database.js');const db=await io.openDatabase();await io.writeFiles(db,{files,removed:[],expected:{}});db.close();}",
+                    files,
+                )
+                page.reload()
+                ns['ready'](page)
+                page.evaluate(
+                    "async()=>{await window.__nte_rpc({op:'override',field:'ProfileType',value:'DAMAGE'});await window.__nte_rpc({op:'override',field:'ScalingStat',value:'ANG'});}"
+                )
+                page.locator('#next').click()
+                page.locator('input[data-group=current]').first.wait_for()
+                samples = []
+                for i in range(22):
+                    elapsed = page.evaluate(
+                        "async value=>{const input=document.querySelector('input[data-group=current]');const start=performance.now();input.value=String(value);input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));await window.__nte_idle();return performance.now()-start;}",
+                        1000 + i,
+                    )
+                    if i >= 2:
+                        samples.append(elapsed)
+                results.append(
+                    {
+                        'browser': browser_name,
+                        'inventory_count': count,
+                        'case': 'numeric_change_durable_worker_idb',
+                        'samples_ms': samples,
+                        'median_ms': statistics.median(samples),
+                        'target_ms': 50,
+                        'target_result': 'PASS'
+                        if statistics.median(samples) <= 50
+                        else 'OPEN',
+                        'scope': '20 actual DOM changes through Worker and durable IndexedDB ACK',
+                    }
+                )
+                page.screenshot(path=str(ns['out'] / f'{browser_name}_{count}.png'))
+                # Revision is checked and advanced in the very same transaction.
+                revision_cases = page.evaluate("""async()=>{
+                  const io=await import('./database.js'),a=await io.openDatabase(),b=await io.openDatabase();const cases=[];
+                  for(const file of ['comparisons.json','console_plans.json','inventory/current.json']){
+                    const snapshot=await io.readSnapshot(a);let next=await io.writeFiles(a,{files:{[file]:'synthetic'},removed:[],expected_revision:snapshot.revision});
+                    let conflict=false;try{await io.writeFiles(b,{files:{'other.json':'must not commit'},removed:[],expected_revision:snapshot.revision});}catch(e){conflict=e.code==='NTE_STALE_STORAGE';}
+                    const after=await io.readSnapshot(a);if(!conflict||after.files['other.json'])throw Error('Stale-tab isolation failed');
+                    await io.writeFiles(a,{files:snapshot.files,removed:Object.keys(after.files).filter(n=>!Object.hasOwn(snapshot.files,n)),expected_revision:next});cases.push({file,conflict});
+                  }a.close();b.close();return cases;
+                }""")
+                results.append(
+                    {
+                        'browser': browser_name,
+                        'case': 'all_domains_same_transaction_revision',
+                        'result': 'PASS',
+                        'rows': revision_cases,
+                    }
+                )
+                # Restore the page's acknowledged revision after deliberate external writes.
+                page.reload()
+                ns['ready'](page)
+                if count == 2000:
+                    # Preserve the input inventory and add only the synthetic existing plan.
+                    console_files = {
+                        p.relative_to(all_data).as_posix(): p.read_text(
+                            encoding='utf-8'
+                        )
+                        for p in all_data.iterdir()
+                        if p.is_file() and p.name.startswith('console_plans')
+                    }
+                    page.evaluate(
+                        "async files=>{const io=await import('./database.js'),db=await io.openDatabase(),s=await io.readSnapshot(db);await io.writeFiles(db,{files,removed:[],expected_revision:s.revision});db.close();}",
+                        console_files,
+                    )
+                    page.reload()
+                    ns['ready'](page)
+                    page.locator('#library').click()
+                    page.get_by_role('button', name='Konsole', exact=True).click()
+                    page.locator('#console-grid').wait_for()
+                    console_samples = []
+                    for index in range(22):
+                        page.locator('#console-list button').first.click()
+                        page.evaluate('async()=>await window.__nte_idle()')
+                        cell = page.locator('#console-grid button.console-valid').first
+                        assert cell.count()
+                        elapsed = cell.evaluate(
+                            'async e=>{const start=performance.now();e.click();await window.__nte_idle();return performance.now()-start;}'
+                        )
+                        if index >= 2:
+                            console_samples.append(elapsed)
+                        page.evaluate(
+                            "async()=>await window.__nte_rpc({op:'store_console_clear',confirmed:true})"
+                        )
+                        # Reopen through the actual menu; do not retain an obsolete presentation.
+                        page.locator('#close-library').click()
+                        page.locator('#library').click()
+                        page.get_by_role('button', name='Konsole', exact=True).click()
+                    results.append(
+                        {
+                            'browser': browser_name,
+                            'case': 'console_2000_durable_placement',
+                            'samples_ms': console_samples,
+                            'median_ms': statistics.median(console_samples),
+                            'target_ms': 150,
+                            'target_result': 'PASS'
+                            if statistics.median(console_samples) <= 150
+                            else 'OPEN',
+                        }
+                    )
+                    for width, height, zoom in [
+                        (412, 860, 1),
+                        (1280, 800, 1),
+                        (320, 667, 1),
+                        (1280, 800, 2),
+                    ]:
+                        page.set_viewport_size({'width': width, 'height': height})
+                        page.evaluate(
+                            '(z)=>document.documentElement.style.zoom=String(z)', zoom
+                        )
+                        page.wait_for_timeout(150)
+                        metrics = page.evaluate(
+                            """()=>{const body=document.getElementById('library-body'),board=document.getElementById('console-grid').getBoundingClientRect(),list=document.getElementById('console-list').getBoundingClientRect();return {horizontal:body.scrollWidth>body.clientWidth+1,board:board.toJSON(),list:list.toJSON(),viewport:{width:innerWidth,height:innerHeight}};}"""
+                        )
+                        assert not metrics['horizontal'], metrics
+                        if zoom == 1 and width >= 412:
+                            assert (
+                                metrics['board']['top'] >= 0
+                                and metrics['board']['bottom'] <= height
+                            ), metrics
+                            assert metrics['list']['height'] >= 96, metrics
+                        page.screenshot(
+                            path=str(
+                                ns['out'] / f'{browser_name}_console_{width}_{zoom}.png'
+                            )
+                        )
+                        results.append(
+                            {
+                                'browser': browser_name,
+                                'case': 'console_responsive',
+                                'result': 'PASS',
+                                'width': width,
+                                'zoom': zoom,
+                                'metrics': metrics,
+                            }
+                        )
+                    page.evaluate('()=>document.documentElement.style.zoom="1"')
+                context.close()
+            browser.close()
+except BaseException:
+    failure = traceback.format_exc()
+    raise
+finally:
+    with (ns['out'] / 'CURRENT_TIMING.json').open(
+        'w', encoding='utf-8', newline='\n'
+    ) as f:
+        f.write(
+            json.dumps(
+                {
+                    'status': 'FAIL' if failure else 'MEASURED',
+                    'failure': failure,
+                    'results': results,
+                    'commit': ns['metadata']['commit'],
+                },
+                indent=2,
+            )
+            + '\n'
+        )
+    ns['server'].shutdown() if 'server' in ns else None

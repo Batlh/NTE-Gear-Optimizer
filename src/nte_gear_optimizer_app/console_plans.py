@@ -237,7 +237,9 @@ def plan_summary(plan, records, archived=()):
         for path, node, active in components(record):
             if active is False:
                 continue
-            stat = fact_value(node.get('stat_id'))
+            from .stat_aliases import canonical_stat
+
+            stat = canonical_stat(fact_value(node.get('stat_id')))
             unit = fact_value(node.get('unit'))
             value = fact_value(node.get('value'))
             if stat is None or unit is None:

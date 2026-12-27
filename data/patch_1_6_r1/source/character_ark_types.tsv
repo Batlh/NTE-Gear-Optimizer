@@ -1,0 +1,2 @@
+CharacterID	ResearchCharacterID	CharacterName	ArkType	SourceID	Source	RecordedAtUTC	SourcePatch	EvidenceClass	DataStatus	SnapshotComparison	IdentityStatus	Note
+NITSA	CHAR_NITSA	Nitsa	Solid	P16_NITSA_CONSOLE	https://www.prydwen.gg/neverness-to-everness/characters/nitsa	2026-12-25T21:22:54Z	1.6	COMMUNITY_GUIDE_DATA	SINGLE_GUIDE_OBSERVED	NITSA_NOT_PRESENT_IN_BOUND_TYPE_ROWS	PROPOSED_NEW_CHARACTER_ID	Verglichen mit gebundenem REPO_SNAPSHOT-Mitglied; kein existierender Nitsa-Typ überschrieben.

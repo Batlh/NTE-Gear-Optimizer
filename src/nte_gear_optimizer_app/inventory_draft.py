@@ -7,6 +7,7 @@ import uuid
 
 from .comparison_storage import data_stamp, utc_now
 from .inventory_canonical import seal, integer_token, display_integer, display_number
+from .stat_aliases import canonical_stat
 from .inventory_codec import evidence, fact_value, validate_record, InventoryError
 
 
@@ -115,6 +116,11 @@ class RecordDraft:
 
     def set_value(self, path, value, *, integer=False, numeric=False):
         parent, key = pointer(self.record, path)
+        if key == 'stat_id' and canonical_stat(
+            parent[key].get('value')
+        ) == canonical_stat(value):
+            self.errors.pop(path, None)
+            return True
         if numeric or integer:
             self.raw_inputs[path] = str(value)
             text = str(value).strip().replace(',', '.')

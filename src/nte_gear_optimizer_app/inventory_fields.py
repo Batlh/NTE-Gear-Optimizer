@@ -1,15 +1,29 @@
 """Inventory form descriptors; every editable fact has an unknown option."""
 
 from .inventory_codec import evidence
+from .stat_aliases import canonical_stat, unique_stat_choices
 
 
 def fields(record, catalog):
     e = evidence()
 
     def field(path, label, kind='choice', choices=()):
-        return {'path': path, 'label': label, 'kind': kind, 'choices': list(choices)}
+        choices = list(choices)
+        if path.endswith('.stat_id'):
+            node = record
+            for part in path.split('.'):
+                node = node[int(part)] if isinstance(node, list) else node[part]
+            current = node.get('value')
+            if current is not None:
+                choices = [
+                    current
+                    if canonical_stat(value) == canonical_stat(current)
+                    else value
+                    for value in choices
+                ]
+        return {'path': path, 'label': label, 'kind': kind, 'choices': choices}
 
-    stats = sorted(
+    stats = unique_stat_choices(
         set(e['stat_units'])
         | {r['CanonicalID'] for r in e['registry'] if r['IDType'] == 'STAT'}
     )
@@ -69,7 +83,11 @@ def fields(record, catalog):
                 else stats
             )
             result += [
-                field(prefix + '.stat_id', label + ' – Stat', choices=sorted(allowed)),
+                field(
+                    prefix + '.stat_id',
+                    label + ' – Stat',
+                    choices=unique_stat_choices(allowed),
+                ),
                 field(prefix + '.value', label + ' – Wert', 'decimal'),
             ]
     for sub in record.get('substats', []):
@@ -106,10 +124,10 @@ def display_choice(path, value, catalog):
         'STAT_CRIT_DMG': 'Krit-Schaden',
         'STAT_UNIVERSAL_DMG': 'Allgemeiner Schaden',
         'STAT_HEALING': 'Heilungsbonus',
-        'STAT_BREAK': 'Bruchstärke (Paket)',
-        'STAT_BREAK_INTENSITY': 'Bruchstärke (Altbestand)',
-        'STAT_CYCLE': 'Zyklusstärke (Paket)',
-        'STAT_CYCLE_INTENSITY': 'Zyklusstärke (Altbestand)',
+        'STAT_BREAK': 'Bruchstärke',
+        'STAT_BREAK_INTENSITY': 'Bruchstärke',
+        'STAT_CYCLE': 'Zyklusstärke',
+        'STAT_CYCLE_INTENSITY': 'Zyklusstärke',
         'STAT_ANIMA_DMG': 'Anima-Schaden',
         'STAT_CHAOS_DMG': 'Chaos-Schaden',
         'STAT_COSMOS_DMG': 'Cosmos-Schaden',

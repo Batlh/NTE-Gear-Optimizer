@@ -4,6 +4,7 @@ import json, os, subprocess, time, traceback
 
 os.environ['NTE_A3_OUTPUT_DIR'] = 'build/a9_filter_android'
 import a3_android_common as ui
+from ci_catalog_expectations import EXPECTED_ARK_IDS, assert_complete_ark_choices
 
 records = []
 failure = None
@@ -93,8 +94,8 @@ try:
     target('Alle Arks anzeigen', rect, s)
     ui.tap(rect, s)
     s = open_arks()
-    assert len([r for r in s['modal']['rows'] if r['id'] is not None]) == 51
-    records.append({'case': 'SHOW_ALL_OVERRIDE', 'count': 51})
+    assert_complete_ark_choices(s['modal']['rows'])
+    records.append({'case': 'SHOW_ALL_OVERRIDE', 'count': len(EXPECTED_ARK_IDS)})
     ui.tap(s['modal']['cancel'], s)
     rect, s = ui.reach(
         lambda s: s['ark_filter']['toggle_rect'], lambda s: s['page_scroll']
@@ -105,8 +106,8 @@ try:
     # Actual no-choice selection, no programmatic VM write.
     ui.choose('Charakter', None)
     s = open_arks()
-    assert len([r for r in s['modal']['rows'] if r['id'] is not None]) == 51
-    records.append({'case': 'NO_CHARACTER_UNFILTERED', 'count': 51})
+    assert_complete_ark_choices(s['modal']['rows'])
+    records.append({'case': 'NO_CHARACTER_UNFILTERED', 'count': len(EXPECTED_ARK_IDS)})
     ui.tap(s['modal']['cancel'], s)
     for _ in range(3):
         s = ui.fresh()

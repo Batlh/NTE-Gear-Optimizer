@@ -2,6 +2,7 @@
 
 import json, os, subprocess, sys
 from pathlib import Path
+from ci_catalog_expectations import EXPECTED_ARK_IDS
 
 assert os.environ.get('GITHUB_ACTIONS') == 'true'
 out = Path('build/a9_catalog_recheck')
@@ -47,7 +48,9 @@ try:
 
             probe = decode_probe(log.stdout.decode('utf-8', errors='strict'))
             assert (
-                probe['step'] == 0 and len(probe['selectors']['Ark']['choices']) == 52
+                probe['step'] == 0
+                and len(probe['selectors']['Ark']['choices'])
+                == len(EXPECTED_ARK_IDS) + 1
             )
     status = 'PASS'
 finally:
@@ -69,7 +72,7 @@ finally:
                 'status': locals().get('status', 'FAIL'),
                 'records': records,
                 'keyboard': keyboard,
-                'scope': 'Same exact APK4d24d0e, original assertions unchanged. German configuration prepared by unchanged a7_prepare_locale. No runtime fix assumed from a passing repetition.',
+                'scope': 'Exact source-bound current APK; approved catalog determines expected choice count. German configuration prepared by unchanged a7_prepare_locale. No runtime fix assumed from a passing repetition.',
             },
             indent=2,
         )

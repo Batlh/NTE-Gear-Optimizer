@@ -9,6 +9,7 @@ import traceback
 import uuid
 
 import a3_android_common as ui
+from ci_catalog_expectations import EXPECTED_ARK_IDS, assert_complete_ark_choices
 
 out = ui.Path('build/a6_catalog_android')
 out.mkdir(parents=True, exist_ok=False)
@@ -188,7 +189,8 @@ try:
         assert all(
             'Typ:' in r['name'] for r in s['modal']['rows'] if r['id'] is not None
         )
-        s = list_to_last(s, 52, 'normal_arks')  # 51 sourced Arks + explicit no-choice
+        assert_complete_ark_choices(s['modal']['rows'])
+        s = list_to_last(s, len(EXPECTED_ARK_IDS) + 1, 'normal_arks')
         old_state = s['comparison_inputs']
         for kind, count in [('arks', 300), ('inventory', 100)]:
             s = command('--es', 'nte_ci_load_list', kind)

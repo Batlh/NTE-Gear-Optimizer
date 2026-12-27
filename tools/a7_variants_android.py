@@ -10,6 +10,7 @@ import traceback
 import uuid
 from android_ime_state import current_editor_input_type
 import a3_android_common as ui
+from ci_catalog_expectations import assert_complete_ark_choices
 from nte_gear_optimizer_app.render_variants import VARIANT_LABELS, combination_key
 
 PKG = 'io.github.batlh.nte_gear_optimizer'
@@ -387,7 +388,7 @@ try:
     )
     ui.tap(rect, s)
     s = idle()
-    assert len(s['modal']['rows']) == 52
+    assert_complete_ark_choices(s['modal']['rows'])
     s = measure('ark', combo)
     ui.tap(s['modal']['cancel'], s)
     idle_measurement()

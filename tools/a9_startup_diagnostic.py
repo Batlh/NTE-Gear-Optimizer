@@ -1,6 +1,6 @@
 """Read exact source-bound APK startup on isolated CI, never user desktop."""
 
-import hashlib, json, os, subprocess, time
+import hashlib, io, json, os, subprocess, tarfile, time, zipfile
 from pathlib import Path
 
 assert os.environ.get('GITHUB_ACTIONS') == 'true'
@@ -8,11 +8,23 @@ out = Path('build/a9_startup_diagnostic')
 out.mkdir(parents=True, exist_ok=False)
 probe = json.loads(Path('build/a3_probe_apk.json').read_text(encoding='utf-8'))
 apk = Path(probe['apk'])
-assert (
-    hashlib.sha256(apk.read_bytes()).hexdigest().upper()
-    == '5090D5A9A17BF33EF60DD6C1A766FCC20D3AB11D4220A2E0EE451C1E8520496D'
-)
-assert probe['metadata']['commit'] == '4d24d0e9cbc3faed16caabcbb0a19dc8f64ab5e4'
+# The preceding fetcher checks the complete current runtime AND native build
+# input manifests. A byte-identical earlier build is valid; a historical commit
+# or APK digest literal would contradict that current-source contract.
+assert probe['test_driver_commit'] == os.environ['GITHUB_SHA']
+assert probe['metadata']['emulator_test_only'] is True
+assert probe['artifact']['workflow_run']['head_branch'] == 'v029-phase2a'
+with zipfile.ZipFile(apk) as package:
+    assert package.testzip() is None
+    with tarfile.open(
+        fileobj=io.BytesIO(package.read('assets/private.tar')), mode='r:*'
+    ) as staged:
+        metadata = json.load(staged.extractfile('BUILD_METADATA.json'))
+        assert metadata == probe['metadata']
+        for name, digest in metadata['files'].items():
+            member = staged.extractfile(name)
+            assert member is not None, ('missing staged source', name)
+            assert hashlib.sha256(member.read()).hexdigest() == digest, name
 
 
 def adb(*args):

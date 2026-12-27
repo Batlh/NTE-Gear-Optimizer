@@ -262,10 +262,23 @@ class Probe(Base):
             lambda: any(p['id'] == 'synthetic-receive' for p in c.store.plans),
             'Console import receive',
         )
-        yield 0.4
-        self.active_debug[0].dismiss()
-        self.active_debug = None
-        self.settings_menu.save_as()
+        yield from self.wait(
+            lambda: (
+                self.active_selector
+                and self.active_selector[0] == 'Konsole – Importergebnis'
+                and bool(self.active_selector[2].rendered_rows())
+            ),
+            'Virtual plan import result',
+        )
+        assert len(self.active_selector[2].entries) == 1
+        assert 'übernommen' in self.active_selector[2].entries[0][0]
+        self.click(self.active_selector[3])
+        yield from self.wait(lambda: self.active_selector is None, 'Close import list')
+        yield 0.2
+        self.click(c.plan_button)
+        yield from self.action('Zurück zum Inventar')
+        yield from self.action('Zurück')
+        yield from self.action('Vergleich speichern unter')
         yield 0.2
         widget = self.settings_menu.name_input
         self.click(widget)

@@ -36,6 +36,53 @@ try:
     with ns['sync_playwright']() as pw:
         for browser_name in ['chromium', 'webkit']:
             browser = getattr(pw, browser_name).launch()
+            # Actual rendered guide cards, in addition to the source/worker checks.
+            import re
+
+            for character, label in [
+                ('AKANE', 'Akane Rin'),
+                ('ZERO', 'Zero'),
+                ('NITSA', 'Nitsa'),
+            ]:
+                guide_context = browser.new_context(
+                    viewport={'width': 390, 'height': 844}
+                )
+                guide_page = guide_context.new_page()
+                guide_page.goto(ns['origin'] + '/')
+                ns['ready'](guide_page)
+                guide_page.get_by_role('button', name=re.compile('^Charakter:')).click()
+                guide_page.locator('#search').fill(label)
+                guide_page.locator('#options button').filter(
+                    has_text=label
+                ).first.click()
+                ns['until'](
+                    guide_page,
+                    'window.__nte_state().character_id===' + json.dumps(character),
+                )
+                guide_page.evaluate(
+                    "async()=>{await window.__nte_rpc({op:'choose',field:'profile',value:null});await window.__nte_rpc({op:'override',field:'ProfileType',value:'DAMAGE'});await window.__nte_rpc({op:'override',field:'ScalingStat',value:'ANG'});}"
+                )
+                for step in [1, 2, 3]:
+                    guide_page.locator('#next').click()
+                    ns['until'](guide_page, f'window.__nte_state().step==={step}')
+                text = guide_page.locator('#content').inner_text()
+                assert (
+                    'Prydwen' in text and '25.12.2026' in text and 'Stand 1.4' in text
+                )
+                assert 'STAT_' not in text and 'BUILD_' not in text
+                guide_page.screenshot(
+                    path=str(ns['out'] / f'{browser_name}_guide_{character}.png'),
+                    full_page=True,
+                )
+                results.append(
+                    {
+                        'browser': browser_name,
+                        'case': 'guide_card_rendered',
+                        'character': character,
+                        'result': 'PASS',
+                    }
+                )
+                guide_context.close()
             for count in [100, 700, 2000]:
                 folder = ns['out'] / f'input_{count}_{browser_name}'
                 folder.mkdir()

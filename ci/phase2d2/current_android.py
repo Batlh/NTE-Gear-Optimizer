@@ -168,14 +168,20 @@ try:
     assert ns['ns']['document'](Path(paths[-1]).name), (
         'Native provider could not select exported plan'
     )
-    wait(
+    state = wait(
         lambda s: (
-            bool(s.get('debug'))
-            and any('Schließen' == key for key in s['debug']['buttons'])
+            s.get('modal', {}).get('title') == 'Konsole – Importergebnis'
+            and s['modal'].get('entry_count') == 1
+            and bool(s['modal'].get('rows'))
         ),
-        'Import result summary',
+        'Import result list and row',
     )
-    action('Schließen')
+    outcome = state['modal']['rows'][0]['name']
+    assert 'übersprungen' in outcome and 'Gleicher Inhalt' in outcome, outcome
+    ns['capture']('native_import_result_list')
+    ui.tap(state['modal']['cancel'], state)
+    state = wait(lambda s: bool(s.get('console')), 'Console after result close')
+    assert state['console']['plan']['name'] == plan_name
     checks.append({'case': 'NATIVE_PROVIDER_EXPORT_IMPORT_NOOP', 'result': 'PASS'})
     home()
     ns['settings']()

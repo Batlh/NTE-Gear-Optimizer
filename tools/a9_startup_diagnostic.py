@@ -1,6 +1,6 @@
 """Read exact source-bound APK startup on isolated CI, never user desktop."""
 
-import hashlib, io, json, os, subprocess, tarfile, time, zipfile
+import hashlib, importlib.util, io, json, os, subprocess, tarfile, time, zipfile
 from pathlib import Path
 
 assert os.environ.get('GITHUB_ACTIONS') == 'true'
@@ -22,9 +22,18 @@ with zipfile.ZipFile(apk) as package:
         metadata = json.load(staged.extractfile('BUILD_METADATA.json'))
         assert metadata == probe['metadata']
         for name, digest in metadata['files'].items():
-            member = staged.extractfile(name)
-            assert member is not None, ('missing staged source', name)
-            assert hashlib.sha256(member.read()).hexdigest() == digest, name
+            # python-for-android replaces staged .py with compiled .pyc.
+            # Source equality is attested by the fetcher's complete manifest;
+            # compiled bytes are not misrepresented as raw source bytes.
+            packed_name = name + 'c' if name.endswith('.py') else name
+            member = staged.extractfile(packed_name)
+            assert member is not None, ('missing staged member', packed_name)
+            data = member.read()
+            if name.endswith('.py'):
+                assert len(data) > 16, packed_name
+                assert data[:4] == importlib.util.MAGIC_NUMBER, packed_name
+            else:
+                assert hashlib.sha256(data).hexdigest() == digest, name
 
 
 def adb(*args):

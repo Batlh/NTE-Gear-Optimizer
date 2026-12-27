@@ -126,6 +126,7 @@ try:
                     page.get_by_role('button', name='Konsole', exact=True).click()
                     page.locator('#console-grid').wait_for()
                     console_samples = []
+                    remove_samples = []
                     for index in range(22):
                         page.locator('#console-list button').first.click()
                         page.evaluate('async()=>await window.__nte_idle()')
@@ -135,17 +136,32 @@ try:
                             "e=>e.addEventListener('pointerdown',()=>{window.__d3_console_start=performance.now();},{once:true})"
                         )
                         cell.click()
-                        page.wait_for_function(
-                            "()=>document.querySelectorAll('#console-grid .console-piece').length>0"
+                        ns['until'](
+                            page,
+                            "document.querySelectorAll('#console-grid .console-piece').length>0",
+                            timeout=30000,
                         )
                         elapsed = page.evaluate(
                             "async()=>{await window.__nte_idle();const state=await window.__nte_rpc({op:'store_console_state'});if(state.payload.plan.placements.length!==1)throw Error('Measured action did not place exactly one module');return performance.now()-window.__d3_console_start;}"
                         )
                         if index >= 2:
                             console_samples.append(elapsed)
-                        page.evaluate(
-                            "async()=>await window.__nte_rpc({op:'store_console_clear',confirmed:true})"
+                        occupied = page.locator('#console-grid .console-piece').first
+                        occupied.evaluate(
+                            "e=>e.addEventListener('keydown',()=>{window.__d3_remove_start=performance.now();},{once:true})"
                         )
+                        occupied.focus()
+                        occupied.press('Delete')
+                        ns['until'](
+                            page,
+                            "document.querySelectorAll('#console-grid .console-piece').length===0",
+                            timeout=30000,
+                        )
+                        removed_ms = page.evaluate(
+                            "async()=>{await window.__nte_idle();const state=await window.__nte_rpc({op:'store_console_state'});if(state.payload.plan.placements.length)throw Error('Remove action did not persist');return performance.now()-window.__d3_remove_start;}"
+                        )
+                        if index >= 2:
+                            remove_samples.append(removed_ms)
                         # Reopen through the actual menu; do not retain an obsolete presentation.
                         page.locator('#close-library').click()
                         page.locator('#library').click()
@@ -162,10 +178,22 @@ try:
                             else 'OPEN',
                         }
                     )
+                    results.append(
+                        {
+                            'browser': browser_name,
+                            'case': 'console_2000_durable_remove',
+                            'samples_ms': remove_samples,
+                            'median_ms': statistics.median(remove_samples),
+                            'target_ms': 150,
+                            'target_result': 'PASS'
+                            if statistics.median(remove_samples) <= 150
+                            else 'OPEN',
+                        }
+                    )
                     for width, height, zoom in [
                         (412, 860, 1),
                         (1280, 800, 1),
-                        (320, 667, 1),
+                        (320, 640, 1),
                         (1280, 800, 2),
                     ]:
                         page.set_viewport_size({'width': width, 'height': height})
@@ -182,7 +210,18 @@ try:
                                 metrics['board']['top'] >= 0
                                 and metrics['board']['bottom'] <= height
                             ), metrics
-                            assert metrics['list']['height'] >= 96, metrics
+                            assert metrics['list']['height'] >= (
+                                288 if width >= 1000 else 96
+                            ), metrics
+                            assert (
+                                metrics['list']['top'] >= 0
+                                and metrics['list']['bottom'] <= height
+                            ), metrics
+                            if width >= 1000:
+                                assert (
+                                    metrics['board']['right']
+                                    <= metrics['list']['left'] + 1
+                                ), metrics
                         page.screenshot(
                             path=str(
                                 ns['out'] / f'{browser_name}_console_{width}_{zoom}.png'
@@ -254,6 +293,23 @@ try:
                     )
 
                 context.close()
+            migration = browser.new_context(viewport={'width': 1280, 'height': 800})
+            legacy = migration.new_page()
+            legacy.goto(ns['origin'] + '/licenses/MIT.txt')
+            legacy_files = {'legacy-sentinel.json': '{"unchanged":"Ä – ß"}'}
+            migration_result = legacy.evaluate(
+                """async files=>{const io=await import('/database.js');await new Promise((resolve,reject)=>{const request=indexedDB.open(io.databaseName,1);request.onupgradeneeded=()=>request.result.createObjectStore('files',{keyPath:'name'});request.onerror=()=>reject(request.error);request.onsuccess=()=>{const db=request.result,tx=db.transaction('files','readwrite');for(const [name,text]of Object.entries(files))tx.objectStore('files').put({name,text});tx.oncomplete=()=>{db.close();resolve();};};});const db=await io.openDatabase(),before=await io.readSnapshot(db);if(JSON.stringify(before.files)!==JSON.stringify(files)||before.revision!==null)throw Error('Legacy files changed during upgrade');const next=await io.writeFiles(db,{files:{'new.json':'synthetic'},removed:[],expected_revision:null});let stale=false;try{await io.writeFiles(db,{files:{'bad.json':'must not commit'},removed:[],expected_revision:null});}catch(e){stale=e.code==='NTE_STALE_STORAGE';}const after=await io.readSnapshot(db);db.close();if(!stale||after.files['bad.json']||after.files['legacy-sentinel.json']!==files['legacy-sentinel.json'])throw Error('Legacy first write not protected');return {files_preserved:true,first_write_protected:true};}""",
+                legacy_files,
+            )
+            results.append(
+                {
+                    'browser': browser_name,
+                    'case': 'legacy_idb_v1_without_revision',
+                    'result': 'PASS',
+                    'details': migration_result,
+                }
+            )
+            migration.close()
             browser.close()
 except BaseException:
     failure = traceback.format_exc()

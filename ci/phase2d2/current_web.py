@@ -482,7 +482,7 @@ try:
                 }
             )
             # A separate stale tab must never overwrite any active file, in one transaction.
-            for kind in ['comparisons', 'inventory', 'plans']:
+            for kind in ['comparisons', 'inventory', 'plans', 'delete']:
                 ctx = browser.new_context(has_touch=True)
                 ns['listen'](ctx, browser_name + ' two tabs ' + kind, errors)
                 a, b = ctx.new_page(), ctx.new_page()
@@ -519,6 +519,17 @@ try:
                 elif kind == 'plans':
                     message_a = {'op': 'store_console_new'}
                     message_b = {'op': 'store_console_new'}
+                if kind == 'delete':
+                    a.evaluate(
+                        "async()=>await window.__nte_rpc({op:'store_named',name:'Synthetic deletion'})"
+                    )
+                    for tab in [a, b]:
+                        tab.reload()
+                        ns['ready'](tab)
+                    identifier = a.evaluate(
+                        '()=>window.__nte_state().storage.named[0].id'
+                    )
+                    message_a = {'op': 'store_delete_named', 'id': identifier}
                 a.evaluate('async m=>await window.__nte_rpc(m)', message_a)
                 stored = a.evaluate(
                     "async()=>{const io=await import('./database.js');const db=await io.openDatabase();const result=await io.readFiles(db);db.close();return result;}"

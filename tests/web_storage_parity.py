@@ -23,6 +23,8 @@ MODULES = (
     'test_c3b_import_reuse.py',
     'test_web_storage.py',
     'test_web_2b2_contract.py',
+    'test_stat_aliases_2d3.py',
+    'test_phase2d3_worker.py',
 )
 
 

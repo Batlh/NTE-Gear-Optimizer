@@ -71,9 +71,28 @@ class Probe(Base):
             row.update(seal(row))
         self.inventory_menu.store.commit(records=rows)
         assert self.inventory_menu.store.different_stamp_count() == 700
+        # Reopen through the existing modal boundary, not a second stacked dialog.
+        self.active_debug[0].dismiss(animation=False)
+        self.active_debug = None
         self.inventory_menu._menu()
         yield 0.3
+        modal = self.active_debug[0]
+        from kivy.uix.label import Label
+
+        title_texts = [w.text for w in modal.walk() if isinstance(w, Label)]
+        assert any('700 Stücke mit anderem Datenstand' in t for t in title_texts)
         self.capture_view(out, 'inventory_menu')
+        # A tall CI window exceeds the hosted desktop: this actual modal canvas
+        # is authoritative for the offscreen title, unlike the OS capture.
+        modal.export_to_png(str(out / 'modal_inventory_menu.png'))
+        self.evidence.append(
+            {
+                'case': 'inventory_single_stamp_count',
+                'count': 700,
+                'title_texts': title_texts,
+                'authoritative_image': 'modal_inventory_menu.png',
+            }
+        )
         yield from self.action('Konsole planen')
         c = self.inventory_menu.console
         yield from self.wait(

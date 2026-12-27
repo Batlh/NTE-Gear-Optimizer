@@ -219,13 +219,34 @@ try:
                     ]:
                         page.set_viewport_size({'width': width, 'height': height})
                         page.evaluate(
-                            '(z)=>document.documentElement.style.zoom=String(z)', zoom
+                            '(z)=>{document.documentElement.style.zoom="";document.documentElement.classList.toggle("zoom-double",z===2);}',
+                            zoom,
                         )
                         page.wait_for_timeout(150)
                         metrics = page.evaluate(
                             """()=>{const body=document.getElementById('library-body'),board=document.getElementById('console-grid').getBoundingClientRect(),list=document.getElementById('console-list').getBoundingClientRect();return {horizontal:body.scrollWidth>body.clientWidth+1,board:board.toJSON(),list:list.toJSON(),viewport:{width:innerWidth,height:innerHeight}};}"""
                         )
                         assert not metrics['horizontal'], metrics
+                        # Top-layer overflow may not affect scrollWidth. Match
+                        # the full existing console regression, not just its body.
+                        geometry = page.evaluate("""()=>{
+                            const d=document.getElementById('library-dialog').getBoundingClientRect();
+                            const body=document.getElementById('library-body');
+                            const b=body.getBoundingClientRect();
+                            const controls=[...body.querySelectorAll('button,select')]
+                              .filter(e=>e.getClientRects().length)
+                              .map(e=>e.getBoundingClientRect().toJSON());
+                            return {dialog:d.toJSON(),close:document.getElementById('close-library').getBoundingClientRect().toJSON(),
+                              clipped:controls.filter(r=>r.left<Math.max(0,b.left)-1||r.right>Math.min(innerWidth,b.right)+1)};
+                        }""")
+                        assert geometry['dialog']['left'] >= -1, geometry
+                        assert geometry['dialog']['right'] <= width + 1, geometry
+                        assert geometry['dialog']['top'] >= -1, geometry
+                        assert geometry['dialog']['bottom'] <= height + 1, geometry
+                        assert geometry['close']['top'] >= -1, geometry
+                        assert geometry['close']['bottom'] <= height + 1, geometry
+                        assert not geometry['clipped'], geometry
+                        metrics['top_layer_geometry'] = geometry
                         if zoom == 1 and width >= 412:
                             assert (
                                 metrics['board']['top'] >= 0
@@ -258,7 +279,9 @@ try:
                                 'metrics': metrics,
                             }
                         )
-                    page.evaluate('()=>document.documentElement.style.zoom="1"')
+                    page.evaluate(
+                        '()=>{document.documentElement.style.zoom="";document.documentElement.classList.remove("zoom-double");}'
+                    )
                     # Real file-input result view, 1000 outcomes, bounded DOM.
                     from nte_gear_optimizer_app import console_plans as C
                     from nte_gear_optimizer_app.console_transfer import encode

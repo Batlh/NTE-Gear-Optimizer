@@ -36,7 +36,7 @@ def fields(record, catalog):
             field('module_type', 'Modultyp', choices=['II', 'III', 'IV']),
             field(
                 'native_shape_id',
-                'Native Form',
+                'Form',
                 choices=[
                     r['CanonicalID']
                     for r in e['registry']
@@ -107,13 +107,32 @@ def display_choice(path, value, catalog):
 
         return ark_display_name(row) if row else value
     if path == 'set_id':
-        row = next((r for r in evidence()['legacy_sets'] if r['SetID'] == value), {})
+        row = next(
+            (
+                r
+                for r in evidence()['legacy_sets'] + evidence()['patch15_sets']
+                if r['SetID'] == value
+            ),
+            {},
+        )
         return (
-            row.get('SetName', value) + ' · Altstand für 1.5 ungeprüft'
+            row.get('SetName', value) + ' · für den aktuellen Stand ungeprüft'
             if row
-            else 'Paket-Set ' + value + ' · ungeprüft'
+            else 'Unbekanntes Set · für den aktuellen Stand ungeprüft'
         )
     labels = {
+        'STAT_ATK_FLAT': 'ANG',
+        'STAT_HP_FLAT': 'LP',
+        'STAT_DEF_FLAT': 'VER',
+        'STAT_BASIC_ATTACK_DMG': 'Standardangriffs-Schaden',
+        'STAT_CHARGE_EFFICIENCY': 'Aufladeeffizienz',
+        'STAT_DAMAGE_DEALT_REDUCTION': 'Verringerung des Schadensbonus',
+        'STAT_ENEMY_CHAOS_RES_IGNORE': 'Chaos-Widerstand ignorieren',
+        'STAT_ENEMY_DEF_IGNORE': 'Gegnerische Verteidigung ignorieren',
+        'STAT_OTHER_DMG': 'Weiterer Schadensbonus',
+        'STAT_SHIELD_STRENGTH': 'Schildstärke',
+        'STAT_SKILL_DMG': 'Fähigkeits-Schaden',
+        'STAT_ULTIMATE_DMG': 'Ultimativer Schaden',
         'STAT_ATK': 'ANG',
         'STAT_HP': 'LP',
         'STAT_DEF': 'VER',

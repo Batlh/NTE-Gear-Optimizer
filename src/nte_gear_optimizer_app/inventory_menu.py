@@ -6,6 +6,7 @@ from time import perf_counter
 from kivy.metrics import dp
 from kivy.utils import platform
 
+from .presentation_messages import human_message, outcome_label
 from .inventory_store import InventoryStore
 from .inventory_draft import (
     RecordDraft,
@@ -303,7 +304,7 @@ class InventoryMenu:
                 (
                     'Hinweise zum Stück',
                     lambda: self.settings.show_messages(
-                        'Stückhinweise', [w['message'] for w in warnings]
+                        'Stückhinweise', [human_message(w['message']) for w in warnings]
                     ),
                 )
             )
@@ -450,7 +451,9 @@ class InventoryMenu:
         layout = popup.children[0]
         if path in self.draft.errors:
             layout.add_widget(
-                self.app.label(self.draft.errors[path], 13, color='warning_text'),
+                self.app.label(
+                    human_message(self.draft.errors[path]), 13, color='warning_text'
+                ),
                 index=max(0, len(layout.children) - 1),
             )
         layout.add_widget(widget, index=max(0, len(layout.children) - 1))
@@ -470,7 +473,8 @@ class InventoryMenu:
             self.settings.refresh_integrity_notice()
             if warnings:
                 self.settings.show_messages(
-                    'Stück gespeichert – Hinweise', [w['message'] for w in warnings]
+                    'Stück gespeichert – Hinweise',
+                    [human_message(w['message']) for w in warnings],
                 )
             else:
                 self.record_menu(saved['id'])
@@ -829,7 +833,7 @@ class InventoryMenu:
             for field, value in result['inputs'].items()
             if value is not None
         )
-        lines.extend(result['notes'])
+        lines.extend(human_message(note) for note in result['notes'])
 
         def accept():
             def done(_):
@@ -1011,7 +1015,12 @@ class InventoryMenu:
 
     def present_import_result(self, plan, choices, control, summary_rows):
         details = [
-            r['id'] + ': ' + r['result'] + ' – ' + r['reason'] for r in summary_rows
+            r['id']
+            + ': '
+            + outcome_label(r['result'])
+            + ' – '
+            + human_message(r['reason'])
+            for r in summary_rows
         ]
         for record in plan['additions']:
             details.append(
@@ -1024,7 +1033,7 @@ class InventoryMenu:
         details.extend(
             str(r.get('id') or 'Datensatz ' + str(r.get('index', 0) + 1))
             + ': abgewiesen – '
-            + r['reason']
+            + human_message(r['reason'])
             for r in plan['rejected']
         )
         details.extend(
@@ -1032,7 +1041,7 @@ class InventoryMenu:
             for r in plan['deferred']
         )
         details.extend(
-            identifier + ': ' + warning['message']
+            identifier + ': ' + human_message(warning['message'])
             for identifier, warnings in plan['diagnostics'].items()
             for warning in warnings
         )

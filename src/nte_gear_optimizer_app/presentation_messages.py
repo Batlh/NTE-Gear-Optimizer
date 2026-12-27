@@ -49,6 +49,19 @@ def human_message(value):
             )(display_choice('stat_id', m.group(), {})),
             text,
         )
+    text = re.sub(
+        r'substats(?:\[(\d+)\]|\.(\d+))(?:\.[a-z_]+)*',
+        lambda m: 'Nebenwert ' + str(int(m.group(1) or m.group(2)) + 1),
+        text,
+    )
+    for raw, label in [
+        ('main_stats', 'Hauptwerte'),
+        ('main_stat', 'Hauptwert'),
+        ('secondary_stat', 'Zusatzwert'),
+        ('source_refs', 'Herkunft'),
+        ('Paket-', ''),
+    ]:
+        text = text.replace(raw, label)
     return text
 
 

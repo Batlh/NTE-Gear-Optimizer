@@ -131,8 +131,15 @@ try:
                         page.evaluate('async()=>await window.__nte_idle()')
                         cell = page.locator('#console-grid button.console-valid').first
                         assert cell.count()
-                        elapsed = cell.evaluate(
-                            'async e=>{const start=performance.now();e.click();await window.__nte_idle();return performance.now()-start;}'
+                        cell.evaluate(
+                            "e=>e.addEventListener('pointerdown',()=>{window.__d3_console_start=performance.now();},{once:true})"
+                        )
+                        cell.click()
+                        page.wait_for_function(
+                            "()=>document.querySelectorAll('#console-grid .console-piece').length>0"
+                        )
+                        elapsed = page.evaluate(
+                            "async()=>{await window.__nte_idle();const state=await window.__nte_rpc({op:'store_console_state'});if(state.payload.plan.placements.length!==1)throw Error('Measured action did not place exactly one module');return performance.now()-window.__d3_console_start;}"
                         )
                         if index >= 2:
                             console_samples.append(elapsed)
@@ -192,6 +199,60 @@ try:
                             }
                         )
                     page.evaluate('()=>document.documentElement.style.zoom="1"')
+                    # Real file-input result view, 1000 outcomes, bounded DOM.
+                    from nte_gear_optimizer_app import console_plans as C
+                    from nte_gear_optimizer_app.console_transfer import encode
+
+                    plan = json.loads(console_files['console_plans.json'])['plans'][0]
+                    plans = [plan] + [
+                        dict(
+                            C.new_plan('AKANE', 'PRIVATE_SYNTHETIC_' + str(i)),
+                            id='synthetic-' + str(i),
+                        )
+                        for i in range(999)
+                    ]
+                    fixture = ns['out'] / ('plans1000_' + browser_name + '.json')
+                    fixture.write_bytes(encode(plans))
+                    page.set_viewport_size({'width': 412, 'height': 860})
+                    page.get_by_role('button', name='Planaktionen', exact=True).click()
+                    page.get_by_role(
+                        'button', name='Pläne importieren', exact=True
+                    ).click()
+                    started_import = time.perf_counter()
+                    page.locator('#library-body input[type=file]').set_input_files(
+                        str(fixture)
+                    )
+                    page.get_by_role(
+                        'region', name='Importergebnisse', exact=True
+                    ).wait_for(timeout=120000)
+                    region = page.get_by_role(
+                        'region', name='Importergebnisse', exact=True
+                    )
+                    count_widgets = region.locator('button').count()
+                    assert 0 < count_widgets < 30, count_widgets
+                    assert (
+                        '999 übernommen' in page.locator('.import-summary').inner_text()
+                    )
+                    region.evaluate(
+                        '(e)=>{e.scrollTop=e.scrollHeight;e.dispatchEvent(new Event("scroll"));}'
+                    )
+                    page.wait_for_timeout(100)
+                    assert 'synthetic_998' in region.inner_text().lower()
+                    page.screenshot(
+                        path=str(ns['out'] / f'{browser_name}_plans1000.png')
+                    )
+                    results.append(
+                        {
+                            'browser': browser_name,
+                            'case': 'plans1000_virtual_results',
+                            'result': 'PASS',
+                            'rows': 1000,
+                            'pooled_widgets': count_widgets,
+                            'duration_ms': (time.perf_counter() - started_import)
+                            * 1000,
+                        }
+                    )
+
                 context.close()
             browser.close()
 except BaseException:

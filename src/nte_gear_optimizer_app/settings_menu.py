@@ -477,8 +477,10 @@ class SettingsMenu:
         def done(result):
             counts = summary_counts(result['summary'])
             text = summary_text(counts)
+            from .presentation_messages import human_message
+
             details = [
-                r['name'] + ': ' + r['result'] + ' – ' + r['reason']
+                r['name'] + ': ' + r['result'] + ' – ' + human_message(r['reason'])
                 for r in result['summary']
             ] + result['notices']
             self.p.emit(

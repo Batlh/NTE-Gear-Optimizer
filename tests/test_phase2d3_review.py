@@ -99,3 +99,15 @@ def test_all_guide_values_have_human_labels_source_date_and_profile():
         assert len(lines) == len(selected) + 3
         assert all('25.12.2026' in line for line in lines[2:-1])
         assert 'Stand 1.4' in lines[-1]
+
+
+def test_all_inventory_stats_have_nontechnical_names():
+    from nte_gear_optimizer_app.inventory_codec import evidence
+    from nte_gear_optimizer_app.inventory_fields import display_choice
+
+    e = evidence()
+    ids = set(e['stat_units']) | {
+        r['CanonicalID'] for r in e['registry'] if r['IDType'] == 'STAT'
+    }
+    for stat in ids:
+        assert not display_choice('stat_id', stat, {}).startswith('STAT_')

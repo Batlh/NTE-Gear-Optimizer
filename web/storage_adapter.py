@@ -5,7 +5,7 @@ Only their resulting raw UTF-8 files cross the boundary to one IndexedDB
 transaction. An ACK advances the durable baseline; an aborted write does not.
 """
 
-from nte_gear_optimizer_app.presentation_messages import displayed_rows
+from nte_gear_optimizer_app.presentation_messages import displayed_rows, human_message
 from copy import deepcopy
 import hashlib
 from pathlib import Path, PurePosixPath
@@ -406,7 +406,9 @@ class WebStorage:
         return {
             'record': self.draft.record,
             'fields': form,
-            'errors': self.draft.errors,
+            'errors': {
+                key: human_message(value) for key, value in self.draft.errors.items()
+            },
             'raw_inputs': self.draft.raw_inputs,
         }
 
@@ -431,7 +433,9 @@ class WebStorage:
                 result['reference']
             )
             self.comparisons.commit(current=S.seal(current), replace_current=True)
-        return result
+        return result | {
+            'display_notes': [human_message(note) for note in result['notes']]
+        }
 
 
 class WebProgress(ImportControl):

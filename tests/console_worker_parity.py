@@ -34,7 +34,9 @@ def run():
         records.append(chosen)
         storage = SimpleNamespace(
             directory='/unused',
-            inventory=SimpleNamespace(records=records, archived=set()),
+            inventory=SimpleNamespace(
+                records=records, archived=set(), checksum_matches=None
+            ),
             vm=SimpleNamespace(catalog={}),
         )
         console = WebConsole(storage)
@@ -44,7 +46,9 @@ def run():
         # State computes no totals for arbitrary fixture catalog: no placements' display names needed.
         storage.vm.catalog = {'Stats': []}
         original = console.presentation.summary
-        console.presentation.summary = lambda *args: original(*args) | {'totals': []}
+        console.presentation.summary = lambda *args, **kwargs: (
+            original(*args, **kwargs) | {'totals': []}
+        )
         mapping = console.state()['tap_places']
         native = C.tap_places(plan, 'chosen', shape)
         for r in range(1, 6):

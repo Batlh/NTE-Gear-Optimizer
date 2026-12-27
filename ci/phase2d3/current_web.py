@@ -58,6 +58,27 @@ try:
                 )
                 page.reload()
                 ns['ready'](page)
+                if count == 100:
+                    import re
+
+                    page.get_by_role('button', name=re.compile('^Ark:')).click()
+                    page.locator('#search').fill('e8=Q#')
+                    page.locator('#options button').filter(
+                        has_text='e8=Q#'
+                    ).first.click()
+                    ns['until'](
+                        page, "window.__nte_state().ark_id==='ARK_E8_Q'", timeout=30000
+                    )
+                    page.screenshot(
+                        path=str(ns['out'] / f'{browser_name}_e8_literal_selection.png')
+                    )
+                    results.append(
+                        {
+                            'browser': browser_name,
+                            'case': 'e8_literal_search_and_selection',
+                            'result': 'PASS',
+                        }
+                    )
                 page.evaluate(
                     "async()=>{await window.__nte_rpc({op:'override',field:'ProfileType',value:'DAMAGE'});await window.__nte_rpc({op:'override',field:'ScalingStat',value:'ANG'});}"
                 )

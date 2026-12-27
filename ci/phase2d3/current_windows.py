@@ -59,6 +59,20 @@ class Probe(Base):
         yield from self.wait(
             lambda: self.inventory_menu.store is not None, 'Inventory loaded'
         )
+        # Synthetic provenance-only fixture for the required single count notice.
+        from nte_gear_optimizer_app.comparison_storage import data_stamp
+
+        old_catalog = json.loads(
+            (root / 'data/patch_1_6_r1/base_catalog_2d2.json').read_bytes()
+        )
+        rows = deepcopy(self.inventory_menu.store.records)
+        for row in rows[:700]:
+            row['data_stamp'] = data_stamp(old_catalog)
+            row.update(seal(row))
+        self.inventory_menu.store.commit(records=rows)
+        assert self.inventory_menu.store.different_stamp_count() == 700
+        self.inventory_menu._menu()
+        yield 0.3
         self.capture_view(out, 'inventory_menu')
         yield from self.action('Konsole planen')
         c = self.inventory_menu.console

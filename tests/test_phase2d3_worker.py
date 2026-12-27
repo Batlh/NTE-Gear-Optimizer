@@ -78,3 +78,37 @@ def test_guide_profiles_separate_no_duplicate_stats(character):
         from nte_gear_optimizer_app.guide_display import profile_name
 
         assert all(profile_name(p) in text for p in profiles)
+
+
+def test_e8_inventory_unknown_fields_roundtrip_keeps_literal_master_id():
+    from nte_gear_optimizer_app.inventory_draft import new_record, RecordDraft
+    from nte_gear_optimizer_app.inventory_codec import validate_file, export_chunks
+
+    catalog = load_extended_catalog()
+    draft = RecordDraft(new_record('ARK', catalog), catalog)
+    assert draft.set_value('ark_id', 'ARK_E8_Q')
+    record, _ = draft.validated()
+    payload = export_chunks([record], record['data_stamp'], 'same')[0]
+    result = validate_file(payload, catalog=catalog)
+    assert (
+        not result['rejected'] and result['records'][0]['ark_id']['value'] == 'ARK_E8_Q'
+    )
+    assert result['records'][0]['checksum'] == record['checksum']
+
+
+@pytest.mark.parametrize('character', ['ZERO', 'ZANKOU', 'DAFFODILL'])
+def test_unselected_profile_actual_viewmodel_displays_all_guide_groups(character):
+    vm = ComparisonViewModel(load_extended_catalog())
+    vm.choose_character(character)
+    assert vm.profile_id is None
+    result = vm.calculate()
+    profiles = {r['BuildProfileID'] for r in result['guide']}
+    assert len(profiles) > 1
+    from nte_gear_optimizer_app.guide_display import profile_name
+
+    text = vm.compact_display()
+    assert all(
+        profile_name(p) in text
+        for p in vm.catalog['Profiles']
+        if p['BuildProfileID'] in profiles
+    )

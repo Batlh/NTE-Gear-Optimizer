@@ -38,7 +38,7 @@ jobs:
 # Focused immutable 2D-3 geometry counterprobe
 
   current-native-and-synthetic:
-    if: "!startsWith(github.event.head_commit.message, 'CI target ') || github.event.head_commit.message == 'CI target 2D-4: corrections'"
+    if: "(!startsWith(github.event.head_commit.message, 'CI target ') || startsWith(github.event.head_commit.message, 'CI target 2D-4: corrections')) && !contains(github.event.head_commit.message, 'synthetic-only')"
     runs-on: windows-2025
     timeout-minutes: 50
     env:
@@ -64,11 +64,12 @@ jobs:
             build/d4_synthetic/workspace/build/d4_current_windows
 
   current-web-and-synthetic:
-    if: "!startsWith(github.event.head_commit.message, 'CI target ') || github.event.head_commit.message == 'CI target 2D-4: corrections'"
+    if: "!startsWith(github.event.head_commit.message, 'CI target ') || startsWith(github.event.head_commit.message, 'CI target 2D-4: corrections')"
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     env:
       NTE_TEST_BUILD: '1'
+      D4_SYNTHETIC_ONLY: ${{ contains(github.event.head_commit.message, 'synthetic-only') && '1' || '0' }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
@@ -85,7 +86,7 @@ jobs:
           python tools/build_web.py build/web-ci .tools/pyodide/runtime.tar.bz2 --ci
           python tools/run_native_parity.py build/native-web-reference.json
           python -m playwright install --with-deps chromium webkit
-          python ci/phase2d4/current_web.py build/web-ci build/d4_web build/native-web-reference.json
+          if [ "$D4_SYNTHETIC_ONLY" != "1" ]; then python ci/phase2d4/current_web.py build/web-ci build/d4_web build/native-web-reference.json; fi
       - run: python ci/phase2d4/prepare_synthetic_ci.py
       - run: python tools/build_web.py build/web-ci ../../../.tools/pyodide/runtime.tar.bz2 --ci
         working-directory: build/d4_synthetic/workspace

@@ -59,6 +59,20 @@ def frames(page):
     )
 
 
+def require(page, condition, case, expected=None):
+    if condition:
+        return
+    diagnostic = page.evaluate(
+        "()=>({active:document.activeElement?.outerHTML,selected:window.__nte_state?.()?.payload?.selected,mask:window.__nte_state?.()?.payload?.plan?.mask_id,row_count:window.__nte_state?.()?.payload?.rows?.length,last_rows:window.__nte_state?.()?.payload?.rows?.slice(-3),list:document.querySelector('#console-list')?.outerHTML})"
+    )
+    diagnostic.update(case=case, expected=expected)
+    (output / 'FAILURE_DOM.json').write_text(
+        json.dumps(diagnostic, ensure_ascii=False), encoding='utf-8', newline='\n'
+    )
+    page.screenshot(path=str(output / 'failure.png'), full_page=True)
+    raise AssertionError(case + ': ' + str(expected))
+
+
 def recalc(page, character, profile):
     page.evaluate(
         "async ([character,profile])=>{await window.__nte_rpc({op:'choose',field:'character',value:character});await window.__nte_rpc({op:'choose',field:'profile',value:profile});}",
@@ -298,18 +312,37 @@ try:
                         page.locator('#console-list').wait_for()
                         frames(page)
                         assert not actions.evaluate('e=>e.open')
-                        dialog.get_by_label('Konsolentyp', exact=True).select_option(
-                            'CONSOLE_MASK_TYPE_1'
-                        )
+                        mask_choice = dialog.get_by_label('Konsolentyp', exact=True)
+                        # Selecting an already-selected option via Playwright emits
+                        # change anyway. A human selection does not: avoid queuing
+                        # a redundant asynchronous re-render over the keyboard test.
+                        mask_before = mask_choice.input_value()
+                        if mask_before != 'CONSOLE_MASK_TYPE_1':
+                            mask_choice.select_option('CONSOLE_MASK_TYPE_1')
                         ns['until'](
                             page,
                             "window.__nte_state().payload?.plan?.mask_id==='CONSOLE_MASK_TYPE_1'",
+                        )
+                        frames(page)
+                        results.append(
+                            {
+                                'case': 'CONSOLE_MASK_SETUP',
+                                'browser': browser_name,
+                                'initial_mask': mask_before,
+                                'selection_changed': mask_before
+                                != 'CONSOLE_MASK_TYPE_1',
+                            }
                         )
                         modules = page.locator('#console-list')
                         modules.focus()
                         modules.press('End')
                         frames(page)
-                        assert modules.get_attribute('data-active-id') == ids[-1]
+                        require(
+                            page,
+                            modules.get_attribute('data-active-id') == ids[-1],
+                            'console End',
+                            ids[-1],
+                        )
                         modules.press('Home')
                         modules.press('ArrowDown')
                         frames(page)

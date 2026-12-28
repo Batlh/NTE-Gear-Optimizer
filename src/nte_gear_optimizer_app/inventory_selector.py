@@ -24,6 +24,7 @@ def visible_indexes(count, height, stride, scroll_y):
 
 
 class InventorySelector(ResponsiveScrollView):
+    measure_text_geometry = True
     bounded_pool = True
     raster_enabled = False
 
@@ -62,7 +63,11 @@ class InventorySelector(ResponsiveScrollView):
         self.geometry_active = True
         self.pool_stats['geometry_updates'] += 1
         key = (self.width, sp(14))
-        if self._text_geometry != key and self.width > dp(16):
+        if (
+            self.measure_text_geometry
+            and self._text_geometry != key
+            and self.width > dp(16)
+        ):
             font = CoreLabel(font_name='NTEText', font_size=sp(14))
             self.stride = row_height(
                 self.entries,

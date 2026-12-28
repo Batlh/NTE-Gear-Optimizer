@@ -65,6 +65,10 @@ class ConsoleModuleRow(SelectorRow):
 
 
 class ConsoleModuleList(InventorySelector):
+    # Console rows reserve a shape gutter and have their own proven stride.
+    # Generic inventory text measurement must never replace this geometry.
+    measure_text_geometry = False
+
     def __init__(self, entries, callback, controller, **kwargs):
         self.controller = controller
         super().__init__(entries, None, callback, controller.app.debug, **kwargs)

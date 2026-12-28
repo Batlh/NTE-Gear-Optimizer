@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   unchanged-geometry:
-    if: github.event.head_commit.message == 'CI target 2D-4: geometry baseline'
+    if: "github.event.head_commit.message == 'CI target 2D-4: geometry baseline'"
     runs-on: windows-2025
     timeout-minutes: 20
     env:

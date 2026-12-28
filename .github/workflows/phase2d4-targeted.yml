@@ -38,7 +38,7 @@ jobs:
 # Focused immutable 2D-3 geometry counterprobe
 
   current-native-and-synthetic:
-    if: "!startsWith(github.event.head_commit.message, 'CI target ')"
+    if: "!startsWith(github.event.head_commit.message, 'CI target ') || github.event.head_commit.message == 'CI target 2D-4: corrections'"
     runs-on: windows-2025
     timeout-minutes: 50
     env:
@@ -64,7 +64,7 @@ jobs:
             build/d4_synthetic/workspace/build/d4_current_windows
 
   current-web-and-synthetic:
-    if: "!startsWith(github.event.head_commit.message, 'CI target ')"
+    if: "!startsWith(github.event.head_commit.message, 'CI target ') || github.event.head_commit.message == 'CI target 2D-4: corrections'"
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     env:

@@ -6,6 +6,7 @@ from pathlib import Path
 import subprocess
 import time
 import traceback
+from scroll_edge_proof import extend_bound, native_pixel_edge
 
 assert os.environ.get('GITHUB_ACTIONS') == 'true'
 source = Path(__file__).with_name('a7_variants_android.py')
@@ -35,13 +36,21 @@ def wait_warmup():
     raise AssertionError('No completed native result texture preparation')
 
 
-def measured_or_proven_edge(gesture, position, target, previous_measured):
+def measured_or_proven_edge(
+    gesture, position, target, previous_measured, edge_proof=None
+):
     if gesture['status'] == 'MEASURED_GL_FLIP_PROXY':
         return True
     assert gesture['status'] == 'UNVERIFIED_INSUFFICIENT_FRAMES', gesture['status']
     assert gesture['drawn_frames'] == 1, gesture['drawn_frames']
     assert gesture['end_reason'] == 'PHYSICS_STOPPED_POSITION_FLIPPED'
-    assert abs(position - target) <= 0.00001, 'Unmeasurable interior gesture'
+    assert position == target or (
+        isinstance(edge_proof, dict)
+        and edge_proof.get('status') == 'PROVEN_NATIVE_HALF_PIXEL_EDGE'
+        and edge_proof.get('normalized_position') == position
+        and edge_proof.get('normalized_target') == target
+        and 0 <= edge_proof.get('remaining_upper_window_px', 1) < 0.5
+    ), 'Unmeasurable interior gesture'
     assert previous_measured > 0, 'No complete measured scroll before edge'
     return False  # Retain UNVERIFIED; never invent edge FPS.
 
@@ -51,7 +60,17 @@ def traverse(state, observation, reverse):
     original = state['comparison_inputs'], state['result']
     count = 0
     measured = 0
-    while abs(state['scroll_y'] - target) > 0.00001:
+    extent_upper = None
+    native = any(
+        p['scroll'] == 'step4'
+        and p.get('android_over_scroller') is True
+        and not p.get('native_failure')
+        for p in state['performance_probe']['physics']
+    )
+    while (
+        native_pixel_edge(state['scroll_y'], target, extent_upper, measured, native)
+        is None
+    ):
         assert count < 30, 'First complete scroll did not reach actual edge'
         before = state['scroll_y']
         prior = {g['touch_id'] for g in state['performance_probe']['gestures']}
@@ -65,10 +84,33 @@ def traverse(state, observation, reverse):
         ]
         assert len(rows) == 1, rows
         gesture = rows[0]
-        measured += int(
-            measured_or_proven_edge(gesture, state['scroll_y'], target, measured)
-        )
         profile = gesture['frame_profile']
+        intent = next(
+            (
+                t
+                for t in state['performance_probe']['touch_intents']
+                if t['touch_id'] == gesture['touch_id']
+            ),
+            None,
+        )
+        layout_calls = profile['statistics'].get('layout_calls', {}).get('sum', -1)
+        if intent is not None:
+            extent_upper = extend_bound(
+                extent_upper,
+                before,
+                state['scroll_y'],
+                gesture['distance_px'],
+                intent['max_distance_px'],
+                layout_calls=layout_calls,
+            )
+        edge_proof = native_pixel_edge(
+            state['scroll_y'], target, extent_upper, measured, native
+        )
+        measured += int(
+            measured_or_proven_edge(
+                gesture, state['scroll_y'], target, measured, edge_proof
+            )
+        )
         assert profile['render_variants']['draw_probe_enabled'] is observation
         assert (state['comparison_inputs'], state['result']) == original
         assert all(
@@ -99,6 +141,8 @@ def traverse(state, observation, reverse):
                 'before': before,
                 'after': state['scroll_y'],
                 'gesture': gesture,
+                'native_pixel_edge_proof': edge_proof,
+                'extent_upper_window_px': extent_upper,
             }
         )
         count += 1
@@ -225,7 +269,9 @@ finally:
         'failure': failure,
         'phases': phases,
         'records': records,
-        'source_commit': os.environ['GITHUB_SHA'],
+        'source_commit': os.environ.get(
+            'NTE_PROBE_PRODUCT_SHA', os.environ['GITHUB_SHA']
+        ),
         'scope': 'Isolated AVD real input, fresh GL process for OFF/ON, complete first downward/upward scroll; no first observed GL names during gestures. CPU timings relative only, not a physical Samsung pass.',
     }
     (ui.out / 'result.json').write_text(

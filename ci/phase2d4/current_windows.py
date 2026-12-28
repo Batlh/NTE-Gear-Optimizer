@@ -5,6 +5,9 @@ import os, sys, json, time, subprocess
 
 assert os.environ.get('GITHUB_ACTIONS') == 'true' and sys.platform == 'win32'
 r = Path.cwd()
+from windows_desktop import prepare_ci_desktop
+
+desktop_evidence = prepare_ci_desktop()
 metadata = r / 'BUILD_METADATA.json'
 if not metadata.exists():
     metadata.write_text(
@@ -39,6 +42,9 @@ sys.path.insert(0, str(r / 'src'))
 source = r / 'tools/a3_desktop_fields.py'
 out = r / 'build/d4_current_windows' / f'{size}_{font}'
 out.mkdir(parents=True, exist_ok=False)
+(out / 'DESKTOP_READY.json').write_text(
+    json.dumps(desktop_evidence, indent=2) + '\n', encoding='utf-8', newline='\n'
+)
 raw = source.read_text(encoding='utf-8').split('\napp = FieldProbe()')[0]
 raw = raw.replace(
     "Config.set('graphics', 'width', '900')", f"Config.set('graphics', 'width', '{w}')"

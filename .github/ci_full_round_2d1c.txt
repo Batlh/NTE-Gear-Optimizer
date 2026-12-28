@@ -1,1 +1,1 @@
-Phase 2D-4 complete final CI round; preserve all existing matrices and native/browser suites.
+Phase 2D-4 final verified product and complete regression round; include required inventory galleries, all existing native/browser suites unchanged.

@@ -67,6 +67,108 @@ Base = ns['FieldProbe']
 
 
 class Probe(Base):
+    def inventory_gallery(self):
+        from copy import deepcopy
+        from nte_gear_optimizer_app.inventory_store import InventoryStore
+        from nte_gear_optimizer_app.inventory_draft import new_record
+        from nte_gear_optimizer_app.inventory_canonical import seal
+        from nte_gear_optimizer_app.inventory_fields import fields
+
+        is_synthetic = any(
+            c['CharacterID'] == 'SYNTHETIC_CHARACTER'
+            for c in self.vm.catalog['Characters']
+        )
+        fixtures = r / 'tests/fixtures/inventory_2c2/inventory_examples'
+        records = [
+            deepcopy(json.loads((fixtures / name).read_bytes())['records'][0])
+            for name in ('01_module.json', '02_cartridge.json', '03_ark.json')
+        ]
+        if is_synthetic:
+            records[1]['set_id']['value'] = 'SYNTHETIC_SET'
+            records[2]['ark_id']['value'] = 'SYNTHETIC_ARK'
+        else:
+            records[2]['ark_id']['value'] = 'ARK_E8_Q'
+        incomplete = new_record('MODULE', self.vm.catalog)
+        incomplete['id'] = '00000000-0000-4000-8000-000000000000'
+        records.append(incomplete)
+        for record in records:
+            record['data_stamp'] = data_stamp(self.vm.catalog)
+            record.update(seal(record))
+        directory = out / 'gallery_own_inventory'
+        gallery = InventoryStore(directory, self.vm.catalog, 'SYNTHETIC_CI_ONLY')
+        gallery.commit(records=records)
+        previous = self.inventory_menu.store
+        self.inventory_menu.store = gallery
+        try:
+            for kind in ('MODULE', 'CARTRIDGE', 'ARK'):
+                self.inventory_menu.show_list(kind)
+                yield 0.6
+                assert self.active_selector and self.selector_rows
+                labels = [label for _, label, widget in self.selector_rows]
+                text = '\n'.join(labels)
+                if kind == 'MODULE':
+                    assert 'ANG' in text and 'LP' in text and 'unbekannt' in text, text
+                if kind == 'ARK':
+                    expected = '<Test> & # Ark' if is_synthetic else 'e8=Q#'
+                    assert expected in text, text
+                self.active_selector[1].export_to_png(
+                    str(out / ('inventory_' + kind + '.png'))
+                )
+                self.evidence.append(
+                    {
+                        'case': 'INVENTORY_LIST_GALLERY',
+                        'kind': kind,
+                        'size': size,
+                        'font': font,
+                        'rendered_rows': len(labels),
+                        'synthetic': is_synthetic,
+                    }
+                )
+                self.click(self.active_selector[3])
+                yield 0.25
+            if is_synthetic:
+                for record, path, identifier in (
+                    (records[1], 'set_id', 'SYNTHETIC_SET'),
+                    (records[2], 'ark_id', 'SYNTHETIC_ARK'),
+                ):
+                    spec = next(
+                        f for f in fields(record, self.vm.catalog) if f['path'] == path
+                    )
+                    assert identifier in spec['choices']
+                    self.inventory_menu.edit(record)
+                    yield 0.3
+                    text = '\n'.join(
+                        w.text
+                        for w in self.active_debug[0].walk(restrict=True)
+                        if isinstance(w, Label)
+                    )
+                    assert (
+                        '<Test> & # Ark' if path == 'ark_id' else 'Künstliches Testset'
+                    ) in text, text
+                    self.active_debug[0].export_to_png(
+                        str(out / ('synthetic_form_' + path + '.png'))
+                    )
+                restored = InventoryStore(
+                    out / 'gallery_roundtrip', self.vm.catalog, 'SYNTHETIC_CI_ONLY'
+                )
+                for payload in gallery.export():
+                    plan = restored.plan_import(payload)
+                    assert not plan['conflicts'], plan
+                    restored.apply_import(plan, {})
+                assert {v['id'] for v in restored.records} == {v['id'] for v in records}
+                self.evidence.append(
+                    {
+                        'case': 'SYNTHETIC_NATIVE_INVENTORY_ROUNDTRIP',
+                        'records': len(records),
+                        'status': 'PASS',
+                    }
+                )
+        finally:
+            if is_synthetic and self.active_debug:
+                self.active_debug[0].dismiss(animation=False)
+                self.active_debug = None
+            self.inventory_menu.store = previous
+
     def scenarios(self):
         yield 0.7
         if size in {'412x860', '320x640'}:
@@ -173,6 +275,8 @@ class Probe(Base):
                 }
             )
 
+        if (size, font) in {('412x860', '1'), ('320x640', '1.3')}:
+            yield from self.inventory_gallery()
         if any(
             c['CharacterID'] == 'SYNTHETIC_CHARACTER'
             for c in self.vm.catalog['Characters']

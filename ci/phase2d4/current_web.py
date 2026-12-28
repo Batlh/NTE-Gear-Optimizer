@@ -191,6 +191,40 @@ try:
                             assert {ark['id'], cart['id']} <= {
                                 row['id'] for row in exported
                             }
+                            page.locator('#library').click()
+                            gallery = page.locator('#library-dialog')
+                            gallery.get_by_role(
+                                'button', name='Inventar', exact=True
+                            ).click()
+                            for title, expected_name in (
+                                ('Kassetten', 'Künstliches Testset'),
+                                ('Arks', '<Test> & # Ark'),
+                            ):
+                                gallery.get_by_role(
+                                    'button', name=title, exact=True
+                                ).click()
+                                page.locator('#inventory-list button').filter(
+                                    has_text=expected_name
+                                ).first.wait_for()
+                                page.screenshot(
+                                    path=str(
+                                        output
+                                        / (
+                                            browser_name
+                                            + '_inventory_'
+                                            + title
+                                            + '.png'
+                                        )
+                                    ),
+                                    full_page=True,
+                                )
+                            gallery.get_by_role(
+                                'button', name='Module', exact=True
+                            ).click()
+                            ns['until'](
+                                page, 'window.__nte_state().payload?.rows?.length===0'
+                            )
+                            page.locator('#close-library').click()
                             results.append(
                                 {
                                     'case': 'SYNTHETIC_REAL_UI_AND_WORKER_ROUNDTRIP',
@@ -287,6 +321,12 @@ try:
                         ns['until'](
                             page,
                             "document.querySelector('#inventory-list button')!==null",
+                        )
+                        page.screenshot(
+                            path=str(
+                                output / (browser_name + '_inventory_modules_2000.png')
+                            ),
+                            full_page=True,
                         )
                         listing.focus()
                         listing.press('End')

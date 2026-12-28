@@ -285,3 +285,74 @@ jobs:
         with:
           name: d4-probe-helper-${{ matrix.os }}-${{ github.run_attempt }}
           path: probe-helper-tests.xml
+
+  inventory-row-before-after:
+    if: "github.event.head_commit.message == 'CI target 2D-4: inventory row final'"
+    runs-on: windows-2025
+    timeout-minutes: 30
+    env:
+      KIVY_GL_BACKEND: angle_sdl2
+      KIVY_NO_ARGS: '1'
+      D4_NATIVE_GALLERY_RETRY: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          path: driver
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: d4c656ff2cca42ab60c9d77ef49162444f120b4a
+          path: before
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.14.10'
+      - run: python -m pip install -r requirements-app.txt -r requirements-dev.txt
+        working-directory: driver
+      - name: Original real product must fail the added text containment guard
+        shell: python
+        run: |
+          import subprocess,json
+          from pathlib import Path
+          result=subprocess.run(['python','../driver/ci/phase2d4/current_windows.py','320x640','1.3'],cwd='before')
+          assert result.returncode != 0
+          evidence=json.loads(Path('before/build/d4_current_windows/320x640_1.3/result.json').read_text(encoding='utf-8'))
+          assert evidence['status']=='FAIL' and 'INVENTORY_ROW_TEXT_OVERFLOW' in evidence['stacktrace'],evidence
+      - run: python ci/phase2d4/current_windows.py 320x640 1.3
+        working-directory: driver
+      - run: python ci/phase2d4/current_windows.py 412x860 1
+        working-directory: driver
+      - run: python ci/phase2d4/prepare_synthetic_ci.py
+        working-directory: driver
+      - run: python ci/phase2d4/current_windows.py 412x860 1
+        working-directory: driver/build/d4_synthetic/workspace
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: d4-inventory-row-before-after-${{ github.run_attempt }}
+          path: |
+            before/build/d4_current_windows
+            driver/build/d4_current_windows
+            driver/build/d4_synthetic/CODE_IDENTITY.json
+            driver/build/d4_synthetic/workspace/build/d4_current_windows
+
+  inventory-row-unit:
+    if: "github.event.head_commit.message == 'CI target 2D-4: inventory row final'"
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.14.10'
+      - run: python -m pip install -r requirements-dev.txt
+      - run: python -m ruff check src tests tools main.py
+      - run: python -m ruff format --check src tests tools main.py
+      - run: python -m pytest tests/test_inventory_row_geometry.py tests/test_c2b_inventory_pool.py tests/test_recycled_selector.py tests/test_c2_selector_probe_bounds.py tests/test_web_pack_dependencies.py --junitxml=inventory-row-tests.xml
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: d4-inventory-row-${{ matrix.os }}-${{ github.run_attempt }}
+          path: inventory-row-tests.xml

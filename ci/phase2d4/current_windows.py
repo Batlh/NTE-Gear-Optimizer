@@ -113,6 +113,20 @@ class Probe(Base):
                 yield 0.6
                 assert self.active_selector and self.selector_rows
                 labels = [label for _, label, widget in self.selector_rows]
+                for _, label, widget in self.selector_rows:
+                    assert (
+                        widget.texture_size[1]
+                        + __import__('kivy.metrics', fromlist=['dp']).dp(8)
+                        <= widget.height
+                    ), (
+                        'INVENTORY_ROW_TEXT_OVERFLOW',
+                        kind,
+                        size,
+                        font,
+                        widget.texture_size,
+                        widget.size,
+                        label,
+                    )
                 text = '\n'.join(labels)
                 if kind == 'MODULE':
                     assert 'ANG' in text and 'LP' in text and 'unbekannt' in text, text
@@ -179,9 +193,7 @@ class Probe(Base):
 
     def scenarios(self):
         yield 0.7
-        older = json.loads(
-            (r / 'data/patch_1_6_r1/base_catalog_2d2.json').read_bytes()
-        )
+        older = json.loads((r / 'data/patch_1_6_r1/base_catalog_2d2.json').read_bytes())
         if size in {'412x860', '320x640'} and not os.environ.get(
             'D4_NATIVE_GALLERY_RETRY'
         ):

@@ -3,7 +3,9 @@
 from math import ceil, floor
 from weakref import ref
 from kivy.clock import Clock
-from kivy.metrics import dp
+from kivy.metrics import dp, sp
+from kivy.core.text import Label as CoreLabel
+from .inventory_row_geometry import row_height
 from kivy.uix.widget import Widget
 from .responsive_scroll import ResponsiveScrollView
 from .recycled_selector import SelectorRow
@@ -33,6 +35,7 @@ class InventorySelector(ResponsiveScrollView):
         self.entries = tuple(entries)
         self.current = current
         self.geometry_active = False
+        self._text_geometry = None
         self.row_caches = []
         self.pool = []
         self.rows = {}
@@ -43,7 +46,8 @@ class InventorySelector(ResponsiveScrollView):
             'unchanged_viewport': 0,
             'geometry_updates': 0,
         }
-        self.stride = dp(92 if any('\n' in n for n, _ in entries) else 56)
+        self.minimum_row_height = dp(88 if any('\n' in n for n, _ in entries) else 52)
+        self.stride = self.minimum_row_height + dp(4)
         super().__init__(do_scroll_x=False, **kwargs)
         self.layout_manager = Widget(size_hint=(None, None))
         self.add_widget(self.layout_manager)
@@ -57,6 +61,18 @@ class InventorySelector(ResponsiveScrollView):
     def _geometry(self, *args):
         self.geometry_active = True
         self.pool_stats['geometry_updates'] += 1
+        key = (self.width, sp(14))
+        if self._text_geometry != key and self.width > dp(16):
+            font = CoreLabel(font_name='NTEText', font_size=sp(14))
+            self.stride = row_height(
+                self.entries,
+                self.width - dp(16),
+                lambda text: font.get_extents(text)[0],
+                font.get_extents('Ag')[1],
+                self.minimum_row_height,
+                dp(16),
+            ) + dp(4)
+            self._text_geometry = key
         self.layout_manager.size = (
             self.width,
             max(self.height, len(self.entries) * self.stride),

@@ -26,13 +26,21 @@ def make():
     clock = SimpleNamespace(
         schedule_once=lambda func, delay: scheduled.append((func, delay))
     )
-    ns = {'Window': window, 'Clock': clock}
+    clock_time = [0.0]
+    ns = {
+        'Window': window,
+        'Clock': clock,
+        'time': SimpleNamespace(perf_counter=lambda: clock_time[0]),
+    }
     exec(
         compile(ast.Module(body=[node], type_ignores=[]), 'actual_probe_start', 'exec'),
         ns,
     )
     owner = SimpleNamespace(
-        scenarios=lambda: iter(()), advance=lambda _: None, finish=lambda: None
+        scenarios=lambda: iter(()),
+        advance=lambda _: None,
+        finish=lambda: None,
+        test_clock_time=clock_time,
     )
     ns['on_start'](owner)
     return owner, callbacks, scheduled
@@ -52,6 +60,20 @@ def test_native_actions_wait_for_real_window_flip():
 def test_missing_first_flip_fails_instead_of_skipping_or_passing():
     owner, callbacks, scheduled = make()
     deadline = next(func for func, delay in scheduled if delay == 10)
+    owner.test_clock_time[0] = 10.0
     deadline(10)
     assert owner.result == {'status': 'FAIL', 'reason': 'NO_INITIAL_WINDOW_FLIP'}
     assert not any(func == owner.advance for func, _ in scheduled)
+
+
+def test_stale_clock_tick_never_shortens_actual_startup_wait():
+    owner, callbacks, scheduled = make()
+    deadline = next(func for func, delay in scheduled if delay == 10)
+    deadline(1000)  # Clock dt can include work before on_start.
+    assert owner.result == {'status': 'PENDING'}
+    assert (
+        len([1 for func, delay in scheduled if func == deadline and delay == 10]) == 2
+    )
+    assert not any(func == owner.advance for func, _ in scheduled)
+    callbacks['on_flip']()
+    assert owner.initial_flip_observed

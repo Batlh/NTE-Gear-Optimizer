@@ -11,7 +11,9 @@ if not metadata.exists():
         json.dumps(
             {
                 'test_build': True,
-                'commit': os.environ['GITHUB_SHA'],
+                'commit': subprocess.check_output(
+                    ['git', 'rev-parse', 'HEAD'], cwd=r, text=True
+                ).strip(),
                 'app_version': '0.29.0 Phase 2D-4 (CI)',
             }
         )
@@ -171,7 +173,9 @@ class Probe(Base):
 
     def scenarios(self):
         yield 0.7
-        if size in {'412x860', '320x640'}:
+        if size in {'412x860', '320x640'} and not os.environ.get(
+            'D4_NATIVE_GALLERY_RETRY'
+        ):
             older = json.loads(
                 (r / 'data/patch_1_6_r1/base_catalog_2d2.json').read_bytes()
             )
@@ -227,6 +231,8 @@ class Probe(Base):
                 ('SYNTHETIC_CHARACTER', None),
                 ('SYNTHETIC_CHARACTER', 'SYNTHETIC_PROFILE'),
             ]
+        if os.environ.get('D4_NATIVE_GALLERY_RETRY'):
+            targets = []  # Proven guide/geometry cases are unchanged; only new gallery/adoption boundary.
         for character, profile in targets:
             self.vm.choose_character(character)
             self.vm.choose_profile(profile)
@@ -322,7 +328,17 @@ class Probe(Base):
                 yield 0.1
             assert self.inventory_menu.store.different_stamp_count() == 2000
             self.click(self.active_debug[1]['Alle auf aktuellen Datenstand übernehmen'])
-            yield 0.3
+            # click() first waits for SDL to observe OS mouse motion (<=2.5s).
+            # Use the established 3s total outcome deadline, never key into a
+            # dialog before the requested native down/up was even dispatched.
+            deadline = self.click_start_time + 3
+            while not (
+                self.active_debug and 'Übernahme bestätigen' in self.active_debug[1]
+            ):
+                assert time.monotonic() < deadline, (
+                    'Native adoption confirmation did not open within existing 3s outcome deadline'
+                )
+                yield 0.03
             observed = []
 
             def feedback(*_):

@@ -5,6 +5,7 @@ on:
     paths: [ci/phase2d4/**, .github/workflows/phase2d4-targeted.yml]
 permissions:
   contents: read
+  actions: read
 jobs:
   unchanged-geometry:
     if: "github.event.head_commit.message == 'CI target 2D-4: geometry baseline'"
@@ -104,12 +105,9 @@ jobs:
 # Targeted continuation: scoped guide subtree and post-worker focus state.
 
   remaining-startup-on-final-product:
-    if: "github.event.head_commit.message == 'CI target 2D-4: remaining startup'"
+    if: "startsWith(github.event.head_commit.message, 'CI target 2D-4: remaining')"
     runs-on: ubuntu-24.04
     timeout-minutes: 60
-    permissions:
-      contents: read
-      actions: read
     env:
       NTE_TEST_BUILD: '1'
     steps:
@@ -144,3 +142,39 @@ jobs:
             build/start-cases
             build/web/build.json
             build/web/FILE_HASHES.json
+
+  remaining-native-on-final-product:
+    if: "startsWith(github.event.head_commit.message, 'CI target 2D-4: remaining evidence')"
+    runs-on: windows-2025
+    timeout-minutes: 30
+    env:
+      KIVY_GL_BACKEND: angle_sdl2
+      KIVY_NO_ARGS: '1'
+      D4_NATIVE_GALLERY_RETRY: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: d4c656ff2cca42ab60c9d77ef49162444f120b4a
+          path: product
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          path: driver
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.14.10'
+      - run: python -m pip install -r requirements-app.txt -r requirements-dev.txt
+        working-directory: product
+      - run: python ../driver/ci/phase2d4/current_windows.py 412x860 1
+        working-directory: product
+      - run: python ci/phase2d4/prepare_synthetic_ci.py
+        working-directory: product
+      - run: python ../../../../driver/ci/phase2d4/current_windows.py 412x860 1
+        working-directory: product/build/d4_synthetic/workspace
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: d4-bound-native-${{ github.run_attempt }}
+          path: |
+            product/build/d4_current_windows
+            product/build/d4_synthetic/CODE_IDENTITY.json
+            product/build/d4_synthetic/workspace/build/d4_current_windows

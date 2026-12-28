@@ -188,7 +188,7 @@ def _stamp(value):
         raise StorageError('Paket-Hash ungültig')
 
 
-def validate_state(value, catalog):
+def validate_state(value, catalog, *, _own_unknown_ids=False):
     if not isinstance(value, dict) or not STATE_KEYS <= value.keys():
         raise StorageError('Zustand unvollständig')
     ignored = sorted(set(value) - STATE_KEYS)
@@ -202,7 +202,10 @@ def validate_state(value, catalog):
         identifier = value[key]
         if identifier is not None and (
             not isinstance(identifier, str)
-            or not any(row[column] == identifier for row in catalog[table])
+            or (
+                not _own_unknown_ids
+                and not any(row[column] == identifier for row in catalog[table])
+            )
         ):
             raise StorageError('Unbekannte ID: ' + key)
     profile = next(
@@ -351,7 +354,7 @@ def inventory_refs(value):
     return result
 
 
-def validate_record(record, catalog):
+def validate_record(record, catalog, *, _own_unknown_ids=False):
     ensure_utf8_strings(record)
     if has_noncanonical_number(record):
         raise StorageError('JSON-Zahl ungültig; Dezimalstring erforderlich')
@@ -391,7 +394,9 @@ def validate_record(record, catalog):
             raise ValueError('UTC required')
     except ValueError, TypeError:
         raise StorageError('UTC-Zeitstempel ungültig') from None
-    state, ignored = validate_state(record['state'], catalog)
+    state, ignored = validate_state(
+        record['state'], catalog, _own_unknown_ids=_own_unknown_ids
+    )
     result = {k: deepcopy(record[k]) for k in required}
     result.update(
         name=name,
@@ -633,14 +638,32 @@ def atomic_write(path, payload):
             os.close(fd)
 
 
+def unknown_state_ids(state, catalog):
+    return [
+        key
+        for key, table, column in (
+            ('character_id', 'Characters', 'CharacterID'),
+            ('ark_id', 'Arks', 'ArkID'),
+            ('profile_id', 'Profiles', 'BuildProfileID'),
+            ('branch_id', 'Branches', 'ComparisonBranchID'),
+        )
+        if state.get(key) is not None
+        and not any(row[column] == state[key] for row in catalog[table])
+    ]
+
+
 class ComparisonStore:
     def __init__(self, directory, catalog, app_version):
         self.path = Path(directory) / 'comparisons.json'
         self.settings_path = Path(directory) / 'settings.json'
         self.catalog, self.app_version = catalog, app_version
         self.records, self.current, self.notices = [], None, []
+        self.held_records, self.held_current = [], None
         self.read_only = set()
         self.keep_screen_on = False
+
+    def newer_count(self):
+        return len(self.held_records) + (self.held_current is not None)
 
     def _read_recover(self, path, validator):
         if not path.exists():
@@ -688,11 +711,20 @@ class ComparisonStore:
             ids, names = set(), set()
             for item in doc['records']:
                 try:
-                    record, ignored = validate_record(item, self.catalog)
+                    record, ignored = validate_record(
+                        item, self.catalog, _own_unknown_ids=True
+                    )
                     if record['id'] in ids or record['name'] in names:
                         raise StorageError('Doppelte Datensatz-ID oder doppelter Name')
                     ids.add(record['id'])
                     names.add(record['name'])
+                    if unknown_state_ids(record['state'], self.catalog):
+                        self.held_records.append(
+                            deepcopy(item)
+                            if item['checksum'].lower() == checksum(item)
+                            else record
+                        )
+                        continue
                     self.records.append(record)
                     if record['data_stamp'] != data_stamp(self.catalog):
                         self.notices.append(
@@ -712,7 +744,18 @@ class ComparisonStore:
                     self.notices.append('Vergleich nicht geladen: ' + str(error))
             if doc.get('current') is not None:
                 try:
-                    self.current, _ = validate_record(doc['current'], self.catalog)
+                    checked, _ = validate_record(
+                        doc['current'], self.catalog, _own_unknown_ids=True
+                    )
+                    if unknown_state_ids(checked['state'], self.catalog):
+                        original = doc['current']
+                        self.held_current = (
+                            deepcopy(original)
+                            if original['checksum'].lower() == checksum(original)
+                            else checked
+                        )
+                    else:
+                        self.current = checked
                 except FutureFormat as error:
                     self.read_only.add(self.path)
                     self.notices.append(
@@ -752,14 +795,18 @@ class ComparisonStore:
             raise FutureFormat(
                 'Vergleiche nicht überschrieben: neuere oder ungesicherte Datei'
             )
+        if len(self.records) + len(self.held_records) > MAX_RECORDS:
+            raise StorageError(
+                'Maximal 1000 Vergleiche einschließlich erhaltener neuerer Einträge'
+            )
         if control:
             control.phase(1, 1, 'Bereite Speicherung vor')
         payload = canonical(
             envelope(
-                self.records,
+                self.records + self.held_records,
                 data_stamp(self.catalog),
                 self.app_version,
-                current=self.current,
+                current=self.current if self.current is not None else self.held_current,
             )
         )
         if len(payload) > MAX_BYTES:
@@ -789,14 +836,42 @@ class ComparisonStore:
                 record['modified'] = previous['modified']
         if previous and record['state'] == previous['state'] and not edited:
             record = previous
-        self.commit(current=seal(record), replace_current=True)
+        if self.held_current is not None:
+            # Keep the original autosave as an inactive ordinary record before
+            # replacing the current slot. No new transport field/version.
+            preserved = self.held_current
+            existing = next(
+                (
+                    r
+                    for r in self.records + self.held_records
+                    if r['id'] == preserved['id']
+                ),
+                None,
+            )
+            if existing is not None and existing != preserved:
+                raise StorageError(
+                    'Zwei unterschiedliche ältere automatische Stände mit gleicher ID bleiben unverändert; bitte zuerst benannten Vergleich sichern.'
+                )
+            added = existing is None
+            if added:
+                self.held_records.append(preserved)
+            self.held_current = None
+            try:
+                self.commit(current=seal(record), replace_current=True)
+            except Exception:
+                if added:
+                    self.held_records.remove(preserved)
+                self.held_current = preserved
+                raise
+        else:
+            self.commit(current=seal(record), replace_current=True)
 
     def save_named(self, vm, name, *, overwrite=False, edited=False):
         name = clean_name(name)
         existing = next((r for r in self.records if r['name'] == name), None)
         if existing and not overwrite:
             raise StorageError('Name vorhanden – Überschreiben bestätigen')
-        if not existing and len(self.records) >= MAX_RECORDS:
+        if not existing and len(self.records) + len(self.held_records) >= MAX_RECORDS:
             raise StorageError('Maximal 1000 Vergleiche')
         record = make_record(
             vm,
@@ -849,7 +924,10 @@ class ComparisonStore:
 
     def import_file(self, payload, *, control=None):
         result = import_records(payload, self.catalog, self.records, control=control)
-        if len(self.records) + len(result['records']) > MAX_RECORDS:
+        if (
+            len(self.records) + len(self.held_records) + len(result['records'])
+            > MAX_RECORDS
+        ):
             raise StorageError('Maximal 1000 Vergleiche')
         if result['records']:
             self.commit(records=self.records + result['records'], control=control)

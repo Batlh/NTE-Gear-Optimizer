@@ -105,7 +105,7 @@ def adapt_piece(record, profile, *, input_fields, slot):
         value = fact_value(node['value'])
         if active is None or value is None or fact_value(node['unit']) != unit:
             unknown.add(field)
-            notes.append(path + ': Beitrag für ' + field + ' unbekannt')
+            notes.append(path + ' ' + stat + ': Beitrag unbekannt')
             continue
         contributions.setdefault(field, []).append(Decimal(value))
     for field, numbers in contributions.items():

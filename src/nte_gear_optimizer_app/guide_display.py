@@ -69,13 +69,4 @@ def guide_lines(rows, catalog):
             + ', '
             + (date or 'Lesedatum unbekannt')
         )
-    characters = {
-        r.get('CharacterID')
-        or profiles.get(r.get('BuildProfileID'), {}).get('CharacterID')
-        for r in rows
-    }
-    for character in sorted(c for c in characters if c):
-        notice = branch_notice(character, catalog)
-        if notice:
-            lines.append(notice)
     return lines

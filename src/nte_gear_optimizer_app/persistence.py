@@ -42,10 +42,21 @@ class PersistenceController:
     def status(self):
         rows = []
         current = self.store.current
-        if current:
-            if current['data_stamp'] != data_stamp(self.vm.catalog):
-                rows.append('Anderer Datenstand – Ergebnis vorläufig')
-        return list(dict.fromkeys(rows + self.store.notices))
+        foreign = [
+            r
+            for r in self.store.records
+            if r['data_stamp'] != data_stamp(self.vm.catalog)
+        ]
+        if self.store.newer_count():
+            rows.append(
+                f'{self.store.newer_count()} Einträge benötigen eine neuere App-Version; sie bleiben erhalten.'
+            )
+        old_messages = {r['name'] + ': anderer Datenstand – vorläufig' for r in foreign}
+        return list(
+            dict.fromkeys(
+                rows + [n for n in self.store.notices if n not in old_messages]
+            )
+        )
 
     def submit(self, action, callback=None):
         if self.closed:

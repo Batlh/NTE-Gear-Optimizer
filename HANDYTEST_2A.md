@@ -614,3 +614,45 @@ Web: Eingaben und Konsole mit 2.000 Stücken, Raster/Listensicht, Scrollposition
 Fokus, zweiter Tab, große Importergebnisse und verständliche Hinweise prüfen.
 Alte App-Versionen kennen neue 1.6-Kennungen eventuell nicht. In gemischten Dateien
 bleiben bekannte Datensätze erhalten. Exporte werden nicht rückwärts umgeschrieben.
+
+
+## Phase 2D-4 – nach dem Review, nur mit Testkopien
+
+Die Test-APK als Update installieren; App nicht deinstallieren. Version, Prüfsumme
+und Zertifikat stehen im Ergebnisbericht der Lieferung. Keine Release-Freigabe.
+
+1. Nach Datenwechsel mit rund 2.000 Stücken Inventar dreimal öffnen. Erster Lauf
+   darf vollständig prüfen; zweiter/dritter am Samsung unter 1 s als Ziel.
+   Bericht mit Ladezeiten sichern. Werte und Datenstand bleiben dabei gleich.
+2. „Alle auf aktuellen Datenstand übernehmen“ bestätigen: „Wird übernommen …“
+   muss sofort erscheinen; danach echte Stückzahl. Bei keinem fremden Datenstand
+   fehlt die Taste. Fehler dürfen keine teilweise übernommenen Werte hinterlassen.
+3. Hauptseite ohne Hinweis und mit 3/12/1.000 gespeicherten fremden Vergleichen:
+   keine Liste von Namen oder große leere Fläche über der Eingabe. Fremde Stände
+   stehen bei den gespeicherten Vergleichen. Offener fremder Vergleich warnt einmal.
+   „Nicht gespeichert“ bleibt sichtbar; weitere Meldungen unter „Hinweise“.
+4. Module nach Form, Seltenheit, Stufe, ANG/LP unterscheiden. Arks nach Namen
+   (Suche e8=Q#), Kassetten nach Set und Hauptwert. Unbekanntes ist als solches
+   beschriftet. Ein bloßer INV-V06-Hinweis erzeugt kein Warnzeichen in der Liste;
+   alle Einzelhinweise bleiben beim Stück erreichbar. Nebenwert-Hinweise nennen
+   Nummer und Wertart; doppelte Sätze entfallen.
+5. Guide-Karte: Zero ohne Profil mit richtigen Profilspalten, mit Profil nur Ziel.
+   Akane Rin, Nitsa, Chaos, Zankou und Daffodill ansehen. Tausenderpunkt, Bereiche,
+   alle Zusatzangaben und lesbare Quelle/Datum; Hinweise zu Leistungszweigen nur
+   unter Hinweise. Bei großer Schrift/schmaler Ansicht Profile untereinander.
+   Wechseln und neu berechnen darf keine alte Zeile hinterlassen. Bilder sichern.
+6. Konsole und Listen dürfen gegenüber 2D-3 nicht träger sein; Kurzbericht mit
+   denselben Gesten und Mengen beilegen. Keine Optimierung aus bloßer Vermutung.
+
+Web-Gegenprobe (Bereitstellung nur nach eigener Freigabe): Module und Inventar
+mit Tastatur, Pos1/Ende/Pfeilen auch am 1.000./2.000. Eintrag erreichen, wählen
+und im Raster setzen. Fokus bleibt beim Nachladen. Planaktionen nach Neu/Öffnen
+geschlossen. Neue Version bei offener Eingabe: Hinweis fordert alle NTE-Tabs zu
+schließen; kein automatisches Neuladen und kein Eingabeverlust.
+
+Neuere Kennungen: nur künstliche Testbestände verwenden. Ab 2D-4 bleiben im
+eigenen Bestand unbekannte Stücke/Vergleiche/letzter Stand unverändert erhalten,
+inaktiv und gezählt; andere Einträge bleiben nutzbar. Mit später bekanntem Katalog
+erscheinen sie wieder. Fremder Dateiimport weist Unbekanntes weiterhin ab.
+Ältere Teststände wie 2D-2 bleiben unverändert und haben diesen Schutz NICHT;
+niemals echte Bestände absichtlich damit überschreiben.

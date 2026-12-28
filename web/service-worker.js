@@ -23,7 +23,8 @@ async function progress(completed,total){for(const client of await self.clients.
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  try{
  let repair=false;
- for(const name of await caches.keys()){if(name.startsWith('nte-2B-2-')){const old=await(await caches.open(name)).match(new URL('index.html',ROOT));if(old?.redirected)repair=true;}}
+ const existing=await caches.keys(),alreadyMigrated=existing.some(name=>name.startsWith('nte-2B-3-')&&name!==VERSION);
+ for(const name of existing){if(!alreadyMigrated&&name.startsWith('nte-2B-2-')){const old=await(await caches.open(name)).match(new URL('index.html',ROOT));if(old?.redirected)repair=true;}}
  const cache=await caches.open(VERSION),names=Object.keys(FILES);let next=0,completed=0;
  await Promise.all(Array.from({length:4},async()=>{while(next<names.length){const name=names[next++];await verified(name,cache);await progress(++completed,names.length);}}));
  if(repair){await cache.put(REPAIR,new Response('complete'));await self.skipWaiting();}

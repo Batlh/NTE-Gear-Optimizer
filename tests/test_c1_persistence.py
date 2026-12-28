@@ -182,6 +182,7 @@ def test_many_notices_keep_status_visible_and_reasons_reachable():
     fake = SimpleNamespace(
         messages=[],
         refresh_integrity_notice=lambda: None,
+        _notice_height=lambda widget: None,  # Native geometry is a separate CI probe.
         app=SimpleNamespace(
             persistence_notice=SimpleNamespace(text=''),
             debug=SimpleNamespace(journal=SimpleNamespace(emit=lambda *a, **k: None)),

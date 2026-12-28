@@ -139,11 +139,22 @@ class WebStorage:
                 getattr(self.vm, 'item_' + slot),
                 checksum_matches=self.inventory.checksum_matches,
             )
+        foreign_names = {
+            r['name'] + ': anderer Datenstand – vorläufig'
+            for r in self.comparisons.records
+        }
         return {
             'warnings': warning,
             'notices': self.storage_notices
-            + self.comparisons.notices
-            + self.inventory.notices,
+            + [note for note in self.comparisons.notices if note not in foreign_names]
+            + self.inventory.notices
+            + (
+                [
+                    f'{self.comparisons.newer_count() + self.inventory.newer_count()} Einträge benötigen eine neuere App-Version; sie bleiben erhalten.'
+                ]
+                if self.comparisons.newer_count() + self.inventory.newer_count()
+                else []
+            ),
             'named': [
                 {
                     'id': r['id'],
@@ -212,8 +223,8 @@ class WebStorage:
                     'conflicts': [
                         {
                             'id': c['incoming']['id'],
-                            'existing': summary(c['existing']),
-                            'incoming': summary(c['incoming']),
+                            'existing': summary(c['existing'], self.vm.catalog),
+                            'incoming': summary(c['incoming'], self.vm.catalog),
                         }
                         for c in self.plan['conflicts']
                     ],
@@ -262,7 +273,7 @@ class WebStorage:
                 'rows': [
                     {
                         'id': r['id'],
-                        'label': summary(r),
+                        'label': summary(r, self.vm.catalog),
                         'type': r['record_type'],
                         'archived': r['id'] in self.inventory.archived,
                     }
@@ -348,7 +359,7 @@ class WebStorage:
                 rows.append(
                     {
                         'id': identifier,
-                        'name': summary(item),
+                        'name': summary(item, self.vm.catalog),
                         'result': 'zurückgestellt',
                         'reason': deferred[identifier]['reason'],
                     }
@@ -358,7 +369,7 @@ class WebStorage:
                 rows.append(
                     {
                         'id': identifier,
-                        'name': summary(stored),
+                        'name': summary(stored, self.vm.catalog),
                         'result': 'markiert' if stored['modified'] else 'übernommen',
                         'reason': 'Prüfsumme abweichend oder bereits verändert'
                         if stored['modified']
@@ -434,7 +445,9 @@ class WebStorage:
             )
             self.comparisons.commit(current=S.seal(current), replace_current=True)
         return result | {
-            'display_notes': [human_message(note) for note in result['notes']]
+            'display_notes': list(
+                dict.fromkeys(human_message(note) for note in result['notes'])
+            )
         }
 
 

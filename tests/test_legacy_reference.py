@@ -55,7 +55,13 @@ def test_actual_reference_counts_and_unchanged_two_ark_baseline():
     reference = load_reference()
     merged = merge_reference_catalog(base, reference)
     assert len(reference['Arks']) == 49 and len(reference['Sets']) == 12
-    assert len(merged['Arks']) == 52 and len(base['Arks']) == 3
+    expected_ids = {row['ArkID'] for row in reference['Arks']} | {
+        row['ArkID'] for row in base['Arks']
+    }
+    assert {row['ArkID'] for row in merged['Arks']} == expected_ids
+    assert (
+        len(base['Arks']) == base['DataPresentation']['ExpectedCounts']['arks_im_paket']
+    )
     assert reference['Counts']['ExplicitModuleArrayValues'] == 378
     assert reference['Counts']['CartridgeLevels'] == 63
     assert base == before
@@ -206,7 +212,11 @@ def test_missing_optional_reference_never_blocks_independent_manual_comparison(
     tmp_path,
 ):
     catalog = load_extended_catalog(tmp_path)
-    assert len(catalog['Arks']) == 3 and catalog['LegacyReferenceWarning']
+    assert (
+        len(catalog['Arks'])
+        == catalog['DataPresentation']['ExpectedCounts']['arks_im_paket']
+        and catalog['LegacyReferenceWarning']
+    )
     result = ready(catalog).calculate()
     assert result['engine']['Verdict'] == 'BETTER'
     assert result['engine']['RawRatio'] == '1.1'

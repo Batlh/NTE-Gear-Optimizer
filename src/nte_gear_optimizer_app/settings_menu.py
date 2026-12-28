@@ -25,6 +25,28 @@ class SettingsMenu:
         return self.app.persistence
 
     def notice(self, text):
+        if len(text.splitlines()) > 1:
+            self.messages.extend(
+                line for line in text.splitlines() if line not in self.messages
+            )
+            important = [
+                line
+                for line in text.splitlines()
+                if any(
+                    word in line.casefold()
+                    for word in (
+                        'nicht gespeichert',
+                        'nicht geladen',
+                        'fehlgeschlagen',
+                        'verändert',
+                    )
+                )
+            ]
+            text = (
+                ' · '.join(important)
+                + (' · ' if important else '')
+                + 'Weitere Hinweise: Einstellungen → Hinweise.'
+            )
         if len(text) > 600:
             self.messages.extend(
                 line for line in text.splitlines() if line not in self.messages
@@ -33,6 +55,7 @@ class SettingsMenu:
         else:
             visible = text
         self.app.persistence_notice.text = visible
+        self._notice_height(self.app.persistence_notice)
         self.refresh_integrity_notice()
         debug = getattr(self.app, 'debug', None)
         if debug is not None:
@@ -86,7 +109,12 @@ class SettingsMenu:
                             + status
                             + ' – Schnappschuss bleibt erhalten'
                         )
+        rows = list(dict.fromkeys(rows))
+        if len(rows) > 1:
+            self.messages.extend(line for line in rows if line not in self.messages)
+            rows = ['Hinweise zum offenen Vergleich: Einstellungen → Hinweise.']
         self.app.integrity_notice.text = '\n'.join(rows)
+        self._notice_height(self.app.integrity_notice)
 
     def confirm_adopt_stamp(self):
         self.popup(
@@ -101,6 +129,22 @@ class SettingsMenu:
                 ),
                 ('Abbrechen', self.menu),
             ],
+        )
+
+    @staticmethod
+    def _notice_height(widget):
+        # Empty labels reserve no content area. Bind after the general label
+        # factory's minimum so later texture changes obey the same rule.
+        if not getattr(widget, '_nte_compact_notice', False):
+            widget.bind(
+                texture_size=lambda w, size: setattr(
+                    w, 'height', max(dp(32), size[1] + dp(8)) if w.text else 0
+                )
+            )
+            widget._nte_compact_notice = True
+        widget.texture_update()
+        widget.height = (
+            max(dp(32), widget.texture_size[1] + dp(8)) if widget.text else 0
         )
 
     def refresh_notice(self):

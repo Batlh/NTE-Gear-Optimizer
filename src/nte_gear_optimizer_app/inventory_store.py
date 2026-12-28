@@ -26,6 +26,7 @@ class InventoryStore:
         self.build_ids = set(build_ids)
         self.records = []
         self.deferred = []
+        self.held = []
         self.archived = set()
         self.notices = []
         self.diagnostics = {}
@@ -46,7 +47,7 @@ class InventoryStore:
         # A cache is valid only for the same rules/catalog and build references.
         # It is derived on commit, never supplied by an inventory import.
         return {
-            'cache_version': '2C2B_VALIDATOR_1',
+            'cache_version': 'INVENTORY_VALIDATOR_2',
             'schema_sha256': hashlib.sha256(canonical(I.contract())).hexdigest(),
             'data_stamp': data_stamp(self.catalog),
             'build_ids': sorted(self.build_ids),
@@ -63,6 +64,7 @@ class InventoryStore:
         return {
             'context': self._validation_context(),
             'accepted': [r['id'] for r in result['records']],
+            'held': [r['id'] for r in result.get('held', [])],
             'deferred': [
                 {k: v for k, v in d.items() if k != 'record'}
                 | {'id': d['record']['id']}
@@ -75,15 +77,17 @@ class InventoryStore:
     def _cached_group(self, records, cache):
         by_id = {r['id']: r for r in records}
         accepted = cache['accepted']
+        held_ids = cache.get('held', [])
         deferred_ids = [d['id'] for d in cache['deferred']]
         if (
             len(by_id) != len(records)
-            or len(set(accepted + deferred_ids)) != len(records)
-            or set(accepted + deferred_ids) != set(by_id)
+            or len(set(accepted + deferred_ids + held_ids)) != len(records)
+            or set(accepted + deferred_ids + held_ids) != set(by_id)
         ):
             raise I.InventoryError('INV-S01', 'Private Prüfzuordnung unvollständig')
         return {
             'records': [by_id[i] for i in accepted],
+            'held': [by_id[i] for i in held_ids],
             'deferred': [
                 {k: v for k, v in d.items() if k != 'id'} | {'record': by_id[d['id']]}
                 for d in cache['deferred']
@@ -146,7 +150,9 @@ class InventoryStore:
         else:
             # Full validation remains mandatory for legacy/changed contexts.
             result = self._validate_group(records, archived=archives)
-            normalized = {r['id']: r for r in result['records']}
+            normalized = {
+                r['id']: r for r in result['records'] + result.get('held', [])
+            }
             normalized.update(
                 {d['record']['id']: d['record'] for d in result['deferred']}
             )
@@ -161,11 +167,6 @@ class InventoryStore:
                 and path == self.path
                 and not result['rejected']
                 and unchanged
-                and (
-                    not cache
-                    or cache.get('context', {}).get('data_stamp')
-                    == data_stamp(self.catalog)
-                )
             ):
                 self._upgrade = (directory, meta, original_pointer)
         if not isinstance(archives, list) or any(
@@ -205,6 +206,16 @@ class InventoryStore:
         # uses the complete private generation (not a single export chunk).
         items = [r for r in records if r.get('record_type') != 'ASSIGNMENT']
         results = {'records': [], 'rejected': [], 'deferred': [], 'diagnostics': {}}
+        own_held = {canonical(r) for r in self.held}
+
+        def private_validator(raw, *, catalog):
+            if _record_validator is not None and canonical(raw) not in own_held:
+                return _record_validator(raw, catalog=catalog)
+            # Only the private generation path opts in. Imports keep the strict
+            # validator. All structural, numeric, checksum and relation checks
+            # remain active; only absent identity facts can be held inactive.
+            return I.validate_record(raw, catalog=catalog, _own_unknown_ids=True)
+
         pages = (
             _pages
             if _pages is not None
@@ -218,7 +229,7 @@ class InventoryStore:
                 build_ids=self.build_ids,
                 archived=archived,
                 control=control,
-                _record_validator=_record_validator,
+                _record_validator=private_validator,
             )
             for key in ('records', 'rejected', 'deferred'):
                 results[key].extend(result[key])
@@ -255,6 +266,42 @@ class InventoryStore:
             else:
                 keep.append(row)
         results['records'] = keep
+        held_ids = {
+            identifier
+            for identifier, warnings in results['diagnostics'].items()
+            if any(w['code'] == 'INV-R07' for w in warnings)
+        }
+        held_ids.update(
+            r['id']
+            for r in records
+            if r.get('record_type') == 'ASSIGNMENT' and r.get('item_id') in held_ids
+        )
+        originals = {r['id']: r for r in records}
+        results['held'] = []
+
+        def hold(row):
+            original = originals[row['id']]
+            # Valid newer records remain byte-equivalent canonical JSON, with
+            # no normalization or re-stamping. Changed checksums follow the
+            # existing modified-record handling instead of being blessed.
+            return deepcopy(
+                original if original.get('checksum') == I.checksum(original) else row
+            )
+
+        results['held'].extend(
+            hold(row) for row in results['records'] if row['id'] in held_ids
+        )
+        results['records'] = [
+            row for row in results['records'] if row['id'] not in held_ids
+        ]
+        results['held'].extend(
+            hold(d['record'])
+            for d in results['deferred']
+            if d['record']['id'] in held_ids
+        )
+        results['deferred'] = [
+            d for d in results['deferred'] if d['record']['id'] not in held_ids
+        ]
         return results
 
     def load(self):
@@ -284,6 +331,7 @@ class InventoryStore:
                 self.notices.append('Inventar-Sicherung nicht geladen: ' + str(error))
                 self.read_only = True
                 return self
+        self.held = result.get('held', [])
         self.records = result['records']
         self.diagnostics = result['diagnostics']
         self.deferred = result['deferred']
@@ -352,7 +400,7 @@ class InventoryStore:
         rows = deepcopy(self.records if records is None else records)
         waiting = deepcopy(self.deferred if deferred is None else deferred)
         tombstones = set(self.archived if archived is None else archived)
-        all_rows = rows + [r['record'] for r in waiting]
+        all_rows = rows + [r['record'] for r in waiting] + deepcopy(self.held)
         if len({r['id'] for r in all_rows}) != len(all_rows):
             raise I.InventoryError(
                 'INV-I01', 'Doppelte Datensatz-ID in lokalem Inventar'
@@ -425,6 +473,7 @@ class InventoryStore:
         atomic_write(self.path, pointer)
         if _stamp_equivalents is not None:
             self._stamp_equivalents = deepcopy(_stamp_equivalents)
+        self.held = result.get('held', [])
         self.records = result['records']
         self.diagnostics = result['diagnostics']
         self.deferred = result['deferred']
@@ -525,6 +574,9 @@ class InventoryStore:
             records=[r for r in self.records if r['id'] != identifier],
             archived=self.archived | {identifier},
         )
+
+    def newer_count(self):
+        return len(self.held)
 
     def all_records(self):
         return self.records + [r['record'] for r in self.deferred]

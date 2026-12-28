@@ -97,15 +97,19 @@ def test_all_guide_values_have_human_labels_source_date_and_profile():
         text = '\n'.join(lines)
         assert 'STAT_' not in text and 'BUILD_' not in text
         from nte_gear_optimizer_app.guide_display import branch_notice
+
         notice = branch_notice(profile['CharacterID'], catalog)
-        assert len(lines) == len(selected) + 2 + bool(notice)
-        values = lines[2:-1] if notice else lines[2:]
-        assert all('25.12.2026' in line for line in values)
+        # Ergänzung 1 explicitly moves this notice out of guide values.
+        assert len(lines) == len(selected) + 2
+        assert all('25.12.2026' in line for line in lines[2:])
+        assert not any('Leistungszweigen' in line for line in lines)
+        from nte_gear_optimizer_app.viewmodel import ComparisonViewModel
+
+        vm = ComparisonViewModel(catalog)
+        vm.choose_character(profile['CharacterID'])
+        vm.choose_profile(profile['BuildProfileID'])
         if notice:
-            assert catalog['BranchesSourcePatch'] in lines[-1]
-            assert lines[-1] == notice
-        else:
-            assert not any('Leistungszweigen' in line for line in lines)
+            assert notice in vm.display().split('Hinweise', 1)[1]
 
 
 def test_all_inventory_stats_have_nontechnical_names():

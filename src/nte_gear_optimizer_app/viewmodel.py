@@ -597,6 +597,11 @@ class ComparisonViewModel:
 
         lines += guide_lines(r['guide'], self.catalog)
         lines += ['', T.HINTS, T.ARK_WARNING]
+        from .guide_display import branch_notice
+
+        notice = branch_notice(self.character_id, self.catalog)
+        if notice:
+            lines.append(notice)
         lines += [key + ': ' + value for key, value in r['errors'].items()]
         for message in engine.get('Diagnostics', []):
             for field, label in sorted(

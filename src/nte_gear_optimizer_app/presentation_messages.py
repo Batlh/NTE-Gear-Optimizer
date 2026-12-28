@@ -38,6 +38,16 @@ def human_message(value):
         return 'Die Angaben passen nicht zum erwarteten Aufbau. Bitte die Datei prüfen.'
     text = text.replace('ERR_LAYOUT_BLOCKED_CELL', 'Feld gesperrt')
     text = re.sub(r'ERR_[A-Z0-9_]+', 'Platzierungsangaben prüfen', text)
+    text = re.sub(
+        r'\$\.substats\[(\d+)\]', lambda m: 'Nebenwert ' + m.group(1) + ' ·', text
+    )
+    text = re.sub(r'\$\.main_stats\.[A-Z_]+', 'Hauptwert ·', text)
+    text = text.replace('$.main_stat', 'Hauptwert ·').replace(
+        '$.secondary_stat', 'Zusatzwert ·'
+    )
+    text = text.replace(
+        'nicht in diesen Vergleich übernehmbar', 'für diesen Vergleich nicht nötig'
+    )
     text = re.sub(r'\$\.[A-Za-z0-9_.\[\]]+', 'betroffenes Feld', text)
     if 'STAT_' in text:
         from .inventory_fields import display_choice

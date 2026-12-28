@@ -9,6 +9,7 @@ def missing_catalog_glyphs(cmap, catalog):
         ('Characters', 'CharacterName'),
         ('Arks', 'ArkName'),
         ('Profiles', 'Name'),
+        ('Sets', 'SetName'),
     ]:
         for row in catalog.get(group, []):
             value = row.get(field) or ''

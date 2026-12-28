@@ -1153,36 +1153,21 @@ class ComparisonApp(App):
                     )
                 )
         changes.end_refresh()
+        from .guide_table_model import table_model
+        from .guide_table_widget import GuideTable
+
+        model = table_model(self.vm.catalog, self.vm.character_id, self.vm.profile_id)
         guide_card = self.result_card('guide')
         guide_card.add_widget(
-            self.label('Guide', 17, bold=True, cache_key='guide:title')
+            self.label(model['title'], 17, bold=True, cache_key='guide:title')
         )
-        if guide:
-            badge = self.label(
-                'Für den aktuellen Patch ungeprüft' if T.GUIDE_WARNING in guide else 'Richtwert',
-                14,
-                color='warning_text',
-                cache_key='guide:badge',
-            )
-            if not hasattr(badge, '_nte_status_background'):
-                with badge.canvas.before:
-                    Color(*rgba('warning_surface'))
-                    badge._nte_status_background = RoundedRectangle(
-                        pos=badge.pos, size=badge.size, radius=[dp(10)]
-                    )
-                badge.bind(
-                    pos=lambda w, v: setattr(w._nte_status_background, 'pos', v),
-                    size=lambda w, v: setattr(w._nte_status_background, 'size', v),
-                )
-            guide_card.add_widget(badge)
-        guide_card.add_widget(
-            self.label(
-                guide or T.NO_GUIDE,
-                14,
-                color='warning_text' if guide else 'muted',
-                cache_key='guide:body',
-            )
-        )
+        table_key = self.factory_key('guide_table', 'guide')
+        table = self.building_page['controls'].get(table_key)
+        if table is None:
+            table = GuideTable()
+            self.building_page['controls'][table_key] = table
+        table.set_model(model)
+        guide_card.add_widget(table)
         guide_card.end_refresh()
         notes = self.result_card('hints')
         notes.add_widget(self.label(T.HINTS, 17, bold=True, cache_key='hints:title'))

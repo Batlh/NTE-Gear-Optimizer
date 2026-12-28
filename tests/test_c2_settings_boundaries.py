@@ -67,6 +67,7 @@ def test_persistent_warning_survives_transient_exit_notice():
 
     catalog = load_extended_catalog()
     fake = SimpleNamespace(
+        _notice_height=lambda widget: None,  # Text-only adapter; geometry tested in CI.
         p=SimpleNamespace(
             store=SimpleNamespace(
                 current={'modified': True, 'data_stamp': data_stamp(catalog)}

@@ -26,6 +26,13 @@ def normalized(group, field, value):
 
 
 def state():
+    from nte_gear_optimizer_app.guide_table_model import table_model
+
+    compact = vm.compact_display() if vm.last_result else ''
+    before, marker, after = compact.partition('\n\nGuide\n')
+    if marker:
+        _, separator, hints = after.partition('\n\n' + T.HINTS + '\n')
+        compact = before + (separator + hints if separator else '')
     return {
         'step': vm.step,
         'character_id': vm.character_id,
@@ -48,7 +55,8 @@ def state():
         'ark_labels': {r['ArkID']: ark_display_name(r) for r in vm.catalog['Arks']},
         'ark_summary': vm.ark_summary(),
         'needs_white_base': vm.needs_white_base(),
-        'compact': vm.compact_display() if vm.last_result else [],
+        'compact': compact,
+        'guide_table': table_model(vm.catalog, vm.character_id, vm.profile_id),
         'details': vm.details_display(show_all=True) if vm.last_result else [],
         'result': vm.last_result,
         'normalized': {

@@ -62,14 +62,14 @@ class ConsolePresentation:
             return old[1]
         shape = C.geometry()['shapes'].get(fact_value(rec.get('native_shape_id')))
         name = shape['name'] if shape else 'Form ergänzen'
-        rarity = fact_value(rec['rarity']) or '?'
+        rarity = fact_value(rec['rarity']) or 'unbekannt'
         level = fact_value(rec['enhancement_level'])
-        level = '?' if level is None else str(level)
+        level = 'unbekannt' if level is None else str(level)
         values = []
         for key, short in [('STAT_ATK', 'ANG'), ('STAT_HP', 'LP')]:
             value = fact_value(rec['main_stats'][key]['value'])
             values.append(
-                short + ' ' + ('?' if value is None else display_number(value))
+                short + ' ' + ('unbekannt' if value is None else display_number(value))
             )
         result = (
             name + ' · ' + rarity + ' +' + level + '\n' + ' / '.join(values) + ' · '

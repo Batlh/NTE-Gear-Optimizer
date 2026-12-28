@@ -176,9 +176,9 @@ def strip_extras(value, schema, extras, path='$'):
     return deepcopy(value)
 
 
-def validate_record(raw, *, catalog):
+def validate_record(raw, *, catalog, _own_unknown_ids=False):
     try:
-        return _validate_record(raw, catalog=catalog)
+        return _validate_record(raw, catalog=catalog, _own_unknown_ids=_own_unknown_ids)
     except InventoryError:
         raise
     except (TypeError, KeyError, AttributeError) as error:
@@ -187,7 +187,7 @@ def validate_record(raw, *, catalog):
         ) from error
 
 
-def _validate_record(raw, *, catalog):
+def _validate_record(raw, *, catalog, _own_unknown_ids=False):
     """Return normalized record and local diagnostics, after raw checksum first."""
     if not isinstance(raw, dict):
         raise InventoryError('INV-S01', 'Datensatz ist kein Objekt')
@@ -374,7 +374,14 @@ def _validate_record(raw, *, catalog):
             if key in node:
                 identity = fact_value(node[key])
                 if identity is not None and identity not in allowed:
-                    reject('INV-R07', 'Unbekannte Master-ID: ' + str(identity))
+                    if _own_unknown_ids and key in {'ark_id', 'set_id', 'character_id'}:
+                        warn(
+                            'INV-R07',
+                            'Eintrag benötigt eine neuere App-Version',
+                            '$.' + key,
+                        )
+                    else:
+                        reject('INV-R07', 'Unbekannte Master-ID: ' + str(identity))
     schema = _record_schema(raw)
     try:
         validate(raw, schema, contract())
@@ -552,8 +559,7 @@ def validate_file(
                 ark = next(
                     (
                         v
-                        for v in evidence()['legacy_arks']
-                        + evidence()['current_arks']
+                        for v in evidence()['legacy_arks'] + evidence()['current_arks']
                         if v['ArkID'] == ark_id
                     ),
                     None,

@@ -326,6 +326,26 @@ def compile_data(base, source, approval):
                 )
                 if previous_time.tzinfo is not None and previous_time > newest:
                     selected = {**prior, 'StatID': stat(prior['StatID'])}
+                elif previous_time.tzinfo is not None and previous_time == newest:
+                    facts = (
+                        'Minimum',
+                        'RangeUpper',
+                        'Unit',
+                        'SourceQualifier',
+                        'TargetLevel',
+                        'CharacterID',
+                        'TargetSetID',
+                        'AwakeningChoice',
+                        'ArkChoice',
+                        'ArkAdvancementChoice',
+                    )
+                    if any(prior.get(field) != selected.get(field) for field in facts):
+                        question(
+                            'TIE',
+                            str(key),
+                            'Bestand und Lieferung enthalten gleich junge widersprüchliche Zielwerte.',
+                        )
+                        selected = {**prior, 'StatID': stat(prior['StatID'])}
             except ValueError:
                 pass  # Unknown historical date is not a new blocking condition.
         latest.append(selected)

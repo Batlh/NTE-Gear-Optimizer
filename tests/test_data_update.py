@@ -430,3 +430,32 @@ def test_missing_font_glyph_is_reported_not_replaced():
     report = module.missing_catalog_glyphs({ord('A'): 'A'}, c)
     assert report[0]['name'] == 'A🥝' and report[0]['missing_codepoints'] == ['U+1F95D']
     assert c['Characters'][0]['CharacterName'] == 'A🥝'
+
+
+def test_equal_age_delivery_cannot_silently_replace_existing_fact(tmp_path, current):
+    base, source, approval = fixture(tmp_path, current)
+    changed = next(
+        r
+        for r in current['catalog']['GuideTargets']
+        if r['BuildProfileID'] == 'BUILD_AKANE_DEFAULT' and r['StatID'] == 'STAT_ATK'
+    ).copy()
+    changed['Minimum'] = str(int(changed['Minimum']) + 1)
+    write_rows(source / 'guide_targets.tsv', [changed])
+    approval['lieferung'] = manifest(source)
+    questions, result = M.compile_data(base, source, approval)
+    assert any(
+        q['code'] == 'TIE' and 'Bestand und Lieferung' in q['message']
+        for q in questions
+    )
+
+
+def test_missing_set_name_glyph_is_reported_without_replacement():
+    spec = importlib.util.spec_from_file_location(
+        'font_glyph_report_sets', ROOT / 'tools/font_glyphs.py'
+    )
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    value = {'Sets': [{'SetName': 'S🥝'}]}
+    result = module.missing_catalog_glyphs({ord('S'): 'S'}, value)
+    assert result[0]['name'] == 'S🥝' and result[0]['missing_codepoints'] == ['U+1F95D']
+    assert value['Sets'][0]['SetName'] == 'S🥝'

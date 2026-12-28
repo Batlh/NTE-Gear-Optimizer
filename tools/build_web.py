@@ -56,13 +56,14 @@ def build(destination, runtime_archive, *, ci=False):
         'database.js',
         'library.js',
         'console.js',
+        'virtual_keyboard.js',
     ):
         shutil.copyfile(ROOT / 'web' / name, destination / name)
     commit = subprocess.check_output(
         ['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True
     ).strip()
     metadata = {
-        'app_version': '0.29.0 Web 2D-3 (Test)',
+        'app_version': '0.29.0 Web 2D-4 (Test)',
         'commit': commit,
         'pyodide': VERSION,
         'runtime_archive_sha256': RUNTIME_SHA,
@@ -211,6 +212,16 @@ def build(destination, runtime_archive, *, ci=False):
     shutil.copyfile(
         ROOT / 'design/design_tokens.json', destination / 'design_tokens.json'
     )
+    tokens = json.loads((ROOT / 'design/design_tokens.json').read_bytes())['colors']
+    variables = (
+        ':root{'
+        + ';'.join(
+            '--' + key.replace('_', '-') + ':' + value for key, value in tokens.items()
+        )
+        + '}\n'
+    )
+    css = destination / 'app.css'
+    write(css, variables + css.read_text(encoding='utf-8'))
     # Subset only the new web derivative; original app font remains byte-identical.
     from fontTools import subset
 
@@ -231,7 +242,18 @@ def build(destination, runtime_archive, *, ci=False):
     from font_glyphs import missing_catalog_glyphs
 
     glyph_report = missing_catalog_glyphs(
-        font.getBestCmap() or {}, json.loads((app / 'assets/catalog.json').read_bytes())
+        font.getBestCmap() or {},
+        {
+            **json.loads((app / 'assets/catalog.json').read_bytes()),
+            'Sets': [
+                row
+                for key, rows in json.loads(
+                    (app / 'assets/inventory/catalogue_evidence.json').read_bytes()
+                ).items()
+                if key.endswith('_sets')
+                for row in rows
+            ],
+        },
     )
     write(
         destination / 'MISSING_GLYPHS.json',

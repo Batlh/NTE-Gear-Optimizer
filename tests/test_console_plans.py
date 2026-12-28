@@ -17,8 +17,14 @@ def item(identifier='one', shape='SHAPE_VERTICAL_2'):
     return r
 
 
-def test_26_characters_12_shapes_alias_and_empty_not_match():
-    assert len(C.geometry()['characters']) == 27 and len(C.geometry()['shapes']) == 12
+def test_approved_characters_fixed_shapes_alias_and_empty_not_match():
+    from nte_gear_optimizer_app.catalog import load_catalog
+
+    expected = load_catalog()['DataPresentation']['ExpectedCounts']
+    assert len(C.geometry()['characters']) == expected['konsolen']
+    assert (
+        len(C.geometry()['shapes']) == 12
+    )  # Frozen N5D shapes, not a current patch count.
     assert C.character_geometry('AKANE') == C.character_geometry('CHAR_AKANE_RIN')
     assert C.character_geometry(None) is None and C.character_geometry('') is None
     for r in C.geometry()['characters']:

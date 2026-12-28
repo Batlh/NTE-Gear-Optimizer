@@ -129,7 +129,10 @@ def test_zero_negative_and_comma_critical_swap_match_contract():
 
 def test_source_unknowns_and_legacy_guide_notice():
     vm = ready_model()
-    assert len(vm.catalog['Characters']) == 27
+    assert (
+        len(vm.catalog['Characters'])
+        == vm.catalog['DataPresentation']['ExpectedCounts']['charaktere']
+    )
     vm.choose_ark('ARK_ECHOES_ON_HOLD')
     vm.ark_level = '79'
     assert 'Grundwert unbekannt' in vm.ark_summary()

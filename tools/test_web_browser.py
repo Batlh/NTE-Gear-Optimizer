@@ -430,6 +430,10 @@ def retry_and_update(browser, browser_name):
     marker = "async()=> (await (await fetch('./build.json')).json()).ci_update_marker"
     assert page.evaluate(marker) == 'A'
     assert page.evaluate('window.__ci_update_marker') == 'A'
+    entry = page.locator('#content input').first
+    entry.fill('17,5')
+    frames_before_update = page.evaluate('performance.timeOrigin')
+    value_before_update = entry.input_value()
     Handler.update_generation = 'B'
     page.evaluate(
         'async()=>await (await navigator.serviceWorker.getRegistration()).update()'
@@ -440,6 +444,12 @@ def retry_and_update(browser, browser_name):
     ):
         assert time.perf_counter() < deadline, 'Updated worker did not wait'
         page.wait_for_timeout(200)
+    assert (
+        page.locator('#update-status').inner_text()
+        == 'Neue Version bereit. Zum Aktualisieren alle NTE-Tabs schließen und neu öffnen.'
+    )
+    assert entry.input_value() == value_before_update
+    assert page.evaluate('performance.timeOrigin') == frames_before_update
     assert page.evaluate(marker) == 'A', 'Old client mixed the new build metadata'
     page.reload()
     ready(page)

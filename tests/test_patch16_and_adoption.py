@@ -31,10 +31,7 @@ def test_source_reproduction_counts_and_base_unchanged():
     second = m.convert(package / 'source', package / 'base_catalog_2d2.json')
     assert tuple(map(m.serialize, first)) == tuple(map(m.serialize, second))
     assert m.serialize(first[0]) == (package / 'payload.json').read_bytes()
-    assert (
-        m.serialize(first[1])
-        == (R / 'tests/fixtures/catalog_2d3.json').read_bytes()
-    )
+    assert m.serialize(first[1]) == (R / 'tests/fixtures/catalog_2d3.json').read_bytes()
     assert first[2] == {
         'targets': 192,
         'profiles': 32,
@@ -72,8 +69,27 @@ def hashes(root):
 def test_legacy_open_byte_equal_and_atomic_stamp_receipts_survive_restart(tmp_path):
     record, store = setup_inventory(tmp_path)
     before = hashes(tmp_path)
+    original_pointer = store.path.read_bytes()
+    old_pointer = json.loads(original_pointer)
+    old_directory = store.directory / 'commits' / old_pointer['commit_id']
+    old_page = (old_directory / 'part_000001.json').read_bytes()
     store.load()
-    assert hashes(tmp_path) == before
+    # 2D-4 T-M01 deliberately adds derived cache metadata after a stamp change.
+    # Every old generation byte and every user payload byte must stay intact.
+    after = hashes(tmp_path)
+    assert all(
+        after.get(name) == digest
+        for name, digest in before.items()
+        if name != 'inventory/inventory.json'
+    )
+    new_pointer = json.loads(store.path.read_bytes())
+    assert (
+        store.directory / 'commits' / new_pointer['commit_id'] / 'part_000001.json'
+    ).read_bytes() == old_page
+    assert store.path.with_suffix('.json.bak').read_bytes() == original_pointer
+    cached = hashes(tmp_path)
+    InventoryStore(tmp_path, load_extended_catalog(), 'synthetic-current').load()
+    assert hashes(tmp_path) == cached
     old = deepcopy(store.records[0])
     plan = C.new_plan('AKANE')
     assert C.set_piece(plan, old, 2, 1) is None

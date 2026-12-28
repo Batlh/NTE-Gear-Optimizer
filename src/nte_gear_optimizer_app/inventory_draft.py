@@ -162,18 +162,48 @@ class RecordDraft:
         return validate_record(seal(record), catalog=self.catalog)
 
 
-def summary(record):
-    kind = {
-        'MODULE': 'Modul',
-        'CARTRIDGE': 'Kassette',
-        'ARK': 'Ark',
-        'ASSIGNMENT': 'Zuordnung',
-    }[record['record_type']]
+def summary(record, catalog=None):
+    from .inventory_fields import display_choice
+
+    kind = record['record_type']
+    if kind == 'MODULE':
+        from .console_presentation import ConsolePresentation
+
+        return ConsolePresentation().title(record).rstrip(' ·')
     rarity = fact_value(record.get('rarity')) or 'unbekannt'
     level = fact_value(record.get('level', record.get('enhancement_level')))
-    if record['record_type'] == 'MODULE':
-        main = record['main_stats']['STAT_ATK']
+    level_text = display_integer(level) if level is not None else 'unbekannt'
+    if kind == 'ARK':
+        identifier = fact_value(record.get('ark_id'))
+        candidates = (
+            (catalog or {}).get('Arks', [])
+            + evidence()['current_arks']
+            + evidence()['legacy_arks']
+        )
+        row = next((r for r in candidates if r['ArkID'] == identifier), {})
+        name = row.get('ArkName') or 'Ark unbekannt'
+    elif kind == 'CARTRIDGE':
+        identifier = fact_value(record.get('set_id'))
+        row = next(
+            (
+                r
+                for r in evidence()['current_sets'] + evidence()['legacy_sets']
+                if r['SetID'] == identifier
+            ),
+            {},
+        )
+        name = row.get('SetName') or 'Set unbekannt'
     else:
-        main = record.get('main_stat', {})
+        return 'Zuordnung'
+    main = record.get('main_stat', {})
+    stat = fact_value(main.get('stat_id'))
+    label = (
+        display_choice('stat_id', stat, catalog or {})
+        if stat
+        else 'Hauptwert unbekannt'
+    )
     value = fact_value(main.get('value'))
-    return f'{kind} · {rarity} · Stufe {display_integer(level) if level is not None else "unbekannt"} · Hauptwert {display_number(value) if value is not None else "unbekannt"}'
+    value_text = display_number(value) if value is not None else 'unbekannt'
+    if fact_value(main.get('unit')) == 'PERCENT_POINTS':
+        value_text += ' %'
+    return f'{name} · {rarity} · Stufe {level_text} · {label} {value_text}'

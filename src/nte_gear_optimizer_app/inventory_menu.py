@@ -8,6 +8,7 @@ from kivy.utils import platform
 
 from .presentation_messages import human_message, outcome_label
 from .inventory_store import InventoryStore
+from .comparison_storage import data_stamp
 from .inventory_draft import (
     RecordDraft,
     new_record,
@@ -158,9 +159,23 @@ class InventoryMenu:
                 f' – {self.store.different_stamp_count()} Stücke mit anderem Datenstand'
                 if self.store.different_stamp_count()
                 else ''
+            )
+            + (
+                f' – {self.store.newer_count()} Einträge benötigen eine neuere App-Version; bleiben erhalten'
+                if self.store.newer_count()
+                else ''
             ),
             [
-                ('Alle auf aktuellen Datenstand übernehmen', self.confirm_adopt_all),
+                *(
+                    [
+                        (
+                            'Alle auf aktuellen Datenstand übernehmen',
+                            self.confirm_adopt_all,
+                        )
+                    ]
+                    if self.store.different_stamp_count()
+                    else []
+                ),
                 ('Konsole planen', self.console.enter),
                 ('Module', lambda: self.type_menu('MODULE')),
                 ('Kassetten', lambda: self.type_menu('CARTRIDGE')),
@@ -235,14 +250,19 @@ class InventoryMenu:
                 '⚠ '
                 if r['modified']
                 or any(
-                    w.get('code') != 'INV-T03'
+                    w.get('code') not in {'INV-T03', 'INV-V06'}
                     for w in self.store.diagnostics.get(r['id'], [])
                 )
                 else ''
             )
             entries.append(
                 (
-                    marker + summary(r) + '\nStück ' + r['id'][:4] + '…' + r['id'][-6:],
+                    marker
+                    + summary(r, self.app.vm.catalog)
+                    + '\nStück '
+                    + r['id'][:4]
+                    + '…'
+                    + r['id'][-6:],
                     r['id'],
                 )
             )
@@ -273,7 +293,11 @@ class InventoryMenu:
         actions = [
             ('Bearbeiten', lambda: self.edit(r)),
             ('Zuordnungen', lambda: self.assignments(r)),
-            ('Auf aktuellen Datenstand übernehmen', lambda: self.confirm_adopt(r)),
+            *(
+                [('Auf aktuellen Datenstand übernehmen', lambda: self.confirm_adopt(r))]
+                if r['data_stamp'] != data_stamp(self.app.vm.catalog)
+                else []
+            ),
         ]
         if identifier in self.store.archived:
             actions.append(
@@ -310,7 +334,7 @@ class InventoryMenu:
             )
         actions.append(('Endgültig löschen …', lambda: self.confirm_delete(r)))
         actions.append(('Zurück', lambda: self.type_menu(r['record_type'])))
-        self.settings.popup(summary(r), actions)
+        self.settings.popup(summary(r, self.app.vm.catalog), actions)
 
     def new(self, kind):
         self.edit(new_record(kind, self.app.vm.catalog))
@@ -662,6 +686,37 @@ class InventoryMenu:
             choose_char,
         )
 
+    def _adopt_visible(self, action, back):
+        progress = self.settings.popup('Wird übernommen …', [('Schließen', back)])
+
+        def work():
+            try:
+                return {'count': action()}
+            except Exception as error:
+                return {'error': error}
+
+        def finished(result):
+            progress.dismiss(animation=False)
+            if self.app.active_debug and self.app.active_debug[0] is progress:
+                self.app.active_debug = None
+            if 'error' in result:
+                debug = getattr(self.app, 'debug', None)
+                if debug is not None:
+                    debug.journal.exception(result['error'], caught=True)
+                self.settings.popup(
+                    'Übernahme nicht abgeschlossen. ' + human_message(result['error']),
+                    [('Zurück', back)],
+                )
+            else:
+                self.settings.popup(
+                    f'{result["count"]} Stücke übernommen', [('Zurück', back)]
+                )
+
+        # Submit only after the actual progress frame has been presented.
+        from .selector_shell import after_first_flip
+
+        after_first_flip(progress, lambda: self.p.submit(work, finished))
+
     def confirm_adopt_all(self):
         count = self.store.different_stamp_count()
         self.settings.popup(
@@ -669,9 +724,9 @@ class InventoryMenu:
             [
                 (
                     'Übernahme bestätigen',
-                    lambda: self.p.submit(
+                    lambda: self._adopt_visible(
                         lambda: self.store.adopt_all_data_stamps(confirmed=True),
-                        lambda _: self._menu(),
+                        self._menu,
                     ),
                 ),
                 ('Abbrechen', self._menu),
@@ -684,11 +739,11 @@ class InventoryMenu:
             [
                 (
                     'Übernahme bestätigen',
-                    lambda: self.p.submit(
+                    lambda: self._adopt_visible(
                         lambda: self.store.adopt_data_stamp(
                             record['id'], confirmed=True
                         ),
-                        lambda _: self.record_menu(record['id']),
+                        lambda: self.record_menu(record['id']),
                     ),
                 ),
                 ('Abbrechen', lambda: self.record_menu(record['id'])),
@@ -821,7 +876,7 @@ class InventoryMenu:
         }
         result = adapt_piece(record, profile, input_fields=NUMERIC_FIELDS, slot=slot)
         lines = [
-            summary(record),
+            summary(record, self.app.vm.catalog),
             'Übernommen werden die Teilwerte. Fehlende Angaben bleiben unbekannt.',
         ]
         from . import texts as T
@@ -833,7 +888,7 @@ class InventoryMenu:
             for field, value in result['inputs'].items()
             if value is not None
         )
-        lines.extend(human_message(note) for note in result['notes'])
+        lines.extend(dict.fromkeys(human_message(note) for note in result['notes']))
 
         def accept():
             def done(_):
@@ -969,7 +1024,7 @@ class InventoryMenu:
             return
         conflict = conflicts[index]
         incoming = conflict['incoming']
-        label = summary(incoming) + ' · ' + incoming['id'][-6:]
+        label = summary(incoming, self.app.vm.catalog) + ' · ' + incoming['id'][-6:]
 
         def choose(choice):
             self.import_choices[incoming['id']] = choice
@@ -1024,7 +1079,7 @@ class InventoryMenu:
         ]
         for record in plan['additions']:
             details.append(
-                summary(record)
+                summary(record, self.app.vm.catalog)
                 + ' · '
                 + record['id'][-6:]
                 + ': '

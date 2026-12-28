@@ -67,9 +67,15 @@ try:
                     ns['until'](guide_page, f'window.__nte_state().step==={step}')
                 text = guide_page.locator('#content').inner_text()
                 assert (
-                    'Prydwen' in text and '25.12.2026' in text and 'Stand 1.4' in text
+                    'Prydwen' in text
+                    and '25.12.2026' in text
+                    and guide_page.locator('#guide-card table').count() >= 1
                 )
                 assert 'STAT_' not in text and 'BUILD_' not in text
+                notice = guide_page.evaluate(
+                    'window.__nte_state().guide_table.branch_notice'
+                )
+                assert not notice or notice in text
                 guide_page.screenshot(
                     path=str(ns['out'] / f'{browser_name}_guide_{character}.png'),
                     full_page=True,

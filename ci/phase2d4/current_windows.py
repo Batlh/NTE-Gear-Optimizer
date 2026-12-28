@@ -147,11 +147,12 @@ class Probe(Base):
                         assert cell['source_note'] in texts
             assert all(note in texts for note in expected['notes'])
             assert table.height >= table.minimum_height - 1
-            assert all(
-                w.texture_size[0] <= w.width + 1
+            clipped = [
+                {'text': w.text, 'width': w.width, 'texture': list(w.texture_size)}
                 for w in table.walk()
-                if isinstance(w, Label)
-            )
+                if isinstance(w, Label) and w.texture_size[0] > w.width + 1
+            ]
+            assert not clipped, (character, profile, clipped)
             if profile is None:
                 self.root.export_to_png(str(out / f'guide_{character}.png'))
                 card = self.active_page['controls'][('card', 'guide')]

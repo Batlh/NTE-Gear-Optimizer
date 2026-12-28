@@ -100,6 +100,7 @@ class FieldProbe(ComparisonApp):
         self.result = {'status': 'PENDING'}
         self.actions = self.scenarios()
         self.initial_flip_observed = False
+        startup_wait_started = time.perf_counter()
 
         def rendered(*_):
             if self.initial_flip_observed:
@@ -110,6 +111,12 @@ class FieldProbe(ComparisonApp):
             Clock.schedule_once(self.advance, 0.1)
 
         def deadline(_):
+            remaining = 10 - (time.perf_counter() - startup_wait_started)
+            if not self.initial_flip_observed and remaining > 0:
+                # Clock's last tick can precede expensive pre-run fixtures.
+                # Keep the actual ten-second limit from on_start unchanged.
+                Clock.schedule_once(deadline, remaining)
+                return
             if not self.initial_flip_observed:
                 Window.unbind(on_flip=rendered)
                 self.result = {'status': 'FAIL', 'reason': 'NO_INITIAL_WINDOW_FLIP'}

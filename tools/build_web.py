@@ -96,6 +96,7 @@ def build(destination, runtime_archive, *, ci=False):
                 'inventory_adapter.py',
                 'stat_aliases.py',
                 'guide_display.py',
+                'guide_table_model.py',
                 'presentation_messages.py',
                 'inventory_draft.py',
                 'inventory_fields.py',

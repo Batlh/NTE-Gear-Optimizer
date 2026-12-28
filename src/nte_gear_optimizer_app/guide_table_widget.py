@@ -35,6 +35,9 @@ class GuideTable(ReconcileLayout):
                 width=lambda a, width: setattr(a, 'text_size', (max(1, width), None))
             )
             w.bind(texture_size=lambda a, size: setattr(a, 'height', size[1] + dp(4)))
+            # Width may stay at Kivy's initial 100 px; initialize wrapping
+            # even if no width-change event is dispatched.
+            w.text_size = (max(1, w.width), None)
             self.widgets[key] = w
         w.font_size = sp(12 if small else 15)
         w.bold = bold

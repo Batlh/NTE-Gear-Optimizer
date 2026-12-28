@@ -506,3 +506,21 @@ finally:
         newline='\n',
     )
     ns['server'].shutdown()
+    # A second isolated data-only start shares this CI Python installation.
+    # Restore the exact pinned driver bytes after the first probe; do not make
+    # the screenshot guard accept an unrecognized or repeatedly patched driver.
+    import hashlib
+
+    fix = json.loads((output / 'PLAYWRIGHT_OBSERVER_FIX.json').read_bytes())
+    original = (output / 'PLAYWRIGHT_DRIVER_ORIGINAL.js').read_bytes()
+    driver = Path(ns['playwright'].__file__).parent / 'driver/package'
+    target = (driver / fix['file']).resolve()
+    assert driver.resolve() in target.parents
+    assert hashlib.sha256(target.read_bytes()).hexdigest() == fix['sha256_after']
+    assert hashlib.sha256(original).hexdigest() == fix['sha256_before']
+    target.write_bytes(original)
+    (output / 'PLAYWRIGHT_DRIVER_RESTORED.json').write_text(
+        json.dumps({'status': 'PASS', 'sha256': fix['sha256_before']}) + '\n',
+        encoding='utf-8',
+        newline='\n',
+    )

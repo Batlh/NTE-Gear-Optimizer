@@ -55,3 +55,5 @@ jobs:
             build/a3_update
             build/a3_update_static
             build/a3_probe_apk.json
+
+# Phase 2D-4: source-bound consumer round after exact native packages exist.

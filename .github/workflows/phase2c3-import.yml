@@ -126,3 +126,5 @@ jobs:
             build/c3b_buttons_android_*
             build/a10_emulator_install
             build/a3_probe_apk.json
+
+# Phase 2D-4: source-bound consumer round after exact native packages exist.

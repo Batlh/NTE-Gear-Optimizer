@@ -124,3 +124,5 @@ jobs:
         with:
           name: console-exhaustive-widget-input-${{ github.run_attempt }}
           path: build/d1_console_windows
+
+# Phase 2D-4: source-bound consumer round after exact native packages exist.

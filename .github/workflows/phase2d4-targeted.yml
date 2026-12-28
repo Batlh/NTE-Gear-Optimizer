@@ -35,3 +35,4 @@ jobs:
         with:
           name: d4-geometry-baseline-${{ github.run_attempt }}
           path: baseline/build/d4_geometry_baseline
+# Focused immutable 2D-3 geometry counterprobe

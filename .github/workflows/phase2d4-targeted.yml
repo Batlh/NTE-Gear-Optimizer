@@ -144,7 +144,7 @@ jobs:
             build/web/FILE_HASHES.json
 
   remaining-native-on-final-product:
-    if: "startsWith(github.event.head_commit.message, 'CI target 2D-4: remaining evidence')"
+    if: "startsWith(github.event.head_commit.message, 'CI target 2D-4: remaining evidence') || github.event.head_commit.message == 'CI target 2D-4: native retry'"
     runs-on: windows-2025
     timeout-minutes: 30
     env:

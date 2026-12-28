@@ -321,11 +321,33 @@ class Probe(Base):
                 for c in self.vm.catalog['Characters']
             )
         ):
+            menu_presented = []
+
+            def menu_flip(*_):
+                if (
+                    self.active_debug
+                    and 'Alle auf aktuellen Datenstand übernehmen'
+                    in self.active_debug[1]
+                ):
+                    menu_presented.append(time.perf_counter())
+
+            ns['Window'].bind(on_flip=menu_flip)
             self.inventory_menu.menu()
             deadline = time.perf_counter() + 120
-            while not self.inventory_menu.store or not self.active_debug:
-                assert time.perf_counter() < deadline, 'Inventory did not load'
-                yield 0.1
+            while (
+                not self.inventory_menu.store
+                or not self.active_debug
+                or not menu_presented
+            ):
+                assert time.perf_counter() < deadline, 'Inventory menu not presented'
+                yield 0.05
+            ns['Window'].unbind(on_flip=menu_flip)
+            self.evidence.append(
+                {
+                    'case': 'INVENTORY_MENU_PRESENTED_BEFORE_OS_INPUT',
+                    'flips': len(menu_presented),
+                }
+            )
             assert self.inventory_menu.store.different_stamp_count() == 2000
             self.click(self.active_debug[1]['Alle auf aktuellen Datenstand übernehmen'])
             # click() first waits for SDL to observe OS mouse motion (<=2.5s).
@@ -335,9 +357,27 @@ class Probe(Base):
             while not (
                 self.active_debug and 'Übernahme bestätigen' in self.active_debug[1]
             ):
-                assert time.monotonic() < deadline, (
-                    'Native adoption confirmation did not open within existing 3s outcome deadline'
-                )
+                if time.monotonic() >= deadline:
+                    import ctypes
+                    from ctypes import wintypes
+
+                    api = ctypes.windll.user32
+                    point = wintypes.POINT()
+                    api.GetCursorPos(ctypes.byref(point))
+                    self.evidence.append(
+                        {
+                            'case': 'NATIVE_ADOPTION_INPUT_DIAGNOSTIC',
+                            'screen_cursor': [point.x, point.y],
+                            'sdl_cursor': list(ns['Window'].mouse_pos),
+                            'window_position': [ns['Window'].left, ns['Window'].top],
+                            'window_size': list(ns['Window'].size),
+                            'window_focused': ns['Window'].focus,
+                            'foreground_hwnd': int(api.GetForegroundWindow()),
+                        }
+                    )
+                    raise AssertionError(
+                        'Native adoption confirmation did not open within existing 3s outcome deadline'
+                    )
                 yield 0.03
             observed = []
 

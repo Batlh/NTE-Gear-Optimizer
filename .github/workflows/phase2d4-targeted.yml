@@ -376,8 +376,9 @@ jobs:
       - name: Prepare disposable desktop only
         shell: python
         run: |
-          import json
+          import json,sys
           from pathlib import Path
+          sys.path.insert(0,str(Path.cwd()))
           from ci.phase2d4.windows_desktop import prepare_ci_desktop
           evidence=prepare_ci_desktop()
           Path('build').mkdir(exist_ok=True)

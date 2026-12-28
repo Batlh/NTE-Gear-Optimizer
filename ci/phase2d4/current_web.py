@@ -25,13 +25,21 @@ if older_site is not None:
         from urllib.parse import urlsplit, unquote
 
         raw = unquote(urlsplit(path).path)
-        if raw.startswith('/without/'):
-            target = (older_site / raw[len('/without/') :]).resolve()
+        if getattr(type(self), 'retention_older', False):
+            target = (older_site / raw.lstrip('/')).resolve()
             assert target == older_site or older_site in target.parents
             return str(target)
         return original_translate(self, path)
 
     ns['Handler'].translate_path = translate
+    original_headers = ns['Handler'].end_headers
+
+    def retention_headers(self):
+        if getattr(type(self), 'retention_probe', False):
+            self.send_header('Cache-Control', 'no-store')
+        original_headers(self)
+
+    ns['Handler'].end_headers = retention_headers
 
 from nte_gear_optimizer_app.legacy_reference import load_extended_catalog
 from nte_gear_optimizer_app.guide_table_model import table_model
@@ -412,8 +420,15 @@ try:
                 from nte_gear_optimizer_app import inventory_codec as I
                 from nte_gear_optimizer_app import comparison_storage as S
 
+                # IndexedDB is deliberately path-scoped by database.js. Serve
+                # both data versions at the SAME path; otherwise this tests two
+                # unrelated empty databases. SW behavior is covered separately.
+                ns['Handler'].retention_probe = True
+                ns['Handler'].retention_older = False
                 context = browser.new_context(
-                    viewport={'width': 412, 'height': 860}, has_touch=True
+                    viewport={'width': 412, 'height': 860},
+                    has_touch=True,
+                    service_workers='block',
                 )
                 errors = []
                 ns['listen'](context, browser_name + '_retention', errors)
@@ -446,9 +461,22 @@ try:
                     "async()=>await window.__nte_rpc({op:'choose',field:'character',value:'SYNTHETIC_CHARACTER'})"
                 )
                 assert await_state['character_id'] == 'SYNTHETIC_CHARACTER'
-                page.goto(ns['origin'] + '/without/')
+                ns['Handler'].retention_older = True
+                page.goto(ns['origin'] + '/')
                 ns['ready'](page)
                 old = page.evaluate('window.__nte_state()')
+                (output / (browser_name + '_OWNED_OLDER_STATE.json')).write_text(
+                    json.dumps(
+                        {
+                            'storage': old['storage'],
+                            'character_id': old['character_id'],
+                            'same_url': page.url,
+                            'service_worker': 'blocked for version-isolated storage proof',
+                        }
+                    ),
+                    encoding='utf-8',
+                    newline='\n',
+                )
                 assert old['storage']['inventory_count'] == 1900
                 assert (
                     sum(
@@ -478,6 +506,7 @@ try:
                     path=str(output / f'{browser_name}_held_100_owned.png'),
                     full_page=True,
                 )
+                ns['Handler'].retention_older = False
                 page.goto(ns['origin'] + '/')
                 ns['ready'](page)
                 later = page.evaluate('window.__nte_state()')
@@ -514,9 +543,12 @@ try:
                         'checksum_unchanged': True,
                         'unknown_current_preserved': True,
                         'same_python_code_both_sites': True,
+                        'same_url_and_indexeddb': True,
+                        'service_worker': 'blocked only for version-isolated own-storage test',
                     }
                 )
                 context.close()
+                ns['Handler'].retention_probe = False
             browser.close()
 except BaseException:
     failure = traceback.format_exc()

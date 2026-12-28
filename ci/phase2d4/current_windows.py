@@ -179,12 +179,12 @@ class Probe(Base):
 
     def scenarios(self):
         yield 0.7
+        older = json.loads(
+            (r / 'data/patch_1_6_r1/base_catalog_2d2.json').read_bytes()
+        )
         if size in {'412x860', '320x640'} and not os.environ.get(
             'D4_NATIVE_GALLERY_RETRY'
         ):
-            older = json.loads(
-                (r / 'data/patch_1_6_r1/base_catalog_2d2.json').read_bytes()
-            )
             heights = []
             for count in (0, 3, 12, 1000):
                 directory = out / ('store_' + str(count))

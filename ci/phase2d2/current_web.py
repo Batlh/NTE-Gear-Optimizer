@@ -332,7 +332,9 @@ try:
                         return
                 raise AssertionError('Keyboard cannot reach ' + selector)
 
-            focus_with_tab('#console-list button')
+            # 2D-4 contract explicitly permits one tab stop plus arrow navigation.
+            focus_with_tab('#console-list')
+            page.keyboard.press('Home')
             page.keyboard.press('Enter')
             page.evaluate('async()=>await window.__nte_idle()')
             data = console()

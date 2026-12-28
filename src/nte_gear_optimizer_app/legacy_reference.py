@@ -9,7 +9,7 @@ import re
 from .catalog import load_catalog
 from .ark_types import canonical_type, character_type
 
-STATUS = 'V028_UNVERIFIED_FOR_15'
+STATUS = load_catalog().get('DataPresentation', {}).get('LegacyStatus')
 SOURCE_ARCHIVE = 'F85BFC95C13259DA2962259B454E5396FFDB165128A632967D32FC94BB60EBA3'
 SOURCE_WORKBOOK = '1D07965C6EC3C9652AAD8750B84EECD01E9EA168A8DF37C1E5A3386FDA2799AE'
 REFERENCE_GROUPS = (
@@ -241,7 +241,7 @@ def load_reference(root=None):
 def merge_reference_catalog(base, reference):
     validate_reference(reference)
     result = deepcopy(base)
-    # Keep original1.5 records authoritative, including any overlapping IDs.
+    # Keep current catalogue records authoritative, including any overlapping IDs.
     current = {r['ArkID']: r for r in result['Arks']}
     for row in reference['Arks']:
         if row['ArkID'] not in current:

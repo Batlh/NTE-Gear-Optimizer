@@ -1,34 +1,17 @@
 {
   "Arks": [
     {
-      "ArkID": "ARK_ECHOES_ON_HOLD",
-      "ArkName": "Echoes on Hold",
-      "ArkType": "Solid",
-      "BaseATK": "570",
-      "DataStatus": "COMMUNITY_UNVERIFIED",
-      "EvidenceClass": "COMMUNITY_GUIDE_DATA",
-      "Level": null,
-      "LevelContext": "SOURCE_MAX_STAT_LEVEL_NOT_EXPLICITLY_STATED",
-      "Rarity": "S",
-      "ReleaseStatus": "OFFICIAL_15_NAME_CONFIRMED",
-      "RetrievedAtUTC": "2026-11-25T21:39:15.885Z",
-      "SecondaryStatID": "STAT_CRIT_RATE",
-      "SecondaryValue": "24",
-      "SourceID": "PW_ARCS",
-      "SourcePatch": "UNVERIFIED",
-      "Unit": "PERCENT_POINTS"
-    },
-    {
       "ArkID": "ARK_DOTTED_HORIZON",
       "ArkName": "Dotted Horizon",
       "ArkType": "Plasma",
       "BaseATK": "570",
-      "DataStatus": "HISTORICAL_VALUES_NOT_RECHECKED_FOR_1_6",
+      "DataStatus": "HISTORICAL_VALUES_NOT_RECHECKED_FOR_CURRENT_PATCH",
       "EvidenceClass": "COMMUNITY_GUIDE_DATA",
       "Level": null,
       "LevelContext": "SOURCE_MAX_STAT_LEVEL_NOT_EXPLICITLY_STATED",
+      "OriginalDataStatus": "PRE_RELEASE_SOURCE",
       "Rarity": "S",
-      "ReleaseStatus": "CURRENT_PER_REVIEW_2D3",
+      "ReleaseStatus": "CURRENT_PER_REVIEW",
       "RetrievedAtUTC": "2026-11-25T21:39:15.885Z",
       "SecondaryStatID": "STAT_CRIT_DMG",
       "SecondaryValue": "48",
@@ -52,6 +35,24 @@
       "SecondaryValue": "24",
       "SourceID": "P16_NTB_NITSA",
       "SourcePatch": "1.6",
+      "Unit": "PERCENT_POINTS"
+    },
+    {
+      "ArkID": "ARK_ECHOES_ON_HOLD",
+      "ArkName": "Echoes on Hold",
+      "ArkType": "Solid",
+      "BaseATK": "570",
+      "DataStatus": "COMMUNITY_UNVERIFIED",
+      "EvidenceClass": "COMMUNITY_GUIDE_DATA",
+      "Level": null,
+      "LevelContext": "SOURCE_MAX_STAT_LEVEL_NOT_EXPLICITLY_STATED",
+      "Rarity": "S",
+      "ReleaseStatus": "OFFICIAL_15_NAME_CONFIRMED",
+      "RetrievedAtUTC": "2026-11-25T21:39:15.885Z",
+      "SecondaryStatID": "STAT_CRIT_RATE",
+      "SecondaryValue": "24",
+      "SourceID": "PW_ARCS",
+      "SourcePatch": "UNVERIFIED",
       "Unit": "PERCENT_POINTS"
     }
   ],
@@ -2573,7 +2574,7 @@
       "TeamSolo": null
     }
   ],
-  "BranchesDataStatus": "UNVERIFIED_FOR_1_6",
+  "BranchesDataStatus": "UNVERIFIED_FOR_CURRENT_PATCH",
   "BranchesSourcePatch": "1.4",
   "Characters": [
     {
@@ -2596,6 +2597,42 @@
     },
     {
       "AscensionStage": null,
+      "CharacterID": "AKANE",
+      "CharacterName": "Akane Rin",
+      "DataStatus": "COMMUNITY_UNVERIFIED",
+      "EmptyReason": "Quellfelder separat; keine Level-/Sternbasis im Master ausgewiesen.",
+      "EvidenceClass": "COMMUNITY_DIRECT_BROWSER",
+      "Level": null,
+      "MasterATK": "80",
+      "MasterDEF": "76",
+      "MasterHP": "1328",
+      "RetrievedAtUTC": "2026-11-25T21:36:02.127Z",
+      "SourceCode": "Akane",
+      "SourceGameIDs": "1057",
+      "SourceID": "QQ_MASTER",
+      "SourcePatch": "UNVERIFIED",
+      "ValueBasis": "QQ_MASTER_COMPONENT_NOT_PANEL"
+    },
+    {
+      "AscensionStage": null,
+      "CharacterID": "AURELIA",
+      "CharacterName": "Aurelia",
+      "DataStatus": "COMMUNITY_UNVERIFIED",
+      "EmptyReason": "Quellfelder separat; keine Level-/Sternbasis im Master ausgewiesen.",
+      "EvidenceClass": "COMMUNITY_DIRECT_BROWSER",
+      "Level": null,
+      "MasterATK": "76",
+      "MasterDEF": "60",
+      "MasterHP": "980",
+      "RetrievedAtUTC": "2026-11-25T21:36:02.127Z",
+      "SourceCode": "mitsuki",
+      "SourceGameIDs": "1070",
+      "SourceID": "QQ_MASTER",
+      "SourcePatch": "UNVERIFIED",
+      "ValueBasis": "QQ_MASTER_COMPONENT_NOT_PANEL"
+    },
+    {
+      "AscensionStage": null,
       "CharacterID": "BAICANG",
       "CharacterName": "Baicang",
       "DataStatus": "COMMUNITY_UNVERIFIED",
@@ -2608,6 +2645,42 @@
       "RetrievedAtUTC": "2026-11-25T21:36:02.127Z",
       "SourceCode": "Cang",
       "SourceGameIDs": "1023",
+      "SourceID": "QQ_MASTER",
+      "SourcePatch": "UNVERIFIED",
+      "ValueBasis": "QQ_MASTER_COMPONENT_NOT_PANEL"
+    },
+    {
+      "AscensionStage": null,
+      "CharacterID": "BLACKBIRD",
+      "CharacterName": "Blackbird",
+      "DataStatus": "COMMUNITY_UNVERIFIED",
+      "EmptyReason": "Quellfelder separat; keine Level-/Sternbasis im Master ausgewiesen.",
+      "EvidenceClass": "COMMUNITY_DIRECT_BROWSER",
+      "Level": null,
+      "MasterATK": "84",
+      "MasterDEF": "73",
+      "MasterHP": "1280",
+      "RetrievedAtUTC": "2026-11-25T21:36:02.127Z",
+      "SourceCode": "blackbird",
+      "SourceGameIDs": "1042",
+      "SourceID": "QQ_MASTER",
+      "SourcePatch": "UNVERIFIED",
+      "ValueBasis": "QQ_MASTER_COMPONENT_NOT_PANEL"
+    },
+    {
+      "AscensionStage": null,
+      "CharacterID": "CHAOS",
+      "CharacterName": "Chaos",
+      "DataStatus": "COMMUNITY_UNVERIFIED",
+      "EmptyReason": "Quellfelder separat; keine Level-/Sternbasis im Master ausgewiesen.",
+      "EvidenceClass": "COMMUNITY_DIRECT_BROWSER",
+      "Level": null,
+      "MasterATK": "80",
+      "MasterDEF": "76",
+      "MasterHP": "1300",
+      "RetrievedAtUTC": "2026-11-25T21:36:02.127Z",
+      "SourceCode": "chaos",
+      "SourceGameIDs": "1071",
       "SourceID": "QQ_MASTER",
       "SourcePatch": "UNVERIFIED",
       "ValueBasis": "QQ_MASTER_COMPONENT_NOT_PANEL"
@@ -2668,6 +2741,42 @@
     },
     {
       "AscensionStage": null,
+      "CharacterID": "ELYMS",
+      "CharacterName": "Elyms",
+      "DataStatus": "COMMUNITY_UNVERIFIED",
+      "EmptyReason": "Quellfelder separat; keine Level-/Sternbasis im Master ausgewiesen.",
+      "EvidenceClass": "COMMUNITY_DIRECT_BROWSER",
+      "Level": null,
+      "MasterATK": "83",
+      "MasterDEF": "75",
+      "MasterHP": "1270",
+      "RetrievedAtUTC": "2026-11-25T21:36:02.127Z",
+      "SourceCode": "Elyms",
+      "SourceGameIDs": "1090",
+      "SourceID": "QQ_MASTER",
+      "SourcePatch": "UNVERIFIED",
+      "ValueBasis": "QQ_MASTER_COMPONENT_NOT_PANEL"
+    },
+    {
+      "AscensionStage": null,
+      "CharacterID": "EXE",
+      "CharacterName": "Exe",
+      "DataStatus": "PRE_RELEASE_SOURCE",
+      "EmptyReason": "Quellfelder separat; keine Level-/Sternbasis im Master ausgewiesen.",
+      "EvidenceClass": "COMMUNITY_DIRECT_BROWSER",
+      "Level": null,
+      "MasterATK": "85",
+      "MasterDEF": "73",
+      "MasterHP": "1260",
+      "RetrievedAtUTC": "2026-11-25T21:36:02.127Z",
+      "SourceCode": "Exe",
+      "SourceGameIDs": "1074",
+      "SourceID": "QQ_MASTER",
+      "SourcePatch": "UNVERIFIED",
+      "ValueBasis": "QQ_MASTER_COMPONENT_NOT_PANEL"
+    },
+    {
+      "AscensionStage": null,
       "CharacterID": "FADIA",
       "CharacterName": "Fadia",
       "DataStatus": "COMMUNITY_UNVERIFIED",
@@ -2680,24 +2789,6 @@
       "RetrievedAtUTC": "2026-11-25T21:36:02.127Z",
       "SourceCode": "fadia",
       "SourceGameIDs": "1039",
-      "SourceID": "QQ_MASTER",
-      "SourcePatch": "UNVERIFIED",
-      "ValueBasis": "QQ_MASTER_COMPONENT_NOT_PANEL"
-    },
-    {
-      "AscensionStage": null,
-      "CharacterID": "ZERO",
-      "CharacterName": "Zero",
-      "DataStatus": "COMMUNITY_UNVERIFIED",
-      "EmptyReason": "Quellfelder separat; keine Level-/Sternbasis im Master ausgewiesen.",
-      "EvidenceClass": "COMMUNITY_DIRECT_BROWSER",
-      "Level": null,
-      "MasterATK": "85",
-      "MasterDEF": "75",
-      "MasterHP": "1250",
-      "RetrievedAtUTC": "2026-11-25T21:36:02.127Z",
-      "SourceCode": "Female",
-      "SourceGameIDs": "1046;1051",
       "SourceID": "QQ_MASTER",
       "SourcePatch": "UNVERIFIED",
       "ValueBasis": "QQ_MASTER_COMPONENT_NOT_PANEL"
@@ -2758,6 +2849,24 @@
     },
     {
       "AscensionStage": null,
+      "CharacterID": "IROI",
+      "CharacterName": "Iroi",
+      "DataStatus": "COMMUNITY_UNVERIFIED",
+      "EmptyReason": "Quellfelder separat; keine Level-/Sternbasis im Master ausgewiesen.",
+      "EvidenceClass": "COMMUNITY_DIRECT_BROWSER",
+      "Level": null,
+      "MasterATK": "75",
+      "MasterDEF": "75",
+      "MasterHP": "1420",
+      "RetrievedAtUTC": "2026-11-25T21:36:02.127Z",
+      "SourceCode": "oneiroi",
+      "SourceGameIDs": "1075",
+      "SourceID": "QQ_MASTER",
+      "SourcePatch": "UNVERIFIED",
+      "ValueBasis": "QQ_MASTER_COMPONENT_NOT_PANEL"
+    },
+    {
+      "AscensionStage": null,
       "CharacterID": "JIUYUAN",
       "CharacterName": "Jiuyuan",
       "DataStatus": "COMMUNITY_UNVERIFIED",
@@ -2794,6 +2903,24 @@
     },
     {
       "AscensionStage": null,
+      "CharacterID": "LINKO",
+      "CharacterName": "Linko",
+      "DataStatus": "COMMUNITY_UNVERIFIED",
+      "EmptyReason": "Quellfelder separat; keine Level-/Sternbasis im Master ausgewiesen.",
+      "EvidenceClass": "COMMUNITY_DIRECT_BROWSER",
+      "Level": null,
+      "MasterATK": "82",
+      "MasterDEF": "76",
+      "MasterHP": "1280",
+      "RetrievedAtUTC": "2026-11-25T21:36:02.127Z",
+      "SourceCode": "radio",
+      "SourceGameIDs": "1072",
+      "SourceID": "QQ_MASTER",
+      "SourcePatch": "UNVERIFIED",
+      "ValueBasis": "QQ_MASTER_COMPONENT_NOT_PANEL"
+    },
+    {
+      "AscensionStage": null,
       "CharacterID": "MINT",
       "CharacterName": "Mint",
       "DataStatus": "COMMUNITY_UNVERIFIED",
@@ -2806,24 +2933,6 @@
       "RetrievedAtUTC": "2026-11-25T21:36:02.127Z",
       "SourceCode": "Mint",
       "SourceGameIDs": "1019",
-      "SourceID": "QQ_MASTER",
-      "SourcePatch": "UNVERIFIED",
-      "ValueBasis": "QQ_MASTER_COMPONENT_NOT_PANEL"
-    },
-    {
-      "AscensionStage": null,
-      "CharacterID": "AURELIA",
-      "CharacterName": "Aurelia",
-      "DataStatus": "COMMUNITY_UNVERIFIED",
-      "EmptyReason": "Quellfelder separat; keine Level-/Sternbasis im Master ausgewiesen.",
-      "EvidenceClass": "COMMUNITY_DIRECT_BROWSER",
-      "Level": null,
-      "MasterATK": "76",
-      "MasterDEF": "60",
-      "MasterHP": "980",
-      "RetrievedAtUTC": "2026-11-25T21:36:02.127Z",
-      "SourceCode": "mitsuki",
-      "SourceGameIDs": "1070",
       "SourceID": "QQ_MASTER",
       "SourcePatch": "UNVERIFIED",
       "ValueBasis": "QQ_MASTER_COMPONENT_NOT_PANEL"
@@ -2848,6 +2957,24 @@
     },
     {
       "AscensionStage": null,
+      "CharacterID": "NITSA",
+      "CharacterName": "Nitsa",
+      "DataStatus": "UNVERIFIED",
+      "EmptyReason": "NGA/QQ Komponenten nicht erhoben; 676 aus Guide ist kein Masterbeleg; neueIDVorschlag.",
+      "EvidenceClass": "COMMUNITY_GUIDE_DATA",
+      "Level": null,
+      "MasterATK": null,
+      "MasterDEF": null,
+      "MasterHP": null,
+      "RetrievedAtUTC": "2026-12-25T21:23:17Z",
+      "SourceCode": null,
+      "SourceGameIDs": null,
+      "SourceID": "P16_PW_NITSA",
+      "SourcePatch": "1.6",
+      "ValueBasis": "UNVERIFIED_PRIMARY_MASTER_COMPONENTS"
+    },
+    {
+      "AscensionStage": null,
       "CharacterID": "SAKIRI",
       "CharacterName": "Sakiri",
       "DataStatus": "COMMUNITY_UNVERIFIED",
@@ -2860,60 +2987,6 @@
       "RetrievedAtUTC": "2026-11-25T21:36:02.127Z",
       "SourceCode": "Sagiri",
       "SourceGameIDs": "1003",
-      "SourceID": "QQ_MASTER",
-      "SourcePatch": "UNVERIFIED",
-      "ValueBasis": "QQ_MASTER_COMPONENT_NOT_PANEL"
-    },
-    {
-      "AscensionStage": null,
-      "CharacterID": "SKIA",
-      "CharacterName": "Skia",
-      "DataStatus": "COMMUNITY_UNVERIFIED",
-      "EmptyReason": "Quellfelder separat; keine Level-/Sternbasis im Master ausgewiesen.",
-      "EvidenceClass": "COMMUNITY_DIRECT_BROWSER",
-      "Level": null,
-      "MasterATK": "70",
-      "MasterDEF": "55",
-      "MasterHP": "1100",
-      "RetrievedAtUTC": "2026-11-25T21:36:02.127Z",
-      "SourceCode": "skia",
-      "SourceGameIDs": "1008",
-      "SourceID": "QQ_MASTER",
-      "SourcePatch": "UNVERIFIED",
-      "ValueBasis": "QQ_MASTER_COMPONENT_NOT_PANEL"
-    },
-    {
-      "AscensionStage": null,
-      "CharacterID": "CHAOS",
-      "CharacterName": "Chaos",
-      "DataStatus": "COMMUNITY_UNVERIFIED",
-      "EmptyReason": "Quellfelder separat; keine Level-/Sternbasis im Master ausgewiesen.",
-      "EvidenceClass": "COMMUNITY_DIRECT_BROWSER",
-      "Level": null,
-      "MasterATK": "80",
-      "MasterDEF": "76",
-      "MasterHP": "1300",
-      "RetrievedAtUTC": "2026-11-25T21:36:02.127Z",
-      "SourceCode": "chaos",
-      "SourceGameIDs": "1071",
-      "SourceID": "QQ_MASTER",
-      "SourcePatch": "UNVERIFIED",
-      "ValueBasis": "QQ_MASTER_COMPONENT_NOT_PANEL"
-    },
-    {
-      "AscensionStage": null,
-      "CharacterID": "IROI",
-      "CharacterName": "Iroi",
-      "DataStatus": "COMMUNITY_UNVERIFIED",
-      "EmptyReason": "Quellfelder separat; keine Level-/Sternbasis im Master ausgewiesen.",
-      "EvidenceClass": "COMMUNITY_DIRECT_BROWSER",
-      "Level": null,
-      "MasterATK": "75",
-      "MasterDEF": "75",
-      "MasterHP": "1420",
-      "RetrievedAtUTC": "2026-11-25T21:36:02.127Z",
-      "SourceCode": "oneiroi",
-      "SourceGameIDs": "1075",
       "SourceID": "QQ_MASTER",
       "SourcePatch": "UNVERIFIED",
       "ValueBasis": "QQ_MASTER_COMPONENT_NOT_PANEL"
@@ -2938,6 +3011,24 @@
     },
     {
       "AscensionStage": null,
+      "CharacterID": "SKIA",
+      "CharacterName": "Skia",
+      "DataStatus": "COMMUNITY_UNVERIFIED",
+      "EmptyReason": "Quellfelder separat; keine Level-/Sternbasis im Master ausgewiesen.",
+      "EvidenceClass": "COMMUNITY_DIRECT_BROWSER",
+      "Level": null,
+      "MasterATK": "70",
+      "MasterDEF": "55",
+      "MasterHP": "1100",
+      "RetrievedAtUTC": "2026-11-25T21:36:02.127Z",
+      "SourceCode": "skia",
+      "SourceGameIDs": "1008",
+      "SourceID": "QQ_MASTER",
+      "SourcePatch": "UNVERIFIED",
+      "ValueBasis": "QQ_MASTER_COMPONENT_NOT_PANEL"
+    },
+    {
+      "AscensionStage": null,
       "CharacterID": "ZANKOU",
       "CharacterName": "Zankou",
       "DataStatus": "COMMUNITY_UNVERIFIED",
@@ -2956,113 +3047,359 @@
     },
     {
       "AscensionStage": null,
-      "CharacterID": "LINKO",
-      "CharacterName": "Linko",
+      "CharacterID": "ZERO",
+      "CharacterName": "Zero",
       "DataStatus": "COMMUNITY_UNVERIFIED",
-      "EmptyReason": "Quellfelder separat; keine Level-/Sternbasis im Master ausgewiesen.",
-      "EvidenceClass": "COMMUNITY_DIRECT_BROWSER",
-      "Level": null,
-      "MasterATK": "82",
-      "MasterDEF": "76",
-      "MasterHP": "1280",
-      "RetrievedAtUTC": "2026-11-25T21:36:02.127Z",
-      "SourceCode": "radio",
-      "SourceGameIDs": "1072",
-      "SourceID": "QQ_MASTER",
-      "SourcePatch": "UNVERIFIED",
-      "ValueBasis": "QQ_MASTER_COMPONENT_NOT_PANEL"
-    },
-    {
-      "AscensionStage": null,
-      "CharacterID": "BLACKBIRD",
-      "CharacterName": "Blackbird",
-      "DataStatus": "COMMUNITY_UNVERIFIED",
-      "EmptyReason": "Quellfelder separat; keine Level-/Sternbasis im Master ausgewiesen.",
-      "EvidenceClass": "COMMUNITY_DIRECT_BROWSER",
-      "Level": null,
-      "MasterATK": "84",
-      "MasterDEF": "73",
-      "MasterHP": "1280",
-      "RetrievedAtUTC": "2026-11-25T21:36:02.127Z",
-      "SourceCode": "blackbird",
-      "SourceGameIDs": "1042",
-      "SourceID": "QQ_MASTER",
-      "SourcePatch": "UNVERIFIED",
-      "ValueBasis": "QQ_MASTER_COMPONENT_NOT_PANEL"
-    },
-    {
-      "AscensionStage": null,
-      "CharacterID": "AKANE",
-      "CharacterName": "Akane Rin",
-      "DataStatus": "COMMUNITY_UNVERIFIED",
-      "EmptyReason": "Quellfelder separat; keine Level-/Sternbasis im Master ausgewiesen.",
-      "EvidenceClass": "COMMUNITY_DIRECT_BROWSER",
-      "Level": null,
-      "MasterATK": "80",
-      "MasterDEF": "76",
-      "MasterHP": "1328",
-      "RetrievedAtUTC": "2026-11-25T21:36:02.127Z",
-      "SourceCode": "Akane",
-      "SourceGameIDs": "1057",
-      "SourceID": "QQ_MASTER",
-      "SourcePatch": "UNVERIFIED",
-      "ValueBasis": "QQ_MASTER_COMPONENT_NOT_PANEL"
-    },
-    {
-      "AscensionStage": null,
-      "CharacterID": "EXE",
-      "CharacterName": "Exe",
-      "DataStatus": "PRE_RELEASE_SOURCE",
       "EmptyReason": "Quellfelder separat; keine Level-/Sternbasis im Master ausgewiesen.",
       "EvidenceClass": "COMMUNITY_DIRECT_BROWSER",
       "Level": null,
       "MasterATK": "85",
-      "MasterDEF": "73",
-      "MasterHP": "1260",
-      "RetrievedAtUTC": "2026-11-25T21:36:02.127Z",
-      "SourceCode": "Exe",
-      "SourceGameIDs": "1074",
-      "SourceID": "QQ_MASTER",
-      "SourcePatch": "UNVERIFIED",
-      "ValueBasis": "QQ_MASTER_COMPONENT_NOT_PANEL"
-    },
-    {
-      "AscensionStage": null,
-      "CharacterID": "ELYMS",
-      "CharacterName": "Elyms",
-      "DataStatus": "COMMUNITY_UNVERIFIED",
-      "EmptyReason": "Quellfelder separat; keine Level-/Sternbasis im Master ausgewiesen.",
-      "EvidenceClass": "COMMUNITY_DIRECT_BROWSER",
-      "Level": null,
-      "MasterATK": "83",
       "MasterDEF": "75",
-      "MasterHP": "1270",
+      "MasterHP": "1250",
       "RetrievedAtUTC": "2026-11-25T21:36:02.127Z",
-      "SourceCode": "Elyms",
-      "SourceGameIDs": "1090",
+      "SourceCode": "Female",
+      "SourceGameIDs": "1046;1051",
       "SourceID": "QQ_MASTER",
       "SourcePatch": "UNVERIFIED",
       "ValueBasis": "QQ_MASTER_COMPONENT_NOT_PANEL"
-    },
-    {
-      "AscensionStage": null,
-      "CharacterID": "NITSA",
-      "CharacterName": "Nitsa",
-      "DataStatus": "UNVERIFIED",
-      "EmptyReason": "NGA/QQ Komponenten nicht erhoben; 676 aus Guide ist kein Masterbeleg; neueIDVorschlag.",
-      "EvidenceClass": "COMMUNITY_GUIDE_DATA",
-      "Level": null,
-      "MasterATK": null,
-      "MasterDEF": null,
-      "MasterHP": null,
-      "RetrievedAtUTC": "2026-12-25T21:23:17Z",
-      "SourceCode": null,
-      "SourceGameIDs": null,
-      "SourceID": "P16_PW_NITSA",
-      "SourcePatch": "1.6",
-      "ValueBasis": "UNVERIFIED_PRIMARY_MASTER_COMPONENTS"
     }
   ],
+  "DataPresentation": {
+    "ArkSummaryOverrides": [
+      {
+        "ArkID": "ARK_DOTTED_HORIZON",
+        "Authority": "USER_2026-11-25_REVIEW_PATCH15_REV1",
+        "BaseATK": "570",
+        "Level": "80",
+        "SourceDecision": "R15-04"
+      },
+      {
+        "ArkID": "ARK_ECHOES_ON_HOLD",
+        "Authority": "USER_2026-11-25_REVIEW_PATCH15_REV1",
+        "BaseATK": "570",
+        "Level": "80",
+        "SourceDecision": "R15-04"
+      }
+    ],
+    "ExpectedCounts": {
+      "ark_typ_zeilen": 53,
+      "arks_im_paket": 3,
+      "charaktere": 27,
+      "konsolen": 27,
+      "leistungszweige": 74,
+      "profile": 32,
+      "profile_ohne_zielwerte": [
+        "BUILD_BLACKBIRD_TBD",
+        "BUILD_LINKO_TBD"
+      ],
+      "zielwerte": 192,
+      "zielwerte_geaendert": 0,
+      "zielwerte_gleich": 108,
+      "zielwerte_neu": 84
+    },
+    "LegacyLabel": "Altbestand bis 1.4, für den aktuellen Patch ungeprüft",
+    "LegacyStatus": "V028_UNVERIFIED_FOR_15",
+    "Qualifiers": {
+      "(Before Arc bonus)": "vor Ark-Bonus",
+      "(before set bonus)": "vor Set-Bonus",
+      "(out of combat)": "außerhalb des Kampfes",
+      "AFTER_SET_AND_ARC": "nach Set und Ark",
+      "Awakening 2+; Slots A3 und A5; Profilvorschlag laut Review M04, weitere Auswahl unbelegt.": "",
+      "BEFORE_ARC": "vor Ark-Bonus",
+      "BEFORE_SET": "vor Set-Bonus",
+      "Ein Quellen-Wertesatz gilt laut Review M04 für beide Zankou-Profile; Prioritätszuordnung bleibt offen.": "gilt laut Quelle für beide Zankou-Profile",
+      "after set and Arc": "nach Set und Ark",
+      "before 56% from Cartridge set bonus.": "vor 56 % aus dem Kassetten-Set",
+      "before 80% from Arc buff.": "vor 80 % aus dem Ark-Effekt",
+      "before A2 or Street Boxer set bonus": "vor A2 oder Street-Boxer-Set",
+      "before Hathor’s Remora Passive or Streetboxer’s extra 14%": "vor Hathors Remora-Passiv oder 14 % extra aus Street Boxer",
+      "before Passive 1 or Street Boxer set bonus": "vor Passiv 1 oder Street-Boxer-Set",
+      "listed_without_plus": "enthält Ark- und bedingte Boni",
+      "plus": "enthält Ark- und bedingte Boni"
+    },
+    "Sources": {
+      "BASE_N5D": {
+        "Name": "Guide-Quelle",
+        "URL": "research/N5D/NTE_v028_RECONCILED_R4_ERRATUM_4_REV_5_N5D_REV_1.zip"
+      },
+      "BASE_XLSX": {
+        "Name": "Guide-Quelle",
+        "URL": "builder/v028_n5c/NTE_Gear_Optimizer_v0.28.xlsx"
+      },
+      "IV_ECHO": {
+        "Name": "icy-veins.com",
+        "URL": "https://www.icy-veins.com/neverness-to-everness/weapons/echoes-on-hold"
+      },
+      "LOCAL_RESEARCH": {
+        "Name": "Guide-Quelle",
+        "URL": "LOCAL:AUFTRAG_RESEARCH_PATCH15_v029.md"
+      },
+      "NGA_666BJ": {
+        "Name": "bbs.nga.cn",
+        "URL": "https://bbs.nga.cn/read.php?tid=46659382"
+      },
+      "NV_CHARACTERS": {
+        "Name": "neverness.app",
+        "URL": "https://neverness.app/characters"
+      },
+      "NV_DOTTED": {
+        "Name": "neverness.app",
+        "URL": "https://neverness.app/arcs/dotted-horizon"
+      },
+      "NV_ECHO": {
+        "Name": "neverness.app",
+        "URL": "https://neverness.app/arcs/echoes-on-hold"
+      },
+      "NV_ELYMS": {
+        "Name": "neverness.app",
+        "URL": "https://neverness.app/characters/elyms"
+      },
+      "NV_SETS": {
+        "Name": "neverness.app",
+        "URL": "https://neverness.app/console/lost-radiance"
+      },
+      "OFFICIAL_15": {
+        "Name": "nte.perfectworld.com",
+        "URL": "https://nte.perfectworld.com/de/article/news/gamenews/20261109/264947.html"
+      },
+      "OFFICIAL_INDEX": {
+        "Name": "nte.perfectworld.com",
+        "URL": "https://nte.perfectworld.com/de/article/news/gamenews/index.html"
+      },
+      "P16R_ICY_CONSOLE": {
+        "Name": "icy-veins.com",
+        "URL": "https://www.icy-veins.com/neverness-to-everness/console-tool?b=9,m,--,"
+      },
+      "P16R_PW_ARCS": {
+        "Name": "Prydwen",
+        "URL": "https://www.prydwen.gg/neverness-to-everness/arcs"
+      },
+      "P16R_REVIEW": {
+        "Name": "Guide-Quelle",
+        "URL": "D:\\NTE Research Audit Claude\\review\\R9_KERNPFAD\\REVIEW_RESEARCH_PATCH16_v029-1.md"
+      },
+      "P16_CONSOLE_REVIEW26": {
+        "Name": "Guide-Quelle",
+        "URL": "review/R9_KERNPFAD/BELEG_KONSOLENFORMEN_v029.tsv"
+      },
+      "P16_GW_E8Q": {
+        "Name": "gamewith.jp",
+        "URL": "https://gamewith.jp/nte/596535"
+      },
+      "P16_ICY_CONSOLE": {
+        "Name": "icy-veins.com",
+        "URL": "https://www.icy-veins.com/neverness-to-everness/console-tool"
+      },
+      "P16_INV_T04_DECISION": {
+        "Name": "Guide-Quelle",
+        "URL": "review/R9_KERNPFAD/ENTSCHEIDUNG_REVIEW_2C2_DATENSTAND.md"
+      },
+      "P16_IV_DOTTED": {
+        "Name": "icy-veins.com",
+        "URL": "https://www.icy-veins.com/neverness-to-everness/weapons/dotted-horizon"
+      },
+      "P16_IV_E8Q": {
+        "Name": "icy-veins.com",
+        "URL": "https://www.icy-veins.com/neverness-to-everness/weapons/e8-q"
+      },
+      "P16_IV_ECHO": {
+        "Name": "icy-veins.com",
+        "URL": "https://www.icy-veins.com/neverness-to-everness/weapons/echoes-on-hold"
+      },
+      "P16_IV_NITSA": {
+        "Name": "icy-veins.com",
+        "URL": "https://www.icy-veins.com/neverness-to-everness/nitsa-guide-best-builds"
+      },
+      "P16_IV_NITSA_KIT": {
+        "Name": "icy-veins.com",
+        "URL": "https://www.icy-veins.com/neverness-to-everness/nitsa-profile-skills"
+      },
+      "P16_LOCAL_RESEARCH": {
+        "Name": "Guide-Quelle",
+        "URL": "local:patch16-research"
+      },
+      "P16_NGA_ACCESS": {
+        "Name": "bbs.nga.cn",
+        "URL": "https://bbs.nga.cn/read.php?tid=46659382"
+      },
+      "P16_NGA_POST_ACCESS": {
+        "Name": "bbs.nga.cn",
+        "URL": "https://bbs.nga.cn/read.php?tid=46659382&rand=486"
+      },
+      "P16_NITSA_CONSOLE": {
+        "Name": "Prydwen",
+        "URL": "https://www.prydwen.gg/neverness-to-everness/characters/nitsa"
+      },
+      "P16_NTB_E8Q": {
+        "Name": "ntebuild.com",
+        "URL": "https://www.ntebuild.com/arcs/e8-q"
+      },
+      "P16_NTB_NITSA": {
+        "Name": "ntebuild.com",
+        "URL": "https://www.ntebuild.com/characters/nitsa/build"
+      },
+      "P16_OFFICIAL_CN": {
+        "Name": "nte.perfectworld.com",
+        "URL": "https://nte.perfectworld.com/cn/article/news/gamenews/20261221/265732.html"
+      },
+      "P16_OFFICIAL_EN": {
+        "Name": "nte.perfectworld.com",
+        "URL": "https://nte.perfectworld.com/en/article/news/gamenews/20261221/265734.html"
+      },
+      "P16_PW_ADLER": {
+        "Name": "Prydwen",
+        "URL": "https://www.prydwen.gg/neverness-to-everness/characters/adler"
+      },
+      "P16_PW_AKANE": {
+        "Name": "Prydwen",
+        "URL": "https://www.prydwen.gg/neverness-to-everness/characters/akane-rin"
+      },
+      "P16_PW_AURELIA": {
+        "Name": "Prydwen",
+        "URL": "https://www.prydwen.gg/neverness-to-everness/characters/aurelia"
+      },
+      "P16_PW_BAICANG": {
+        "Name": "Prydwen",
+        "URL": "https://www.prydwen.gg/neverness-to-everness/characters/baicang"
+      },
+      "P16_PW_BLACKBIRD": {
+        "Name": "Prydwen",
+        "URL": "https://www.prydwen.gg/neverness-to-everness/characters/blackbird"
+      },
+      "P16_PW_CHAOS": {
+        "Name": "Prydwen",
+        "URL": "https://www.prydwen.gg/neverness-to-everness/characters/chaos"
+      },
+      "P16_PW_CHIZ": {
+        "Name": "Prydwen",
+        "URL": "https://www.prydwen.gg/neverness-to-everness/characters/chiz"
+      },
+      "P16_PW_DAFFODILL": {
+        "Name": "Prydwen",
+        "URL": "https://www.prydwen.gg/neverness-to-everness/characters/daffodil"
+      },
+      "P16_PW_EDGAR": {
+        "Name": "Prydwen",
+        "URL": "https://www.prydwen.gg/neverness-to-everness/characters/edgar"
+      },
+      "P16_PW_ELYMS": {
+        "Name": "Prydwen",
+        "URL": "https://www.prydwen.gg/neverness-to-everness/characters/elyms"
+      },
+      "P16_PW_EXE": {
+        "Name": "Prydwen",
+        "URL": "https://www.prydwen.gg/neverness-to-everness/characters/exe"
+      },
+      "P16_PW_FADIA": {
+        "Name": "Prydwen",
+        "URL": "https://www.prydwen.gg/neverness-to-everness/characters/fadia"
+      },
+      "P16_PW_HANIEL": {
+        "Name": "Prydwen",
+        "URL": "https://www.prydwen.gg/neverness-to-everness/characters/haniel"
+      },
+      "P16_PW_HATHOR": {
+        "Name": "Prydwen",
+        "URL": "https://www.prydwen.gg/neverness-to-everness/characters/hathor"
+      },
+      "P16_PW_HOTORI": {
+        "Name": "Prydwen",
+        "URL": "https://www.prydwen.gg/neverness-to-everness/characters/hotori"
+      },
+      "P16_PW_IROI": {
+        "Name": "Prydwen",
+        "URL": "https://www.prydwen.gg/neverness-to-everness/characters/iroi"
+      },
+      "P16_PW_JIUYUAN": {
+        "Name": "Prydwen",
+        "URL": "https://www.prydwen.gg/neverness-to-everness/characters/jiuyuan"
+      },
+      "P16_PW_LACRIMOSA": {
+        "Name": "Prydwen",
+        "URL": "https://www.prydwen.gg/neverness-to-everness/characters/lacrimosa"
+      },
+      "P16_PW_LINKO": {
+        "Name": "Prydwen",
+        "URL": "https://www.prydwen.gg/neverness-to-everness/characters/linko"
+      },
+      "P16_PW_MINT": {
+        "Name": "Prydwen",
+        "URL": "https://www.prydwen.gg/neverness-to-everness/characters/mint"
+      },
+      "P16_PW_NANALLY": {
+        "Name": "Prydwen",
+        "URL": "https://www.prydwen.gg/neverness-to-everness/characters/nanally"
+      },
+      "P16_PW_NITSA": {
+        "Name": "Prydwen",
+        "URL": "https://www.prydwen.gg/neverness-to-everness/characters/nitsa"
+      },
+      "P16_PW_SAKIRI": {
+        "Name": "Prydwen",
+        "URL": "https://www.prydwen.gg/neverness-to-everness/characters/sakiri"
+      },
+      "P16_PW_SHINKU": {
+        "Name": "Prydwen",
+        "URL": "https://www.prydwen.gg/neverness-to-everness/characters/shinku"
+      },
+      "P16_PW_SKIA": {
+        "Name": "Prydwen",
+        "URL": "https://www.prydwen.gg/neverness-to-everness/characters/skia"
+      },
+      "P16_PW_ZANKOU": {
+        "Name": "Prydwen",
+        "URL": "https://www.prydwen.gg/neverness-to-everness/characters/zankou"
+      },
+      "P16_PW_ZERO": {
+        "Name": "Prydwen",
+        "URL": "https://www.prydwen.gg/neverness-to-everness/characters/zero"
+      },
+      "P16_QQ_MASTER_RECHECK": {
+        "Name": "docs.qq.com",
+        "URL": "https://docs.qq.com/sheet/DUEVxck1xTFpoZ0ZU?tab=000001"
+      },
+      "PW_AKANE": {
+        "Name": "Prydwen",
+        "URL": "https://www.prydwen.gg/neverness-to-everness/characters/akane-rin"
+      },
+      "PW_ARCS": {
+        "Name": "Prydwen",
+        "URL": "https://www.prydwen.gg/neverness-to-everness/arcs"
+      },
+      "PW_ELYMS": {
+        "Name": "Prydwen",
+        "URL": "https://www.prydwen.gg/neverness-to-everness/characters/elyms"
+      },
+      "PW_EXE": {
+        "Name": "Prydwen",
+        "URL": "https://www.prydwen.gg/neverness-to-everness/characters/exe"
+      },
+      "PW_LINKO": {
+        "Name": "Prydwen",
+        "URL": "https://www.prydwen.gg/neverness-to-everness/characters/linko"
+      },
+      "PW_MODULES": {
+        "Name": "Prydwen",
+        "URL": "https://www.prydwen.gg/neverness-to-everness/guides/modules-stats"
+      },
+      "PW_SHINKU": {
+        "Name": "Prydwen",
+        "URL": "https://www.prydwen.gg/neverness-to-everness/characters/shinku"
+      },
+      "PW_ZERO": {
+        "Name": "Prydwen",
+        "URL": "https://www.prydwen.gg/neverness-to-everness/characters/zero"
+      },
+      "QQ_COMPONENTS": {
+        "Name": "docs.qq.com",
+        "URL": "https://docs.qq.com/sheet/DUEVxck1xTFpoZ0ZU?tab=000004"
+      },
+      "QQ_MASTER": {
+        "Name": "docs.qq.com",
+        "URL": "https://docs.qq.com/sheet/DUEVxck1xTFpoZ0ZU?tab=000001"
+      }
+    }
+  },
   "Decisions": {
     "R15-02": {
       "legacy_1_4_guide_targets": "NOT_VERIFIED_FOR_1_5"
@@ -8078,169 +8415,193 @@
     }
   ],
   "LegacyWorkbookSHA256": "1D07965C6EC3C9652AAD8750B84EECD01E9EA168A8DF37C1E5A3386FDA2799AE",
+  "PackageID": "NTE_PATCH_1.6",
   "Patch": "1.6",
-  "PayloadSHA256": "843A0122C9D024F89086A9EC1EA4E9C695D431F99B9D57498B211B0A365D4C0F",
+  "PayloadSHA256": "A06BE25D00147C776EBDE63FC6A531F267F99032CF013CB015AFABEE01C1270A",
   "Profiles": [
     {
       "BuildProfileID": "BUILD_ADLER_DEFAULT",
       "CharacterID": "ADLER",
+      "GuideSourceID": "P16_PW_ADLER",
       "Name": "Standard",
       "Source": "https://www.prydwen.gg/neverness-to-everness/characters/adler",
-      "SourceStatus": "NOT_VERIFIED_FOR_1_5"
+      "SourceStatus": "BASIS_UNVERIFIED"
     },
     {
       "BuildProfileID": "BUILD_AURELIA_DEFAULT",
       "CharacterID": "AURELIA",
+      "GuideSourceID": "P16_PW_AURELIA",
       "Name": "Standard",
       "Source": "https://www.prydwen.gg/neverness-to-everness/characters/aurelia",
-      "SourceStatus": "NOT_VERIFIED_FOR_1_5"
+      "SourceStatus": "BASIS_UNVERIFIED"
     },
     {
       "BuildProfileID": "BUILD_BAICANG_DEFAULT",
       "CharacterID": "BAICANG",
+      "GuideSourceID": "P16_PW_BAICANG",
       "Name": "Standard",
       "Source": "https://www.prydwen.gg/neverness-to-everness/characters/baicang",
-      "SourceStatus": "NOT_VERIFIED_FOR_1_5"
+      "SourceStatus": "BASIS_UNVERIFIED"
     },
     {
       "BuildProfileID": "BUILD_CHAOS_DEFAULT",
       "CharacterID": "CHAOS",
+      "GuideSourceID": "P16_PW_CHAOS",
       "Name": "Standard",
       "Source": "https://www.prydwen.gg/neverness-to-everness/characters/chaos",
-      "SourceStatus": "NOT_VERIFIED_FOR_1_5"
+      "SourceStatus": "BASIS_UNVERIFIED"
     },
     {
       "BuildProfileID": "BUILD_CHIZ_DEFAULT",
       "CharacterID": "CHIZ",
+      "GuideSourceID": "P16_PW_CHIZ",
       "Name": "Standard",
       "Source": "https://www.prydwen.gg/neverness-to-everness/characters/chiz",
-      "SourceStatus": "NOT_VERIFIED_FOR_1_5"
+      "SourceStatus": "BASIS_UNVERIFIED"
     },
     {
       "BuildProfileID": "BUILD_DAFFODILL_A0",
       "CharacterID": "DAFFODILL",
+      "GuideSourceID": "P16_PW_DAFFODILL",
       "Name": "Main DPS",
       "Source": "https://www.prydwen.gg/neverness-to-everness/characters/daffodil",
-      "SourceStatus": "NOT_VERIFIED_FOR_1_5"
+      "SourceStatus": "BASIS_UNVERIFIED"
     },
     {
       "BuildProfileID": "BUILD_EDGAR_DEFAULT",
       "CharacterID": "EDGAR",
+      "GuideSourceID": "P16_PW_EDGAR",
       "Name": "Standard",
       "Source": "https://www.prydwen.gg/neverness-to-everness/characters/edgar",
-      "SourceStatus": "NOT_VERIFIED_FOR_1_5"
+      "SourceStatus": "BASIS_UNVERIFIED"
     },
     {
       "BuildProfileID": "BUILD_FADIA_DEFAULT",
       "CharacterID": "FADIA",
+      "GuideSourceID": "P16_PW_FADIA",
       "Name": "Standard",
       "Source": "https://www.prydwen.gg/neverness-to-everness/characters/fadia",
-      "SourceStatus": "NOT_VERIFIED_FOR_1_5"
+      "SourceStatus": "BASIS_UNVERIFIED"
     },
     {
       "BuildProfileID": "BUILD_HANIEL_DEFAULT",
       "CharacterID": "HANIEL",
+      "GuideSourceID": "P16_PW_HANIEL",
       "Name": "Standard",
       "Source": "https://www.prydwen.gg/neverness-to-everness/characters/haniel",
-      "SourceStatus": "NOT_VERIFIED_FOR_1_5"
+      "SourceStatus": "BASIS_UNVERIFIED"
     },
     {
       "BuildProfileID": "BUILD_HATHOR_DEFAULT",
       "CharacterID": "HATHOR",
+      "GuideSourceID": "P16_PW_HATHOR",
       "Name": "Standard",
       "Source": "https://www.prydwen.gg/neverness-to-everness/characters/hathor",
-      "SourceStatus": "NOT_VERIFIED_FOR_1_5"
+      "SourceStatus": "BASIS_UNVERIFIED"
     },
     {
       "BuildProfileID": "BUILD_HOTORI_DEFAULT",
       "CharacterID": "HOTORI",
+      "GuideSourceID": "P16_PW_HOTORI",
       "Name": "Standard",
       "Source": "https://www.prydwen.gg/neverness-to-everness/characters/hotori",
-      "SourceStatus": "NOT_VERIFIED_FOR_1_5"
+      "SourceStatus": "BASIS_UNVERIFIED"
     },
     {
       "BuildProfileID": "BUILD_IROI_SUPPORT",
       "CharacterID": "IROI",
+      "GuideSourceID": "P16_PW_IROI",
       "Name": "Support",
       "Source": "https://www.prydwen.gg/neverness-to-everness/characters/iroi",
-      "SourceStatus": "NOT_VERIFIED_FOR_1_5"
+      "SourceStatus": "BASIS_UNVERIFIED"
     },
     {
       "BuildProfileID": "BUILD_JIUYUAN_DEFAULT",
       "CharacterID": "JIUYUAN",
+      "GuideSourceID": "P16_PW_JIUYUAN",
       "Name": "Standard",
       "Source": "https://www.prydwen.gg/neverness-to-everness/characters/jiuyuan",
-      "SourceStatus": "NOT_VERIFIED_FOR_1_5"
+      "SourceStatus": "BASIS_UNVERIFIED"
     },
     {
       "BuildProfileID": "BUILD_LACRIMOSA_DEFAULT",
       "CharacterID": "LACRIMOSA",
+      "GuideSourceID": "P16_PW_LACRIMOSA",
       "Name": "Standard",
       "Source": "https://www.prydwen.gg/neverness-to-everness/characters/lacrimosa",
-      "SourceStatus": "NOT_VERIFIED_FOR_1_5"
+      "SourceStatus": "BASIS_UNVERIFIED"
     },
     {
       "BuildProfileID": "BUILD_MINT_DEFAULT",
       "CharacterID": "MINT",
+      "GuideSourceID": "P16_PW_MINT",
       "Name": "Standard",
       "Source": "https://www.prydwen.gg/neverness-to-everness/characters/mint",
-      "SourceStatus": "NOT_VERIFIED_FOR_1_5"
+      "SourceStatus": "BASIS_UNVERIFIED"
     },
     {
       "BuildProfileID": "BUILD_NANALLY_DEFAULT",
       "CharacterID": "NANALLY",
+      "GuideSourceID": "P16_PW_NANALLY",
       "Name": "Standard",
       "Source": "https://www.prydwen.gg/neverness-to-everness/characters/nanally",
-      "SourceStatus": "NOT_VERIFIED_FOR_1_5"
+      "SourceStatus": "BASIS_UNVERIFIED"
     },
     {
       "BuildProfileID": "BUILD_SAKIRI_DEFAULT",
       "CharacterID": "SAKIRI",
+      "GuideSourceID": "P16_PW_SAKIRI",
       "Name": "Standard",
       "Source": "https://www.prydwen.gg/neverness-to-everness/characters/sakiri",
-      "SourceStatus": "NOT_VERIFIED_FOR_1_5"
+      "SourceStatus": "BASIS_UNVERIFIED"
     },
     {
       "BuildProfileID": "BUILD_SHINKU_DEFAULT",
       "CharacterID": "SHINKU",
+      "GuideSourceID": "P16_PW_SHINKU",
       "Name": "Standard",
       "Source": "https://www.prydwen.gg/neverness-to-everness/characters/shinku",
-      "SourceStatus": "NOT_VERIFIED_FOR_1_5"
+      "SourceStatus": "BASIS_UNVERIFIED"
     },
     {
       "BuildProfileID": "BUILD_SKIA_DEFAULT",
       "CharacterID": "SKIA",
+      "GuideSourceID": "P16_PW_SKIA",
       "Name": "Standard",
       "Source": "https://www.prydwen.gg/neverness-to-everness/characters/skia",
-      "SourceStatus": "NOT_VERIFIED_FOR_1_5"
+      "SourceStatus": "BASIS_UNVERIFIED"
     },
     {
       "BuildProfileID": "BUILD_ZANKOU_MAIN_DPS",
       "CharacterID": "ZANKOU",
+      "GuideSourceID": "P16_PW_ZANKOU",
       "Name": "Main DPS",
       "Source": "https://www.prydwen.gg/neverness-to-everness/characters/zankou",
-      "SourceStatus": "NOT_VERIFIED_FOR_1_5"
+      "SourceStatus": "BASIS_UNVERIFIED"
     },
     {
       "BuildProfileID": "BUILD_ZANKOU_SUB_DPS",
       "CharacterID": "ZANKOU",
+      "GuideSourceID": "P16_PW_ZANKOU",
       "Name": "Sub DPS",
       "Source": "https://www.prydwen.gg/neverness-to-everness/characters/zankou",
-      "SourceStatus": "NOT_VERIFIED_FOR_1_5"
+      "SourceStatus": "BASIS_UNVERIFIED"
     },
     {
       "BuildProfileID": "BUILD_ZERO_DAY_OFF",
       "CharacterID": "ZERO",
+      "GuideSourceID": "P16_PW_ZERO",
       "Name": "Day Off",
       "Source": "https://www.prydwen.gg/neverness-to-everness/characters/zero",
-      "SourceStatus": "NOT_VERIFIED_FOR_1_5"
+      "SourceStatus": "BASIS_UNVERIFIED"
     },
     {
       "BuildProfileID": "BUILD_ZERO_RAIN_THAT_SHOOK_THE_WORLD",
       "CharacterID": "ZERO",
+      "GuideSourceID": "P16_PW_ZERO",
       "Name": "Rain That Shook the World",
       "Source": "https://www.prydwen.gg/neverness-to-everness/characters/zero",
-      "SourceStatus": "NOT_VERIFIED_FOR_1_5"
+      "SourceStatus": "BASIS_UNVERIFIED"
     },
     {
       "BuildProfileID": "BUILD_BLACKBIRD_TBD",
@@ -8259,6 +8620,7 @@
     {
       "BuildProfileID": "BUILD_ELYMS_DEFAULT",
       "CharacterID": "ELYMS",
+      "GuideSourceID": "P16_PW_ELYMS",
       "Name": "Standard",
       "Source": "PW_ELYMS",
       "SourceStatus": "BASIS_UNVERIFIED"
@@ -8266,6 +8628,7 @@
     {
       "BuildProfileID": "BUILD_LINKO_DEFAULT",
       "CharacterID": "LINKO",
+      "GuideSourceID": "P16_PW_LINKO",
       "Name": "Standard",
       "Source": "PW_LINKO",
       "SourceStatus": "BASIS_UNVERIFIED"
@@ -8273,6 +8636,7 @@
     {
       "BuildProfileID": "BUILD_AKANE_DEFAULT",
       "CharacterID": "AKANE",
+      "GuideSourceID": "P16_PW_AKANE",
       "Name": "Standard",
       "Source": "PW_AKANE",
       "SourceStatus": "BASIS_UNVERIFIED"
@@ -8280,15 +8644,17 @@
     {
       "BuildProfileID": "BUILD_BLACKBIRD_DEFAULT",
       "CharacterID": "BLACKBIRD",
+      "GuideSourceID": "P16_PW_BLACKBIRD",
       "Name": "Blackbird",
       "Source": "https://www.prydwen.gg/neverness-to-everness/characters/blackbird",
       "SourceFile": "N3C1_PROFILES_REV_2.tsv",
       "SourceSHA256": "F692DA74876CFDD448348F50E24D03CE08BBB2F4494BEB28D5C9E93CC19C2796",
-      "SourceStatus": "NOT_VERIFIED_FOR_1_5"
+      "SourceStatus": "BASIS_UNVERIFIED"
     },
     {
       "BuildProfileID": "BUILD_NITSA_DEFAULT",
       "CharacterID": "NITSA",
+      "GuideSourceID": "P16_PW_NITSA",
       "Name": "Standard",
       "Source": "P16_PW_NITSA",
       "SourceStatus": "BASIS_UNVERIFIED"
@@ -8296,6 +8662,7 @@
     {
       "BuildProfileID": "BUILD_EXE_DEFAULT",
       "CharacterID": "EXE",
+      "GuideSourceID": "P16_PW_EXE",
       "Name": "Standard",
       "Source": "P16_PW_EXE",
       "SourceStatus": "BASIS_UNVERIFIED"
@@ -8303,12 +8670,17 @@
     {
       "BuildProfileID": "BUILD_DAFFODILL_A2_A3_A5",
       "CharacterID": "DAFFODILL",
+      "GuideSourceID": "P16_PW_DAFFODILL",
       "Name": "Erwachen 2+, A3 und A5",
       "Source": "P16_PW_DAFFODILL",
       "SourceStatus": "BASIS_UNVERIFIED"
     }
   ],
   "RulesetID": "NTE_V029_PATCH_1_6_R1",
+  "StatAliases": {
+    "STAT_BREAK": "STAT_BREAK_INTENSITY",
+    "STAT_CYCLE": "STAT_CYCLE_INTENSITY"
+  },
   "UnavailableLegacyProfiles": [
     {
       "BuildProfileID": "BUILD_AKANE_RIN_TBD",

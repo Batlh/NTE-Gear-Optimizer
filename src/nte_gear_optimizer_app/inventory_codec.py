@@ -356,10 +356,10 @@ def _validate_record(raw, *, catalog):
     chars = {r['CharacterID'] for r in catalog.get('Characters', [])}
     chars.update(r['ResearchCharacterID'] for r in e['character_type_rows']['Rows'])
     sets = {r['SetID'] for r in e['legacy_sets']} | {
-        r['SetID'] for r in e['patch15_sets']
+        r['SetID'] for r in e['current_sets']
     }
     arks = {r['ArkID'] for r in e['legacy_arks']} | {
-        r['ArkID'] for r in e['patch15_arks'] + e.get('patch16_arks', [])
+        r['ArkID'] for r in e['current_arks']
     }
     for path, node in walk(raw):
         if not isinstance(node, dict):
@@ -553,8 +553,7 @@ def validate_file(
                     (
                         v
                         for v in evidence()['legacy_arks']
-                        + evidence()['patch15_arks']
-                        + evidence().get('patch16_arks', [])
+                        + evidence()['current_arks']
                         if v['ArkID'] == ark_id
                     ),
                     None,

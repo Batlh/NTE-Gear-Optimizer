@@ -14,7 +14,7 @@ STAT_LABELS = {
     'STAT_ANIMA_DMG': 'Anima-Schaden',
     'STAT_COSMOS_DMG': 'Kosmos-Schaden',
 }
-NOTICE = 'Älterer Quellenstand, für 1.5 ungeprüft. Nur zum Nachlesen; wird nicht in die Berechnung übernommen.'
+NOTICE = 'Älterer Quellenstand, für den aktuellen Patch ungeprüft. Nur zum Nachlesen; wird nicht in die Berechnung übernommen.'
 
 
 def source_note(record):

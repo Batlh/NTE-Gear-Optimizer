@@ -1,51 +1,45 @@
-"""Display-only guide facts; no scoring or inferred missing values."""
+"""Display-only guide facts and source labels supplied by the data compiler."""
 
 from datetime import datetime
 from .inventory_fields import display_choice
 
 
-def qualifier(row):
-    value = (row.get('SourceQualifier') or '').strip()
-    lookup = {
-        'before 56% from Cartridge set bonus.': 'vor 56 % aus dem Kassetten-Set',
-        'before 80% from Arc buff.': 'vor 80 % aus dem Ark-Effekt',
-        '(Before Arc bonus)': 'vor Ark-Bonus',
-        '(before set bonus)': 'vor Set-Bonus',
-        'after set and Arc': 'nach Set und Ark',
-        '(out of combat)': 'außerhalb des Kampfes',
-        'before Passive 1 or Street Boxer set bonus': 'vor Passiv 1 oder Street-Boxer-Set',
-        'before A2 or Street Boxer set bonus': 'vor A2 oder Street-Boxer-Set',
-        'plus': 'enthält Ark- und bedingte Boni',
-        'listed_without_plus': 'enthält Ark- und bedingte Boni',
-    }
-    if value in lookup:
-        return lookup[value]
-    if value.startswith('before Hathor'):
-        return 'vor Hathors Remora-Passiv oder 14 % extra aus Street Boxer'
-    if row.get('CharacterID') == 'ZANKOU':
-        return 'gilt laut Quelle für beide Zankou-Profile'
-    if row.get('BuildProfileID') == 'BUILD_DAFFODILL_A2_A3_A5':
-        return ''
-    return value
+def qualifier(row, catalog=None):
+    if catalog is None:
+        from .catalog import load_catalog
+
+        catalog = load_catalog()
+    raw = row.get('SourceQualifier') or ''
+    return catalog.get('DataPresentation', {}).get('Qualifiers', {}).get(raw, raw)
 
 
 def profile_name(row):
-    if row['BuildProfileID'] == 'BUILD_DAFFODILL_A2_A3_A5':
-        return 'Erwachen 2+, A3 und A5'
-    value = row.get('Name') or 'Standard'
-    return 'Standard' if value in ('Default', 'Guide 1.5') else value
+    return row.get('Name') or 'Standard'
+
+
+def branch_notice(character_id, catalog):
+    profiles = {
+        r['BuildProfileID']
+        for r in catalog['Profiles']
+        if r['CharacterID'] == character_id
+    }
+    if not any(r['BuildProfileID'] in profiles for r in catalog['Branches']):
+        return ''
+    patch = catalog.get('BranchesSourcePatch') or 'unbekannt'
+    return f'Angaben zu den Leistungszweigen stammen aus Patch {patch} und sind für den aktuellen Patch nicht nachgeprüft.'
 
 
 def guide_lines(rows, catalog):
     if not rows:
         return []
     lines = ['Richtwerte aus Guides; die vollständige Bonusbasis ist nicht belegt.']
-    names = {r['BuildProfileID']: profile_name(r) for r in catalog['Profiles']}
+    profiles = {r['BuildProfileID']: r for r in catalog['Profiles']}
+    sources = catalog.get('DataPresentation', {}).get('Sources', {})
     previous = None
     for row in rows:
         if row.get('BuildProfileID') != previous:
             previous = row.get('BuildProfileID')
-            lines.append(names.get(previous, 'Profil ohne Namen'))
+            lines.append(profile_name(profiles.get(previous, {})))
         label = display_choice('stat_id', row['StatID'], catalog)
         if label.startswith('STAT_'):
             label = 'Weiterer Richtwert'
@@ -58,12 +52,8 @@ def guide_lines(rows, catalog):
             value += ' bis ' + str(row['RangeUpper']).replace('.', ',')
         if row.get('Unit') == 'PERCENT_POINTS':
             value += ' %'
-        note = qualifier(row)
-        source = (
-            'Prydwen'
-            if str(row.get('SourceID', '')).startswith(('PW_', 'P16_PW', 'P16R_PW'))
-            else 'Guide-Quelle'
-        )
+        note = qualifier(row, catalog)
+        source = sources.get(row.get('SourceID'), {}).get('Name') or 'Guide-Quelle'
         date = row.get('RetrievedAtUTC')
         if date:
             date = datetime.fromisoformat(date.replace('Z', '+00:00')).strftime(
@@ -79,5 +69,13 @@ def guide_lines(rows, catalog):
             + ', '
             + (date or 'Lesedatum unbekannt')
         )
-    lines.append('Leistungszweige: Stand 1.4, für den aktuellen Patch ungeprüft.')
+    characters = {
+        r.get('CharacterID')
+        or profiles.get(r.get('BuildProfileID'), {}).get('CharacterID')
+        for r in rows
+    }
+    for character in sorted(c for c in characters if c):
+        notice = branch_notice(character, catalog)
+        if notice:
+            lines.append(notice)
     return lines

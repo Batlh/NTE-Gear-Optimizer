@@ -322,7 +322,7 @@ class ComparisonViewModel:
             return T.MESSAGES['ark_invalid'] + ' · ' + ARK_LEVEL_HINT
         if row is None:
             return T.NO_CHOICE
-        level = self.ark_level.strip()
+        level = str(int(self.ark_level.strip())) if self.ark_level.strip() else ''
         if level == '80' and row.get('Level') == '80':
             from .inventory_fields import display_choice
 
@@ -337,15 +337,21 @@ class ComparisonViewModel:
                 + (' %' if row.get('Unit') == 'PERCENT_POINTS' else '')
                 + '. Werte unter Stufe 80 sind unbekannt.'
             )
-        if (
-            level
-            and int(level) == 80
-            and row['ArkID'] in self.catalog['Decisions']['R15-04']['arks']
-        ):
+        override = next(
+            (
+                fact
+                for fact in self.catalog.get('DataPresentation', {}).get(
+                    'ArkSummaryOverrides', []
+                )
+                if fact['ArkID'] == row['ArkID'] and level == fact['Level']
+            ),
+            None,
+        )
+        if override:
             return (
                 row['ArkName']
                 + T.MESSAGES['ark80']
-                + self.catalog['Decisions']['R15-04']['base_atk']
+                + override['BaseATK']
                 + T.MESSAGES['ark_authority']
             )
         return (

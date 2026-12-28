@@ -1,0 +1,432 @@
+"""Offline compiler: real approved snapshot and explicitly synthetic additions."""
+
+from copy import deepcopy
+import csv
+import hashlib
+import importlib.util
+import json
+from pathlib import Path
+import subprocess
+import sys
+
+import pytest
+
+ROOT = Path(__file__).parents[1]
+spec = importlib.util.spec_from_file_location(
+    'game_data_update', ROOT / 'tools/update_game_data.py'
+)
+M = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(M)
+BASE = ROOT / 'tests/fixtures/data_update_base_assets'
+SOURCE = ROOT / 'data/patch_1_6_r1/source'
+APPROVAL = ROOT / 'data/game_updates/approval.json'
+
+
+def write_rows(path, data):
+    with path.open('w', encoding='utf-8', newline='\n') as stream:
+        writer = csv.DictWriter(
+            stream, fieldnames=list(data[0]), delimiter='\t', lineterminator='\n'
+        )
+        writer.writeheader()
+        writer.writerows(data)
+
+
+def manifest(source):
+    data = [
+        {'Name': p.name, 'Bytes': p.stat().st_size, 'SHA256': M.digest(p.read_bytes())}
+        for p in sorted(source.iterdir())
+        if p.is_file() and p.name != 'MANIFEST.tsv'
+    ]
+    write_rows(source / 'MANIFEST.tsv', data)
+    return {
+        'manifest_sha256': M.digest((source / 'MANIFEST.tsv').read_bytes()),
+        'dateien': len(data),
+    }
+
+
+def table(name):
+    return M.rows((SOURCE / (name + '.tsv')).read_bytes())
+
+
+@pytest.fixture(scope='module')
+def current():
+    approval = json.loads(APPROVAL.read_bytes())
+    questions, result = M.compile_data(BASE, SOURCE, approval)
+    assert questions == []
+    return result
+
+
+def fixture(tmp_path, current):
+    base = tmp_path / 'base'
+    base.mkdir()
+    for key, name in M.FILES.items():
+        p = base / name
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_bytes(M.encoded(current[key]))
+    source = tmp_path / 'source'
+    source.mkdir()
+    character = deepcopy(current['catalog']['Characters'][0])
+    character.update(
+        CharacterID='SYNTHETIC_CHARACTER',
+        CharacterName='Künstlicher Testcharakter',
+        SourceID='SYNTHETIC_SOURCE',
+        MasterATK='100',
+        MasterHP='1000',
+        MasterDEF='100',
+    )
+    ark = deepcopy(current['catalog']['Arks'][0])
+    ark.update(
+        ArkID='SYNTHETIC_ARK',
+        ArkName='<Test> & # Ark',
+        SourceID='SYNTHETIC_SOURCE',
+        ArkType='Solid',
+        BaseATK='123',
+        DataStatus='SYNTHETIC_NOT_FOR_RELEASE',
+    )
+    target = []
+    for stat in ['STAT_ATK', 'STAT_HP', 'STAT_DEF']:
+        row = deepcopy(table('guide_targets')[0])
+        row.update(
+            BuildProfileID='SYNTHETIC_PROFILE',
+            CharacterID='SYNTHETIC_CHARACTER',
+            StatID=stat,
+            Minimum='123',
+            RangeUpper=None,
+            SourceQualifier=None,
+            SourceID='SYNTHETIC_SOURCE',
+            RetrievedAtUTC='2099-01-01T00:00:00Z',
+            Unit='FLAT',
+        )
+        target.append(row)
+    changed = deepcopy(
+        next(
+            r
+            for r in current['catalog']['GuideTargets']
+            if r['BuildProfileID'] == 'BUILD_AKANE_DEFAULT'
+            and r['StatID'] == 'STAT_ATK'
+        )
+    )
+    changed.update(
+        Minimum=str(int(changed['Minimum']) + 1), RetrievedAtUTC='2099-01-01T00:00:00Z'
+    )
+    target.append(changed)
+    console = deepcopy(table('console_masks')[0])
+    console.update(
+        CharacterID='SYNTHETIC_CHARACTER',
+        ResearchCharacterID='CHAR_SYNTHETIC_CHARACTER',
+        CharacterName='Künstlicher Testcharakter',
+    )
+    ark_type = deepcopy(table('character_ark_types')[0])
+    ark_type.update(
+        CharacterID='SYNTHETIC_CHARACTER',
+        ResearchCharacterID='CHAR_SYNTHETIC_CHARACTER',
+        CharacterName='Künstlicher Testcharakter',
+        SourceID='SYNTHETIC_SOURCE',
+        Source='https://example.invalid/synthetic',
+        SourcePatch='SYNTHETIC_NOT_FOR_RELEASE',
+    )
+    effect = deepcopy(table('sets')[0])
+    effect.update(
+        SetID='SYNTHETIC_SET',
+        SetName='Künstliches Testset',
+        SourceID='SYNTHETIC_SOURCE',
+    )
+    for name, data in [
+        ('characters', [character]),
+        ('arks', [ark]),
+        ('guide_targets', target),
+        ('console_masks', [console]),
+        ('character_ark_types', [ark_type]),
+        ('sets', [effect]),
+        (
+            'sources',
+            [
+                {
+                    'SourceID': 'SYNTHETIC_SOURCE',
+                    'URL': 'https://example.invalid/synthetic',
+                    'RetrievedAtUTC': '2099-01-01T00:00:00Z',
+                }
+            ],
+        ),
+    ]:
+        write_rows(source / (name + '.tsv'), data)
+    approval = {
+        'format': 'NTE_DATENFREIGABE',
+        'format_version': 1,
+        'patch': 'SYNTHETIC_TEST_ONLY',
+        'package_id': 'SYNTHETIC_NOT_FOR_RELEASE',
+        'ruleset_id': 'SYNTHETIC_RULESET',
+        'basis': {'katalog_sha256': M.digest((base / 'catalog.json').read_bytes())},
+        'lieferung': manifest(source),
+        'neue_kennungen': {
+            'charaktere': ['SYNTHETIC_CHARACTER'],
+            'arks': ['SYNTHETIC_ARK'],
+            'sets': ['SYNTHETIC_SET'],
+            'profile': [
+                {
+                    'id': 'SYNTHETIC_PROFILE',
+                    'charakter': 'SYNTHETIC_CHARACTER',
+                    'name': 'Künstliches Profil',
+                }
+            ],
+        },
+        'zusatzangaben': current['catalog']['DataPresentation']['Qualifiers'],
+        'erwartet': {},
+    }
+    return base, source, approval
+
+
+def test_approved_counts_and_frozen_source_values(current):
+    approval = json.loads(APPROVAL.read_bytes())
+    assert current['counts'] == approval['erwartet']
+    _, again = M.compile_data(BASE, SOURCE, approval)
+    for name in M.FILES:
+        assert M.encoded(current[name]) == M.encoded(again[name])
+    for row in current['catalog']['GuideTargets']:
+        assert row['BuildProfileID'] in {
+            p['BuildProfileID'] for p in current['catalog']['Profiles']
+        }
+
+
+def test_synthetic_additions_preserve_absent_objects(tmp_path, current):
+    base, source, approval = fixture(tmp_path, current)
+    questions, result = M.compile_data(base, source, approval)
+    assert questions == []
+    for group, key in [
+        ('Characters', 'CharacterID'),
+        ('Arks', 'ArkID'),
+        ('Profiles', 'BuildProfileID'),
+    ]:
+        assert {r[key] for r in current['catalog'][group]} < {
+            r[key] for r in result['catalog'][group]
+        }
+    assert (
+        len(result['catalog']['GuideTargets'])
+        == len(current['catalog']['GuideTargets']) + 3
+    )
+    assert (
+        next(r for r in result['catalog']['Arks'] if r['ArkID'] == 'SYNTHETIC_ARK')[
+            'ArkName'
+        ]
+        == '<Test> & # Ark'
+    )
+    assert any(
+        r['SetID'] == 'SYNTHETIC_SET' for r in result['evidence']['current_sets']
+    )
+    assert any(
+        r['character_id'] == 'SYNTHETIC_CHARACTER'
+        for r in result['geometry']['characters']
+    )
+    assert any(
+        r['CharacterID'] == 'SYNTHETIC_CHARACTER' for r in result['types']['Rows']
+    )
+
+
+def test_all_unapproved_identifiers_reported_together(tmp_path, current):
+    base, source, approval = fixture(tmp_path, current)
+    approval['neue_kennungen'] = {}
+    questions, _ = M.compile_data(base, source, approval)
+    ids = {r['locator'] for r in questions if r['code'] == 'NEW_ID'}
+    assert {
+        'SYNTHETIC_CHARACTER',
+        'SYNTHETIC_ARK',
+        'SYNTHETIC_SET',
+        'SYNTHETIC_PROFILE',
+    } <= ids
+
+
+def test_six_errors_together_check_writes_only_questions(tmp_path, current):
+    base, source, approval = fixture(tmp_path, current)
+    targets = M.rows((source / 'guide_targets.tsv').read_bytes())
+    targets[0]['SourceQualifier'] = 'UNAPPROVED_QUALIFIER'
+    targets[0]['Minimum'] = 'NOT_A_NUMBER'
+    conflict = deepcopy(targets[0])
+    conflict['Minimum'] = '999'
+    targets.append(conflict)
+    targets[1]['CharacterID'] = 'AKANE'
+    write_rows(source / 'guide_targets.tsv', targets)
+    approval['lieferung'] = manifest(source)
+    entries = M.rows((source / 'MANIFEST.tsv').read_bytes())
+    entries[0]['SHA256'] = '0' * 64
+    write_rows(source / 'MANIFEST.tsv', entries)
+    approval['lieferung']['manifest_sha256'] = M.digest(
+        (source / 'MANIFEST.tsv').read_bytes()
+    )
+    approval['erwartet'] = {'zielwerte': 0}
+    before = {
+        str(p.relative_to(tmp_path)): p.read_bytes()
+        for p in tmp_path.rglob('*')
+        if p.is_file()
+    }
+    questions, _ = M.compile_data(base, source, approval)
+    assert {
+        'QUALIFIER',
+        'VALUE',
+        'TIE',
+        'SOURCE_HASH',
+        'COUNT',
+        'PROFILE_CHARACTER',
+    } <= {r['code'] for r in questions}
+    assert before == {
+        str(p.relative_to(tmp_path)): p.read_bytes()
+        for p in tmp_path.rglob('*')
+        if p.is_file()
+    }
+    ap = tmp_path / 'approval.json'
+    ap.write_bytes(M.encoded(approval))
+    output = tmp_path / 'must_not_exist'
+    q = tmp_path / 'FRAGEN_AN_REVIEW.md'
+    run = subprocess.run(
+        [
+            sys.executable,
+            str(ROOT / 'tools/update_game_data.py'),
+            'check',
+            '--base',
+            str(base),
+            '--source',
+            str(source),
+            '--approval',
+            str(ap),
+            '--output',
+            str(output),
+            '--questions',
+            str(q),
+        ],
+        capture_output=True,
+    )
+    assert run.returncode == 2 and q.is_file() and not output.exists()
+    assert len(q.read_text(encoding='utf-8').splitlines()) >= 6
+
+
+@pytest.mark.parametrize(
+    'field,value,code',
+    [
+        ('StatID', 'STAT_NOT_APPROVED', 'STAT'),
+        ('Unit', 'UNKNOWN_UNIT', 'UNIT'),
+        ('Minimum', 'NaN', 'VALUE'),
+        ('RetrievedAtUTC', 'invalid date', 'DATE'),
+    ],
+)
+def test_invalid_fields_do_not_build(tmp_path, current, field, value, code):
+    base, source, approval = fixture(tmp_path, current)
+    targets = M.rows((source / 'guide_targets.tsv').read_bytes())
+    targets[0][field] = value
+    write_rows(source / 'guide_targets.tsv', targets)
+    approval['lieferung'] = manifest(source)
+    questions, _ = M.compile_data(base, source, approval)
+    assert code in {r['code'] for r in questions}
+
+
+def test_missing_numeric_fact_is_unknown_not_question(tmp_path, current):
+    base, source, approval = fixture(tmp_path, current)
+    targets = M.rows((source / 'guide_targets.tsv').read_bytes())
+    targets[0]['Minimum'] = None
+    targets[0]['RangeUpper'] = None
+    write_rows(source / 'guide_targets.tsv', targets)
+    approval['lieferung'] = manifest(source)
+    questions, result = M.compile_data(base, source, approval)
+    assert questions == []
+    assert (
+        next(
+            r
+            for r in result['catalog']['GuideTargets']
+            if r['BuildProfileID'] == 'SYNTHETIC_PROFILE'
+            and r['StatID'] == targets[0]['StatID']
+        )['Minimum']
+        is None
+    )
+
+
+def test_character_only_supplement_does_not_remove_other_data(tmp_path, current):
+    base, source, approval = fixture(tmp_path, current)
+    only = tmp_path / 'only_character'
+    only.mkdir()
+    write_rows(
+        only / 'characters.tsv', M.rows((source / 'characters.tsv').read_bytes())
+    )
+    approval['lieferung'] = manifest(only)
+    questions, result = M.compile_data(base, only, approval)
+    assert questions == []
+    assert result['catalog']['GuideTargets'] == current['catalog'][
+        'GuideTargets'
+    ] or sorted(
+        result['catalog']['GuideTargets'],
+        key=lambda r: (r['BuildProfileID'], r['StatID']),
+    ) == sorted(
+        current['catalog']['GuideTargets'],
+        key=lambda r: (r['BuildProfileID'], r['StatID']),
+    )
+    assert result['catalog']['Arks'] == current['catalog']['Arks'] or sorted(
+        result['catalog']['Arks'], key=lambda r: r['ArkID']
+    ) == sorted(current['catalog']['Arks'], key=lambda r: r['ArkID'])
+
+
+def test_missing_date_remains_unknown_without_blocking_new_fact(tmp_path, current):
+    base, source, approval = fixture(tmp_path, current)
+    targets = M.rows((source / 'guide_targets.tsv').read_bytes())
+    targets[0]['RetrievedAtUTC'] = None
+    write_rows(source / 'guide_targets.tsv', targets)
+    approval['lieferung'] = manifest(source)
+    questions, result = M.compile_data(base, source, approval)
+    assert questions == []
+    assert (
+        next(
+            r
+            for r in result['catalog']['GuideTargets']
+            if r['BuildProfileID'] == 'SYNTHETIC_PROFILE'
+            and r['StatID'] == targets[0]['StatID']
+        )['RetrievedAtUTC']
+        is None
+    )
+
+
+def test_older_supplement_never_rolls_back_known_newer_target(tmp_path, current):
+    base, source, approval = fixture(tmp_path, current)
+    targets = M.rows((source / 'guide_targets.tsv').read_bytes())
+    changed = targets[-1]
+    changed['RetrievedAtUTC'] = '2000-01-01T00:00:00Z'
+    write_rows(source / 'guide_targets.tsv', targets)
+    approval['lieferung'] = manifest(source)
+    questions, result = M.compile_data(base, source, approval)
+    assert questions == []
+    expected = next(
+        r
+        for r in current['catalog']['GuideTargets']
+        if r['BuildProfileID'] == changed['BuildProfileID']
+        and r['StatID'] == changed['StatID']
+    )
+    assert (
+        next(
+            r
+            for r in result['catalog']['GuideTargets']
+            if r['BuildProfileID'] == changed['BuildProfileID']
+            and r['StatID'] == changed['StatID']
+        )
+        == expected
+    )
+
+
+def test_empty_source_table_keeps_its_column_contract(tmp_path, current):
+    base, source, approval = fixture(tmp_path, current)
+    (source / 'guide_priorities.tsv').write_text(
+        'BuildProfileID\tPriorityKind\n', encoding='utf-8', newline='\n'
+    )
+    approval['lieferung'] = manifest(source)
+    questions, result = M.compile_data(base, source, approval)
+    assert questions == []
+    assert result['payload']['tables']['guide_priorities.tsv'] == {
+        'columns': ['BuildProfileID', 'PriorityKind'],
+        'rows': [],
+    }
+
+
+def test_missing_font_glyph_is_reported_not_replaced():
+    spec = importlib.util.spec_from_file_location(
+        'font_glyph_report', ROOT / 'tools/font_glyphs.py'
+    )
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    c = {'Characters': [{'CharacterName': 'A🥝'}]}
+    report = module.missing_catalog_glyphs({ord('A'): 'A'}, c)
+    assert report[0]['name'] == 'A🥝' and report[0]['missing_codepoints'] == ['U+1F95D']
+    assert c['Characters'][0]['CharacterName'] == 'A🥝'

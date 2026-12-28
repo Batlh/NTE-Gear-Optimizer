@@ -228,6 +228,21 @@ def build(destination, runtime_archive, *, ci=False):
     ]:
         if path.is_file() and path.suffix in ('.py', '.js', '.json', '.html', '.css'):
             characters.update(map(ord, path.read_text(encoding='utf-8')))
+    from font_glyphs import missing_catalog_glyphs
+
+    glyph_report = missing_catalog_glyphs(
+        font.getBestCmap() or {}, json.loads((app / 'assets/catalog.json').read_bytes())
+    )
+    write(
+        destination / 'MISSING_GLYPHS.json',
+        json.dumps({'missing_display_names': glyph_report}, ensure_ascii=False),
+    )
+    if glyph_report:
+        print(
+            'Schrifthinweis: fehlende Zeichen in '
+            + str(len(glyph_report))
+            + ' Namen; siehe MISSING_GLYPHS.json. Namen bleiben unverändert.'
+        )
     subsetter = subset.Subsetter(options=options)
     subsetter.populate(unicodes=characters)
     subsetter.subset(font)

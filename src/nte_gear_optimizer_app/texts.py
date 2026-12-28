@@ -66,7 +66,7 @@ NO_CHOICE = 'nicht angegeben'
 ALL_BRANCHES = 'alle belegten Zweige'
 CURRENT_NOTE = 'Gesamtwerte im Spiel mit aktuellem Teil. Werte werden nicht aus ungeprüften Levelkurven geschätzt.'
 SWAP_NOTE = 'Nur Werte der beiden Teile eintragen. Nach dem Tausch gilt: aktueller Gesamtwert + neues Teil − aktuelles Teil. Fehlend ist nicht 0.'
-GUIDE_WARNING = 'Guide 1.4: für 1.5 nicht geprüft'
+GUIDE_WARNING = 'Guide-Angaben: für den aktuellen Patch nicht nachgeprüft'
 GUIDE_BASIS = 'Zielbasis nicht ausreichend belegt; Richtwert, keine Rechenvorgabe.'
 ARK_WARNING = 'Ark-Werte unter Lv80 werden nicht geschätzt. Bereits enthaltene Boni nicht doppelt eingeben.'
 NO_GUIDE = 'Keine belegten Guide-Ziele für diese Auswahl vorhanden.'
@@ -90,8 +90,8 @@ UI = {
     'ark': 'Ark',
     'ark_level': 'Ark-Level (darf unbekannt bleiben)',
     'profile': 'Profil',
-    'legacy_profile': 'Guide 1.4 ungeprüft für 1.5',
-    'new_profile': 'Guide 1.5',
+    'legacy_profile': 'Älterer Guide, für den aktuellen Patch ungeprüft',
+    'new_profile': 'Guide',
     'branch': 'Leistungszweig',
     'all_branch_note': 'Jeder Zweig wird mit seinen eigenen belegten Angaben geprüft. Für eigene Angaben einen Zweig oder den eigenen Wertevergleich wählen.',
     'type': 'Leistungstyp',
@@ -146,7 +146,7 @@ MESSAGES = {
     'ark_unknown': ' · Grundwert unbekannt',
     'ark_invalid': 'Ark-Level ungültig: ganze Zahl von 1 bis 80. Der Vergleich eingegebener Gesamtwerte bleibt möglich.',
     'source_condition': 'Bedingung aus der Quelle: ',
-    'source_old': 'Quellprofil: für 1.5 nicht geprüft.',
+    'source_old': 'Quellprofil: für den aktuellen Patch nicht geprüft.',
     'branch': 'Zweig ',
     'current_suffix': ' aktuell',
     'after_suffix': ' nach Tausch',

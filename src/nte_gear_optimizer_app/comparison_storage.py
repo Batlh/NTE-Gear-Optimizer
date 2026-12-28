@@ -78,7 +78,7 @@ def utc_now():
 
 def data_stamp(catalog):
     return {
-        'package_id': 'NTE_PATCH_' + catalog['Patch'],
+        'package_id': catalog.get('PackageID') or 'NTE_PATCH_' + catalog['Patch'],
         'package_sha256': catalog['PayloadSHA256'],
     }
 

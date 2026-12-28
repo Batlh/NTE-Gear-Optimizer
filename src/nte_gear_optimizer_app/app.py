@@ -1159,7 +1159,7 @@ class ComparisonApp(App):
         )
         if guide:
             badge = self.label(
-                'für 1.5 ungeprüft' if T.GUIDE_WARNING in guide else 'Richtwert',
+                'Für den aktuellen Patch ungeprüft' if T.GUIDE_WARNING in guide else 'Richtwert',
                 14,
                 color='warning_text',
                 cache_key='guide:badge',
@@ -1491,13 +1491,7 @@ class ComparisonApp(App):
             + [
                 (
                     r['BuildProfileID'],
-                    r['Name']
-                    + ' · '
-                    + (
-                        T.UI['legacy_profile']
-                        if r['SourceStatus'] == 'NOT_VERIFIED_FOR_1_5'
-                        else T.UI['new_profile']
-                    ),
+                    r['Name'],
                 )
                 for r in self.vm.profiles()
             ],

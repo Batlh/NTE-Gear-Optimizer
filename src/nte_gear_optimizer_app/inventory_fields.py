@@ -50,7 +50,7 @@ def fields(record, catalog):
                 'set_id',
                 'Set',
                 choices=sorted(
-                    {r['SetID'] for r in e['legacy_sets'] + e['patch15_sets']}
+                    {r['SetID'] for r in e['legacy_sets'] + e['current_sets']}
                 ),
             )
         )
@@ -110,7 +110,7 @@ def display_choice(path, value, catalog):
         row = next(
             (
                 r
-                for r in evidence()['legacy_sets'] + evidence()['patch15_sets']
+                for r in evidence()['legacy_sets'] + evidence()['current_sets']
                 if r['SetID'] == value
             ),
             {},

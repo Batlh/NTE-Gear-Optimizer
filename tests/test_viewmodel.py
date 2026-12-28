@@ -141,7 +141,10 @@ def test_source_unknowns_and_legacy_guide_notice():
     assert any(
         r['BasisStatus'] == 'BASIS_UNVERIFIED' for r in vm.catalog['GuideTargets']
     )
-    assert 'Stand 1.4' in vm.display() and 'ungeprüft' in vm.display()
+    from nte_gear_optimizer_app.guide_display import branch_notice
+
+    assert branch_notice('ADLER', vm.catalog) in vm.display()
+    assert vm.catalog['BranchesSourcePatch'] in vm.display()
 
 
 def test_identity_changes_cannot_reuse_another_characters_total_or_scale():

@@ -1,0 +1,97 @@
+{
+  "format": "NTE_DATENFREIGABE",
+  "format_version": 1,
+  "revision": 0,
+  "freigegeben_von": "Review (Claude Opus 5.6)",
+  "datum": "2026-12-28",
+  "patch": "1.6",
+  "package_id": "NTE_PATCH_1.6",
+  "ruleset_id": "NTE_V029_PATCH_1_6_R1",
+  "basis": {
+    "package_id": "NTE_PATCH_1.5",
+    "katalog_sha256": "B926934682FCA113F5E0D5AAEEBCDF80EA80F36189F848931E52B1302740F0AF",
+    "hinweis": "catalog.json aus Stand 2D-2"
+  },
+  "lieferung": {
+    "pfad": "research/v029_patch16/stand_20261225_02/delivery",
+    "manifest_sha256": "F0DD7C8FEF3E1387790B34DD3BFF9C2CC8EA131CE5422EE73AC909262C044C92",
+    "dateien": 59
+  },
+  "neue_kennungen": {
+    "charaktere": [
+      "NITSA"
+    ],
+    "arks": [
+      "ARK_E8_Q"
+    ],
+    "sets": [],
+    "stats": [],
+    "modulformen": [],
+    "konsolenmasken": [],
+    "profile": [
+      {
+        "id": "BUILD_NITSA_DEFAULT",
+        "charakter": "NITSA",
+        "name": "Standard"
+      },
+      {
+        "id": "BUILD_EXE_DEFAULT",
+        "charakter": "EXE",
+        "name": "Standard"
+      },
+      {
+        "id": "BUILD_DAFFODILL_A2_A3_A5",
+        "charakter": "DAFFODILL",
+        "name": "Erwachen 2+, A3 und A5"
+      }
+    ]
+  },
+  "profilnamen_ersetzen": {
+    "Guide 1.5": "Standard",
+    "Default": "Standard"
+  },
+  "nicht_mehr_vorab": {
+    "charaktere": [
+      "EXE"
+    ],
+    "arks": [
+      "ARK_DOTTED_HORIZON"
+    ]
+  },
+  "zusatzangaben": {
+    "before 56% from Cartridge set bonus.": "vor 56 % aus dem Kassetten-Set",
+    "before 80% from Arc buff.": "vor 80 % aus dem Ark-Effekt",
+    "(Before Arc bonus)": "vor Ark-Bonus",
+    "(before set bonus)": "vor Set-Bonus",
+    "after set and Arc": "nach Set und Ark",
+    "(out of combat)": "außerhalb des Kampfes",
+    "before Hathor’s Remora Passive or Streetboxer’s extra 14%": "vor Hathors Remora-Passiv oder 14 % extra aus Street Boxer",
+    "before Passive 1 or Street Boxer set bonus": "vor Passiv 1 oder Street-Boxer-Set",
+    "before A2 or Street Boxer set bonus": "vor A2 oder Street-Boxer-Set",
+    "plus": "enthält Ark- und bedingte Boni",
+    "listed_without_plus": "enthält Ark- und bedingte Boni",
+    "Ein Quellen-Wertesatz gilt laut Review M04 für beide Zankou-Profile; Prioritätszuordnung bleibt offen.": "gilt laut Quelle für beide Zankou-Profile",
+    "Awakening 2+; Slots A3 und A5; Profilvorschlag laut Review M04, weitere Auswahl unbelegt.": ""
+  },
+  "entscheidungen": {
+    "schadensformel": "unverändert gegenüber 1.5",
+    "leistungszweige": "Stand 1.4, für 1.6 nicht nachgeprüft",
+    "fehlende_angaben": "unbekannt, sperren nichts"
+  },
+  "erwartet": {
+    "zielwerte": 192,
+    "zielwerte_neu": 84,
+    "zielwerte_gleich": 108,
+    "zielwerte_geaendert": 0,
+    "profile": 32,
+    "profile_ohne_zielwerte": [
+      "BUILD_BLACKBIRD_TBD",
+      "BUILD_LINKO_TBD"
+    ],
+    "charaktere": 27,
+    "arks_im_paket": 3,
+    "leistungszweige": 74,
+    "konsolen": 27,
+    "ark_typ_zeilen": 53
+  }
+}

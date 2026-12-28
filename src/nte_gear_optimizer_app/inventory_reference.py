@@ -29,7 +29,10 @@ def reference_hints(record, catalog):
                     + actual
                     + '; Tabellenwert '
                     + expected
-                    + ' – Altbestand bis 1.4; für 1.5 ungeprüft',
+                    + ' – '
+                    + catalog.get('DataPresentation', {}).get(
+                        'LegacyLabel', 'Altbestand, für den aktuellen Patch ungeprüft'
+                    ),
                     'source_record': row.get('RecordID'),
                     'source_sha256': row.get('SourceSHA256'),
                     'original_patch': row['Original'].get('PatchSnapshot')

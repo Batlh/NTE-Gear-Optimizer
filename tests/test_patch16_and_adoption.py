@@ -33,7 +33,7 @@ def test_source_reproduction_counts_and_base_unchanged():
     assert m.serialize(first[0]) == (package / 'payload.json').read_bytes()
     assert (
         m.serialize(first[1])
-        == (R / 'src/nte_gear_optimizer_app/assets/catalog.json').read_bytes()
+        == (R / 'tests/fixtures/catalog_2d3.json').read_bytes()
     )
     assert first[2] == {
         'targets': 192,

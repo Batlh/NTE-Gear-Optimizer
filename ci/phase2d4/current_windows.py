@@ -136,7 +136,7 @@ class Probe(Base):
             table = next(w for w in self.root.walk() if isinstance(w, GuideTable))
             expected = table_model(self.vm.catalog, character, profile)
             assert table.model == expected
-            texts = [w.text for w in table.walk() if isinstance(w, Label)]
+            texts = [w.text for w in table.walk(restrict=True) if isinstance(w, Label)]
             for row in expected['rows']:
                 assert row['label'] in texts
                 for cell in row['cells']:
@@ -149,7 +149,7 @@ class Probe(Base):
             assert table.height >= table.minimum_height - 1
             clipped = [
                 {'text': w.text, 'width': w.width, 'texture': list(w.texture_size)}
-                for w in table.walk()
+                for w in table.walk(restrict=True)
                 if isinstance(w, Label) and w.texture_size[0] > w.width + 1
             ]
             assert not clipped, (character, profile, clipped)

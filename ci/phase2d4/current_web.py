@@ -321,20 +321,20 @@ try:
                         assert modules.get_attribute('data-active-id') == ids[999]
                         modules.press('Enter')
                         frames(page)
-                        ns['until'](
-                            page,
-                            "document.querySelector('#console-list')?.dataset.activeId==="
-                            + json.dumps(ids[999]),
-                        )
-                        assert page.locator('#console-list').evaluate(
-                            'e=>document.activeElement===e'
-                        )
+                        # Wait for the worker operation, not the still-visible
+                        # pre-selection list whose active ID already matches.
                         ns['until'](
                             page,
                             'window.__nte_state().payload?.selected==='
                             + json.dumps(ids[999]),
                         )
                         frames(page)
+                        ns['until'](
+                            page,
+                            "document.querySelector('#console-list')?.dataset.activeId==="
+                            + json.dumps(ids[999])
+                            + " && document.activeElement===document.querySelector('#console-list')",
+                        )
                         key = page.evaluate(
                             'Object.keys(window.__nte_state().payload.tap_places)[0]'
                         )
@@ -489,6 +489,23 @@ except BaseException:
     failure = traceback.format_exc()
     raise
 finally:
+    if failure and 'page' in globals() and not page.is_closed():
+        try:
+            (output / 'FAILURE_DOM.json').write_text(
+                json.dumps(
+                    page.evaluate(
+                        "()=>({active:document.activeElement?.outerHTML,selected:window.__nte_state?.()?.payload?.selected,list:document.querySelector('#console-list')?.outerHTML})"
+                    ),
+                    ensure_ascii=False,
+                ),
+                encoding='utf-8',
+                newline='\n',
+            )
+            page.screenshot(path=str(output / 'failure.png'), full_page=True)
+        except Exception as diagnostic_error:
+            (output / 'DIAGNOSTIC_ERROR.txt').write_text(
+                str(diagnostic_error), encoding='utf-8', newline='\n'
+            )
     (output / 'D4_WEB_RESULTS.json').write_text(
         json.dumps(
             {

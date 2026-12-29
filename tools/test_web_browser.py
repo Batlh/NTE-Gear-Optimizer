@@ -506,49 +506,14 @@ def prevent_test_driver_style_injection():
         content = raw.decode('utf-8')
         if pattern.search(content):
             matches.append((path, raw, content))
-    binding_path = driver / '.nte_csp_driver_binding.json'
-    original_path = driver / '.nte_csp_driver_original.bin'
-    if not matches and binding_path.is_file():
-        # A previous browser suite in this SAME disposable CI job already
-        # applied this exact observer-only patch. Accept only the bound bytes,
-        # not any other occurrence of a permissive replacement string.
-        binding = json.loads(binding_path.read_bytes())
-        path = (driver / binding['relative_path']).resolve()
-        assert driver.resolve() in path.parents
-        original = original_path.read_bytes()
-        fixed, count = pattern.subn(
-            'const syncAnimations = false;', original.decode('utf-8')
-        )
-        current = path.read_bytes()
-        assert count == 1
-        assert hashlib.sha256(original).hexdigest() == binding['original_sha256']
-        assert hashlib.sha256(current).hexdigest() == binding['patched_sha256']
-        assert current == fixed.encode('utf-8')
-        (out / 'PLAYWRIGHT_DRIVER_ORIGINAL.js').write_bytes(original)
-        return
     assert len(matches) == 1, (
         'Pinned test-driver structure changed; do not broaden patch'
     )
-    assert not binding_path.exists() and not original_path.exists()
     path, original, content = matches[0]
     fixed, count = pattern.subn('const syncAnimations = false;', content)
     assert count == 1
     backup = out / 'PLAYWRIGHT_DRIVER_ORIGINAL.js'
     backup.write_bytes(original)
-    original_path.write_bytes(original)
-    binding_path.write_text(
-        json.dumps(
-            {
-                'relative_path': path.relative_to(driver).as_posix(),
-                'original_sha256': hashlib.sha256(original).hexdigest(),
-                'patched_sha256': hashlib.sha256(fixed.encode('utf-8')).hexdigest(),
-            },
-            sort_keys=True,
-        )
-        + '\n',
-        encoding='utf-8',
-        newline='\n',
-    )
     path.write_text(fixed, encoding='utf-8', newline='\n')
     (out / 'PLAYWRIGHT_OBSERVER_FIX.json').write_text(
         json.dumps(

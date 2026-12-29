@@ -29,6 +29,34 @@ from nte_gear_optimizer_app.inventory_canonical import seal
 from nte_gear_optimizer_app.comparison_storage import data_stamp
 from kivy.uix.label import Label
 
+# Use one identical current test-harness startup clock for both product versions.
+# 2D-3's old helper fires Clock's stale scheduled timeout after heavy pre-run
+# fixture preparation, only110ms after on_start (artifact01/02). This does not
+# change the old app, trigger a draw or extend its real ten-second deadline.
+import ast
+
+harness_source = driver.parents[1] / 'tools/a3_desktop_fields.py'
+harness_tree = ast.parse(harness_source.read_text(encoding='utf-8'))
+harness_class = next(
+    n
+    for n in harness_tree.body
+    if isinstance(n, ast.ClassDef) and n.name == 'FieldProbe'
+)
+harness_on_start = next(
+    n
+    for n in harness_class.body
+    if isinstance(n, ast.FunctionDef) and n.name == 'on_start'
+)
+harness_scope = {'Window': Window, 'Clock': Clock, 'time': time}
+exec(
+    compile(
+        ast.Module(body=[harness_on_start], type_ignores=[]),
+        str(harness_source),
+        'exec',
+    ),
+    harness_scope,
+)
+
 
 def pointer(x, y, pressed=None):
     native(
@@ -37,6 +65,8 @@ def pointer(x, y, pressed=None):
 
 
 class Probe(Base):
+    on_start = harness_scope['on_start']
+
     @property
     def user_data_dir(self):
         return str(out / 'app_data')
@@ -97,6 +127,8 @@ class Probe(Base):
             self.inventory_menu.confirm_adopt_all()
             yield 0.4
             button = self.active_debug[1]['Übernahme bestätigen']
+            pointer(button.center_x + 12, button.center_y)
+            yield 0.1
             self.click(button)
             deadline = self.click_start_time + 120
             while self.inventory_menu.store.different_stamp_count():

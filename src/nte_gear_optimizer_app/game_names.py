@@ -205,3 +205,16 @@ def hierarchy_markup(text, secondary_px):
         + escape(secondary)
         + '[/size]'
     )
+
+
+def name_signature(catalog):
+    """Only visible-name dependencies; no calculation or saved state."""
+    return selected_language(), tuple(
+        (
+            row.get('ObjectKind'),
+            row.get('ObjectID'),
+            row.get('Language'),
+            row.get('DisplayName'),
+        )
+        for row in catalog.get('Names', [])
+    )

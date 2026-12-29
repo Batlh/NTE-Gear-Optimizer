@@ -49,7 +49,7 @@ from .viewmodel import (
     finish_numeric_edit,
 )
 from .legacy_reference import load_extended_catalog, filter_arks, ark_display_name
-from .game_names import display_name
+from .game_names import display_name, name_signature
 from . import texts as T
 from .performance import timed
 
@@ -1002,6 +1002,7 @@ class ComparisonApp(App):
                 self.vm.profile_id,
                 self.vm.branch_id,
                 tuple(sorted(self.vm.overrides.items())),
+                name_signature(self.vm.catalog),
             )
         if self.vm.step == 3:
             return (
@@ -1009,6 +1010,7 @@ class ComparisonApp(App):
                 self.details_expanded,
                 self.clarification_expanded,
                 self.show_all_values,
+                name_signature(self.vm.catalog),
             )
         return self.page_key()
 

@@ -9,7 +9,9 @@ from types import SimpleNamespace
 import pytest
 
 
-def test_observer_patch_is_exact_idempotent_and_rejects_other_bytes(tmp_path):
+def test_observer_patch_is_exact_restored_between_suites_and_rejects_other_bytes(
+    tmp_path,
+):
     source = Path(__file__).parents[1] / 'tools/test_web_browser.py'
     tree = ast.parse(source.read_text(encoding='utf-8'))
     node = next(
@@ -42,11 +44,19 @@ def test_observer_patch_is_exact_idempotent_and_rejects_other_bytes(tmp_path):
         b'const syncAnimations = this._page.delegate.shouldToggleStyleSheetToSyncAnimations();',
         b'const syncAnimations = false;',
     )
+
+    # Exact guard rejects a second unrecognized invocation until the suite
+    # explicitly restores the verified original, as its finally block does.
     second = tmp_path / 'second'
     second.mkdir()
     scope['out'] = second
+    with pytest.raises(AssertionError):
+        run()
+    fix = json.loads((out / 'PLAYWRIGHT_OBSERVER_FIX.json').read_bytes())
+    assert hashlib.sha256(target.read_bytes()).hexdigest() == fix['sha256_after']
+    assert hashlib.sha256(original).hexdigest() == fix['sha256_before']
+    target.write_bytes(original)
     run()
-    assert (out / 'PLAYWRIGHT_DRIVER_ORIGINAL.js').read_bytes() == original
     assert (second / 'PLAYWRIGHT_DRIVER_ORIGINAL.js').read_bytes() == original
     assert target.read_bytes() == patched
     target.write_bytes(patched + b'changed driver')

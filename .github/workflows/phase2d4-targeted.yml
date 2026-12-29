@@ -497,7 +497,7 @@ jobs:
 # Targeted 2D-5 guide width, footer and actual notice click.
 
   phase2d5-web:
-    if: "github.event.head_commit.message == 'CI target 2D-5: web' || github.event.head_commit.message == 'CI target 2D-5: display' || github.event.head_commit.message == 'CI target 2D-5: performance profile' || github.event.head_commit.message == 'CI target 2D-5: performance'"
+    if: "github.event.head_commit.message == 'CI target 2D-5: web' || startsWith(github.event.head_commit.message, 'CI target 2D-5: display') || github.event.head_commit.message == 'CI target 2D-5: performance profile' || github.event.head_commit.message == 'CI target 2D-5: performance'"
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     env:
@@ -541,13 +541,14 @@ jobs:
 # Targeted 2D-5 real worker cards, guide and existing retention checks.
 
   phase2d5-paired-performance:
-    if: "startsWith(github.event.head_commit.message, 'CI target 2D-5: performance')"
+    if: "startsWith(github.event.head_commit.message, 'CI target 2D-5: performance') || github.event.head_commit.message == 'CI target 2D-5: display adoption'"
     runs-on: windows-2025
     timeout-minutes: 45
     env:
       KIVY_GL_BACKEND: angle_sdl2
       KIVY_NO_ARGS: '1'
       D5_PROFILE_ONLY: ${{ contains(github.event.head_commit.message, 'profile') && '1' || '0' }}
+      D5_ADOPTION_ONLY: ${{ contains(github.event.head_commit.message, 'adoption') && '1' || '0' }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -572,7 +573,7 @@ jobs:
           from pathlib import Path
           driver=Path('driver/ci/phase2d4/d5_performance_windows.py').resolve()
           import os
-          cases=[('inventory_profile',['driver'])] if os.environ.get('D5_PROFILE_ONLY')=='1' else [('inventory',['before4','driver','driver','before4']),('adoption',['before3','driver','driver','before3'])]
+          cases=[('inventory_profile',['driver'])] if os.environ.get('D5_PROFILE_ONLY')=='1' else [('adoption',['before3','driver','driver','before3'])] if os.environ.get('D5_ADOPTION_ONLY')=='1' else [('inventory',['before4','driver','driver','before4']),('adoption',['before3','driver','driver','before3'])]
           for mode,conditions in cases:
               for index,condition in enumerate(conditions):
                   subprocess.run([sys.executable,str(driver),mode,f'{mode}_{index}_{condition}'],cwd=condition,check=True,timeout=420)
@@ -592,7 +593,7 @@ jobs:
 # Paired after-fix performance and changed-cache browser continuation.
 
   phase2d5-display-matrix:
-    if: "github.event.head_commit.message == 'CI target 2D-5: display'"
+    if: "startsWith(github.event.head_commit.message, 'CI target 2D-5: display')"
     runs-on: windows-2025
     timeout-minutes: 45
     env:

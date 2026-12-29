@@ -100,3 +100,59 @@ def test_native_name_hierarchy_escapes_all_source_markup():
         == '[b]Synthetic &bl;b&br; &amp; name[/b]\n[size=12]English &bl;url=x&br;[/size]'
     )
     assert hierarchy_markup('<Test> & #', 12) == '<Test> &amp; #'
+
+
+def test_real_page_signature_refreshes_names_without_changing_inputs(monkeypatch):
+    import ast
+    from pathlib import Path
+    from types import SimpleNamespace
+    import nte_gear_optimizer_app.game_names as names
+
+    source = Path(__file__).parents[1] / 'src/nte_gear_optimizer_app/app.py'
+    cls = next(
+        n
+        for n in ast.parse(source.read_text(encoding='utf-8')).body
+        if isinstance(n, ast.ClassDef) and n.name == 'ComparisonApp'
+    )
+    node = next(
+        n
+        for n in cls.body
+        if isinstance(n, ast.FunctionDef) and n.name == 'page_signature'
+    )
+    scope = {'name_signature': names.name_signature}
+    exec(compile(ast.Module(body=[node], type_ignores=[]), str(source), 'exec'), scope)
+    vm = SimpleNamespace(
+        step=0,
+        character_id='AKANE',
+        ark_id=None,
+        profile_id=None,
+        branch_id=None,
+        overrides={},
+        catalog={'Names': []},
+        last_result={'unchanged': 'result'},
+    )
+    owner = SimpleNamespace(
+        vm=vm,
+        details_expanded=False,
+        clarification_expanded=False,
+        show_all_values=False,
+    )
+    monkeypatch.setattr(names, '_language', 'de')
+    first = scope['page_signature'](owner)
+    vm.catalog['Names'] = [
+        {
+            'ObjectKind': 'CHARACTER',
+            'ObjectID': 'AKANE',
+            'Language': 'de',
+            'DisplayName': 'Synthetic German fixture',
+        }
+    ]
+    second = scope['page_signature'](owner)
+    assert first != second
+    monkeypatch.setattr(names, '_language', 'en')
+    assert second != scope['page_signature'](owner)
+    vm.step = 3
+    english = scope['page_signature'](owner)
+    monkeypatch.setattr(names, '_language', 'de')
+    assert english != scope['page_signature'](owner)
+    assert vm.overrides == {} and vm.last_result == {'unchanged': 'result'}

@@ -586,3 +586,93 @@ def test_2d5_names_table_is_optional_and_conflicts_are_questions(
     else:
         assert not questions
         assert result['catalog']['Names'] == rows
+
+
+@pytest.mark.parametrize('case', ['older', 'newer', 'same', 'empty', 'clear'])
+def test_2d5_character_chronology_and_explicit_clear(tmp_path, current, case):
+    base, source, approval = fixture(tmp_path, current)
+    catalog = json.loads((base / 'catalog.json').read_bytes())
+    old = catalog['Characters'][0]
+    old['RetrievedAtUTC'] = '2090-01-01T00:00:00Z'
+    (base / 'catalog.json').write_bytes(M.encoded(catalog))
+    approval['basis']['katalog_sha256'] = M.digest((base / 'catalog.json').read_bytes())
+    row = deepcopy(old)
+    row['RetrievedAtUTC'] = {
+        'older': '2080-01-01T00:00:00Z',
+        'same': '2090-01-01T00:00:00Z',
+    }.get(case, '2100-01-01T00:00:00Z')
+    row['MasterATK'] = None if case in ('empty', 'clear') else '999'
+    data = M.rows((source / 'characters.tsv').read_bytes())
+    write_rows(source / 'characters.tsv', data + [row])
+    if case == 'clear':
+        approval['entfernte_werte'] = [
+            {'table': 'characters', 'id': row['CharacterID'], 'field': 'MasterATK'}
+        ]
+    approval['lieferung'] = manifest(source)
+    questions, result = M.compile_data(base, source, approval)
+    if case == 'same':
+        assert any(q['code'] == 'SAME_AGE_CONFLICT' for q in questions)
+    else:
+        assert not questions
+        found = next(
+            r
+            for r in result['catalog']['Characters']
+            if r['CharacterID'] == row['CharacterID']
+        )
+        assert found['MasterATK'] == (
+            '999' if case == 'newer' else None if case == 'clear' else old['MasterATK']
+        )
+
+
+def test_2d5_unknown_table_is_copied_and_named_unused(tmp_path, current):
+    base, source, approval = fixture(tmp_path, current)
+    extra = source / 'puka_levels.tsv'
+    write_rows(extra, [{'ObjectID': 'SYNTHETIC_ONLY', 'Value': '123'}])
+    approval['lieferung'] = manifest(source)
+    approval_path = tmp_path / 'approval.json'
+    approval_path.write_bytes(M.encoded(approval))
+    output = tmp_path / 'built'
+    result = subprocess.run(
+        [
+            sys.executable,
+            str(ROOT / 'tools/update_game_data.py'),
+            'build',
+            '--base',
+            str(base),
+            '--source',
+            str(source),
+            '--approval',
+            str(approval_path),
+            '--output',
+            str(output),
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert (output / 'source/puka_levels.tsv').read_bytes() == extra.read_bytes()
+    report = (output / 'DATENBERICHT.md').read_text(encoding='utf-8')
+    assert 'Noch nicht verwendet: puka_levels.tsv' in report
+    assert 'SAME' not in report
+
+
+def test_2d5_conflicting_source_with_unknown_history_is_question(tmp_path, current):
+    base, source, approval = fixture(tmp_path, current)
+    known = next(
+        (k, v)
+        for k, v in current['catalog']['DataPresentation']['Sources'].items()
+        if v.get('URL')
+    )
+    write_rows(
+        source / 'sources.tsv',
+        [
+            {
+                'SourceID': known[0],
+                'URL': 'https://example.invalid/changed',
+                'RetrievedAtUTC': '2100-01-01T00:00:00Z',
+            }
+        ],
+    )
+    approval['lieferung'] = manifest(source)
+    questions, _ = M.compile_data(base, source, approval)
+    assert any(q['code'] == 'SOURCE_HISTORY' for q in questions)

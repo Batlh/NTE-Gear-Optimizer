@@ -144,3 +144,55 @@ def test_comparison_delta_never_removes_inventory_files(tmp_path):
     assert {
         n: v for n, v in durable.items() if n.startswith('inventory/')
     } == old_inventory
+
+
+def test_2d5_language_changes_neither_export_bytes_nor_saved_ids(tmp_path, monkeypatch):
+    from nte_gear_optimizer_app import game_names
+    from nte_gear_optimizer_app.console_transfer import export_plans
+    from nte_gear_optimizer_app import console_plans as C
+    from nte_gear_optimizer_app.inventory_canonical import seal
+
+    monkeypatch.setattr(game_names, '_language', 'de')
+    synthetic = [
+        {
+            'ObjectKind': 'ARK',
+            'ObjectID': 'SYNTHETIC_ARK',
+            'Language': lang,
+            'DisplayName': name,
+        }
+        for lang, name in [
+            ('de', 'Künstlicher Testname'),
+            ('en', 'Synthetic Test Name'),
+        ]
+    ]
+    monkeypatch.setattr(game_names, 'bundled_names', lambda: synthetic)
+    monkeypatch.setattr(module, 'bundled_names', lambda: synthetic)
+    s = store(tmp_path / 'first')
+    s.hydrate({})
+    s.vm.choose_character('ADLER')
+    saved = s.comparisons.save_named(s.vm, 'Language-independent comparison')
+    piece = seal(new_record('MODULE', s.vm.catalog))
+    s.inventory.commit(records=[piece])
+    s.console.store.plans = [C.new_plan('ADLER')]
+    s.console.store.current_id = s.console.store.plans[0]['id']
+    s.console.store.save()
+    s.operation({'op': 'store_game_names', 'language': 'de'})
+    before = (
+        s.comparisons.export(),
+        s.inventory.export(),
+        export_plans(s.console.store),
+    )
+    s.operation({'op': 'store_game_names', 'language': 'en'})
+    after = (
+        s.comparisons.export(),
+        s.inventory.export(),
+        export_plans(s.console.store),
+    )
+    assert before == after
+    durable = {}
+    persist(s, durable)
+    restored = store(tmp_path / 'restored')
+    restored.hydrate(durable)
+    assert restored.comparisons.game_names_language == 'en'
+    assert restored.comparisons.records[0]['id'] == saved['id']
+    assert restored.inventory.records[0]['id'] == piece['id']

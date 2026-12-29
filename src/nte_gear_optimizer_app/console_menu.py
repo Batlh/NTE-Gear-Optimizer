@@ -182,6 +182,7 @@ class ConsoleMenu:
         self._cached_popup = popup
 
         def resize_board(*_):
+            row_extent = max(dp(100), self.selector.stride - dp(4))
             reserved = (
                 root.padding[1]
                 + root.padding[3]
@@ -190,15 +191,15 @@ class ConsoleMenu:
                 + self.plan_button.height
                 + self.config_button.height
                 + self.footer.height
-                + dp(100)
+                + row_extent
             )
             width = max(dp(1), viewport.width - root.padding[0] - root.padding[2])
             wide = width > viewport.height and width >= dp(720)
             content.orientation = 'horizontal' if wide else 'vertical'
             if wide:
-                fixed = reserved - content.spacing - dp(100)
+                fixed = reserved - content.spacing - row_extent
                 side = max(dp(240), min(width * 0.52, viewport.height - fixed))
-                root.height = max(viewport.height, fixed + side)
+                root.height = max(viewport.height, fixed + max(side, row_extent))
                 holder.size_hint = (None, 1)
                 holder.width = side
             else:
@@ -208,6 +209,7 @@ class ConsoleMenu:
                 holder.height = side
             self.board.size = (side, side)
 
+        self._resize_console = resize_board
         viewport.bind(size=resize_board)
         resize_board()
         self.app.active_debug = (

@@ -60,6 +60,13 @@ class ConsoleModuleList(InventoryCardSelector):
     def make_row(self):
         return InventoryCardRow(size_hint=(None, None))
 
+    def _geometry(self, *args):
+        previous = self.stride
+        super()._geometry(*args)
+        resized = getattr(self.controller, '_resize_console', None)
+        if resized is not None and self.stride != previous:
+            resized()
+
     def shape_for(self, identifier):
         return self.controller.row_by_id.get(identifier, {}).get('shape_id')
 

@@ -260,6 +260,7 @@ class WebStorage:
                 self.comparisons.keep_screen_on, game_names_language=language
             )
             select_language(language)
+            return None
         elif op == 'store_named':
             return self.comparisons.save_named(
                 self.vm, message['name'], overwrite=message.get('confirmed', False)

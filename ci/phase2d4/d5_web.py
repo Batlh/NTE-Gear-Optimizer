@@ -152,6 +152,10 @@ try:
                     "document.querySelector('#library-body button[aria-pressed=true]')?.textContent==='Typ II'",
                 )
                 # All currently virtualized card titles come from the actual typed row set.
+                ns['until'](
+                    page,
+                    "document.querySelector('#inventory-list .inventory-card-title')!==null",
+                )
                 typed = page.locator(
                     '#inventory-list .inventory-card-title'
                 ).all_text_contents()

@@ -32,7 +32,8 @@ def function(file, name, scope):
         (320, 200),
     ],
 )
-def test_actual_grouped_console_preserves_full_list_row(width, height):
+@pytest.mark.parametrize('row_extent', [100, 144, 200, 300])
+def test_actual_grouped_console_preserves_full_list_row(width, height, row_extent):
     root = NS(padding=[8, 8, 8, 8], spacing=4, height=0)
     content = NS(spacing=8, orientation='vertical')
     viewport = NS(width=width * 0.98, height=height * 0.98)
@@ -42,6 +43,7 @@ def test_actual_grouped_console_preserves_full_list_row(width, height):
         config_button=NS(height=60),
         footer=NS(height=48),
         board=NS(size=None),
+        selector=NS(stride=row_extent + 4),
     )
     scope = {
         'root': root,
@@ -62,6 +64,6 @@ def test_actual_grouped_console_preserves_full_list_row(width, height):
         if content.orientation == 'horizontal'
         else content_height - owner.board.size[1] - 8
     )
-    assert selector_height >= 100 - 1e-6
+    assert selector_height >= row_extent - 1e-6
     assert owner.board.size[0] / 5 >= 48 - 1e-6
     assert root.height >= viewport.height

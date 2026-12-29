@@ -90,7 +90,7 @@ def test_debug_device_reads_bundled_version_instead_of_old_phase():
         dict(
             platform='win',
             Window=SimpleNamespace(size=(800, 600)),
-            Metrics=SimpleNamespace(density=1),
+            Metrics=SimpleNamespace(density=1, fontscale=1.15),
             Clock=SimpleNamespace(_max_fps=120),
         ),
         cls='DebugControl',
@@ -100,6 +100,7 @@ def test_debug_device_reads_bundled_version_instead_of_old_phase():
     assert (
         result['app_version'] == metadata['app_version']
         and result['commit'] == 'actual-build'
+        and result['font_scale'] == 1.15
     )
 
 

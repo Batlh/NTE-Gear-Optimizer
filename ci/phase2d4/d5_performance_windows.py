@@ -7,7 +7,7 @@ import os, sys, json, time
 
 assert os.environ.get('GITHUB_ACTIONS') == 'true' and sys.platform == 'win32'
 mode, tag = sys.argv[1:]
-assert mode in ('inventory', 'adoption')
+assert mode in ('inventory', 'inventory_profile', 'adoption')
 r = Path.cwd()
 driver = Path(__file__).resolve().parent
 sys.path[:0] = [str(driver), str(r / 'tools'), str(r)]
@@ -15,6 +15,10 @@ sys.argv = [__file__, '411x860', '1']
 source = driver / 'current_windows.py'
 raw = source.read_text(encoding='utf-8').split('\napp = Probe()')[0]
 raw = raw.replace("'build/d4_current_windows'", repr('build/d5_performance/' + tag))
+# The immutable 2D-3 has no guide widget; the performance probe never uses it.
+raw = raw.replace(
+    'from nte_gear_optimizer_app.guide_table_model import table_model\n', ''
+).replace('from nte_gear_optimizer_app.guide_table_widget import GuideTable\n', '')
 ns = {'__name__': '_d5_performance', '__file__': str(source)}
 exec(compile(raw, str(source), 'exec'), ns)
 Base, out = ns['Base'], ns['out']
@@ -114,7 +118,12 @@ class Probe(Base):
             ) * 1000
             assert self.performance['adoption_work_ms'] > 0
         else:
-            for iteration in range(3):
+            import cProfile, pstats
+
+            profiler = cProfile.Profile()
+            if mode == 'inventory_profile':
+                profiler.enable()
+            for iteration in range(1 if mode == 'inventory_profile' else 3):
                 visible = []
                 started = time.perf_counter()
 
@@ -128,11 +137,29 @@ class Probe(Base):
                 yield from self.wait(lambda: bool(visible), 'list first actual flip')
                 self.performance['list_open_ms'].append(visible[0])
                 yield 0.5
-                if iteration < 2:
+                if iteration < 2 and mode != 'inventory_profile':
                     self.click(self.active_selector[3])
                     yield from self.wait_click(
                         lambda: self.active_selector is None, 'close list'
                     )
+            if mode == 'inventory_profile':
+                profiler.disable()
+                with (out / 'OPEN_PROFILE.txt').open(
+                    'w', encoding='utf-8', newline='\n'
+                ) as stream:
+                    pstats.Stats(profiler, stream=stream).sort_stats(
+                        'cumulative'
+                    ).print_stats(50)
+                profiler.dump_stats(str(out / 'OPEN_PROFILE.pstats'))
+                (out / 'PERFORMANCE.json').write_text(
+                    json.dumps(self.performance, indent=2) + '\n',
+                    encoding='utf-8',
+                    newline='\n',
+                )
+                self.evidence.append(
+                    {'case': 'PROFILE_ONLY', 'status': 'DIAGNOSTIC_NOT_TIMING_BASELINE'}
+                )
+                return
             scroll = self.active_selector[2]
             assert hasattr(scroll, 'rendered_rows') and hasattr(scroll, 'scroll_y')
             self.debug.frame_profiler.enabled = True

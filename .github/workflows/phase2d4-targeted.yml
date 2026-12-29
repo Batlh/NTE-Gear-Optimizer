@@ -641,7 +641,7 @@ jobs:
           path: build/d5_display_matrix
 
   phase2d5-console-web-regression:
-    if: github.event.head_commit.message == 'CI target 2D-5: web geometry'
+    if: "github.event.head_commit.message == 'CI target 2D-5: web geometry'"
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:

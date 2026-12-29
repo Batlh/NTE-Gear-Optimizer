@@ -471,3 +471,5 @@ jobs:
           path: build/d1c_fixed_windows
 
 # Targeted 2D-5 console touch/layout check on shared card source.
+
+# Console card reservation now includes the 320px/font1.3 case.

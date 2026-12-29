@@ -5,6 +5,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from nte_gear_optimizer_app.header_fit import fit_font
+from nte_gear_optimizer_app.data_stamps import is_current_stamp
 
 ROOT = Path(__file__).resolve().parents[1] / 'src/nte_gear_optimizer_app'
 
@@ -16,6 +17,7 @@ def method(file, cls, name):
     ns = {
         '__name__': 'nte_gear_optimizer_app.settings_menu',
         '__package__': 'nte_gear_optimizer_app',
+        'is_current_stamp': is_current_stamp,
     }
     exec(compile(ast.Module(body=[fn], type_ignores=[]), '<actual method>', 'exec'), ns)
     return ns[name]

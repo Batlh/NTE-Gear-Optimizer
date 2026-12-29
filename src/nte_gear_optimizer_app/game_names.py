@@ -151,7 +151,31 @@ def bundled_codepoints():
             & coverage(root.joinpath('DejaVuSans-Bold.ttf').read_bytes())
         )
     except OSError, ValueError, struct.error:
-        return frozenset()
+        import json
+
+        try:
+            data = json.loads(
+                root.joinpath('font_coverage.json').read_text(encoding='utf-8')
+            )
+            if (
+                data.get('format') != 'NTE_BUNDLED_FONT_COVERAGE'
+                or data.get('version') != 1
+            ):
+                return frozenset()
+            ranges = data['ranges']
+            if any(
+                not isinstance(pair, list)
+                or len(pair) != 2
+                or any(type(v) is not int for v in pair)
+                or not 0 <= pair[0] <= pair[1] <= 0x10FFFF
+                for pair in ranges
+            ):
+                return frozenset()
+            return frozenset(
+                cp for start, end in ranges for cp in range(start, end + 1)
+            )
+        except OSError, ValueError, KeyError, TypeError:
+            return frozenset()
 
 
 def bundled_supports(text):

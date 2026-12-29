@@ -63,7 +63,7 @@ def build(destination, runtime_archive, *, ci=False):
         ['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True
     ).strip()
     metadata = {
-        'app_version': '0.29.0 Web 2D-4 (Test)',
+        'app_version': '0.29.0 Web 2D-5 (Test)',
         'commit': commit,
         'pyodide': VERSION,
         'runtime_archive_sha256': RUNTIME_SHA,
@@ -88,6 +88,9 @@ def build(destination, runtime_archive, *, ci=False):
                 'legacy_reference.py',
                 'ark_types.py',
                 'comparison_storage.py',
+                'data_stamps.py',
+                'game_names.py',
+                'inventory_cards.py',
                 'import_control.py',
                 'inventory_store.py',
                 'inventory_codec.py',
@@ -111,6 +114,8 @@ def build(destination, runtime_archive, *, ci=False):
             app / 'assets' / name
             for name in (
                 'catalog.json',
+                'names.tsv',
+                'font_coverage.json',
                 'character_ark_types.json',
                 'legacy_v028_reference.json',
                 'legacy_v028_reference_manifest.json',

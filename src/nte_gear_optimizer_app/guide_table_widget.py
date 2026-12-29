@@ -2,6 +2,8 @@
 
 import json
 from kivy.clock import Clock
+from kivy.core.text import Label as CoreLabel
+from .guide_layout import guide_columns, safe_stat_label
 from kivy.metrics import dp, sp
 from kivy.uix.label import Label
 from .reconcile_layout import ReconcileLayout
@@ -61,8 +63,18 @@ class GuideTable(ReconcileLayout):
             return
         m = self.model
         n = len(m['columns'])
-        stacked = n >= 3 or self.width < dp(330) or self.width < sp(330)
-        signature = (json.dumps(m, sort_keys=True, ensure_ascii=False), stacked)
+        font = CoreLabel(font_name='NTEText', font_size=sp(15), bold=True)
+
+        def measure(text):
+            return font.get_extents(str(text))[0]
+
+        stacked, widths = guide_columns(m, self.width, measure, dp(8))
+        signature = (
+            json.dumps(m, sort_keys=True, ensure_ascii=False),
+            stacked,
+            self.width,
+            sp(15),
+        )
         if signature == self.signature:
             return
         self.signature = signature
@@ -92,11 +104,23 @@ class GuideTable(ReconcileLayout):
                         ('head', g, i), heading, bold=True, right=True, accent=True
                     )
                 )
+            for index, child in enumerate(reversed(header.children)):
+                child.size_hint_x = None if widths is not None else 1
+                if widths is not None:
+                    child.width = widths[index]
             header.end_refresh()
             self.add_widget(header)
             for ri, row in enumerate(m['rows']):
                 outer = self.box(('row', g, ri), True)
-                outer.add_widget(self.label(('stat', g, ri), row['label']))
+                stat_width = (
+                    widths[0] if widths else max(dp(1), (self.width - dp(8)) / 2)
+                )
+                outer.add_widget(
+                    self.label(
+                        ('stat', g, ri),
+                        safe_stat_label(row['label'], stat_width, measure),
+                    )
+                )
                 for i in indices:
                     cell = row['cells'][i]
                     box = self.box(('cell', g, ri, i))
@@ -122,6 +146,10 @@ class GuideTable(ReconcileLayout):
                         )
                     box.end_refresh()
                     outer.add_widget(box)
+                for index, child in enumerate(reversed(outer.children)):
+                    child.size_hint_x = None if widths is not None else 1
+                    if widths is not None:
+                        child.width = widths[index]
                 outer.end_refresh()
                 self.add_widget(outer)
         for i, note in enumerate(m['notes']):

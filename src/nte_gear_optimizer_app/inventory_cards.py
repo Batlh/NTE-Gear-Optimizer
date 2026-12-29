@@ -143,3 +143,18 @@ def distinguish(cards):
             seen[text] += 1
             data['title'] += ' · Nr. ' + str(seen[text])
     return cards
+
+
+def card_parts(data):
+    return {
+        'title': data['title'],
+        'secondary': data['secondary'],
+        'badge': data['badge'],
+        'main': ' · '.join(data['main']),
+        'subs': '\n'.join(
+            ' · '.join(data['substats'][i : i + 2])
+            for i in range(0, len(data['substats']), 2)
+        ),
+        'notes': ' · '.join(data['missing']),
+        'carrier': '\n'.join(data['carrier']),
+    }

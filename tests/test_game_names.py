@@ -70,3 +70,23 @@ def test_actual_bundled_font_coverage():
     assert bundled_supports('Änderung – Weiß ü ß Test')
     assert not bundled_supports('日本語')
     assert available_languages(bundled_names(), bundled_supports) == ['en']
+
+
+def test_bound_coverage_file_matches_actual_font_intersection():
+    import json
+    from importlib.resources import files
+    from nte_gear_optimizer_app.game_names import bundled_codepoints
+
+    root = files('nte_gear_optimizer_app').joinpath('assets')
+    data = json.loads(root.joinpath('font_coverage.json').read_text(encoding='utf-8'))
+    actual = bundled_codepoints()
+    assert (
+        frozenset(cp for lo, hi in data['ranges'] for cp in range(lo, hi + 1)) == actual
+    )
+    import hashlib
+
+    for name, digest in data['font_sha256'].items():
+        assert (
+            hashlib.sha256(root.joinpath(name).read_bytes()).hexdigest().upper()
+            == digest
+        )

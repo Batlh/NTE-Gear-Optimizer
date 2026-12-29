@@ -4,7 +4,8 @@ from kivy.core.text import Label as CoreLabel
 from kivy.metrics import dp, sp
 from kivy.uix.label import Label
 from .inventory_selector import InventorySelector
-from .inventory_row_geometry import row_height
+from .inventory_row_geometry import wrapped_lines
+from .inventory_cards import card_parts
 from .recycled_selector import SelectorRow
 from .console_widgets import ShapeGlyph
 
@@ -44,18 +45,7 @@ class InventoryCardRow(SelectorRow):
         super().refresh_view_attrs(rv, index, {**data, 'text': ''})
         self._card = rv.cards[data['value']]
         card = self._card
-        values = {
-            'title': card['title'],
-            'secondary': card['secondary'],
-            'badge': card['badge'],
-            'main': ' · '.join(card['main']),
-            'subs': '\n'.join(
-                ' · '.join(card['substats'][i : i + 2])
-                for i in range(0, len(card['substats']), 2)
-            ),
-            'notes': ' · '.join(card['missing']),
-            'carrier': '\n'.join(card['carrier']),
-        }
+        values = card_parts(card)
         for name, value in values.items():
             self.parts[name].text = value
         self.parts['badge'].color = {
@@ -126,16 +116,46 @@ class InventoryCardSelector(InventorySelector):
     def _geometry(self, *args):
         key = (self.width, sp(18))
         if self._card_geometry != key and self.width > dp(100):
-            font = CoreLabel(font_name='NTEText', font_size=sp(18))
-            # Conservative width also reserves the shape and header badge.
-            width = max(dp(40), self.width - dp(160))
-            self.stride = row_height(
-                self.entries,
-                width,
-                lambda text: font.get_extents(text)[0],
-                font.get_extents('Ag')[1],
-                dp(208),
-                dp(48),
-            ) + dp(4)
+            fonts = {
+                name: CoreLabel(font_name='NTEText', font_size=sp(size), bold=bold)
+                for name, size, bold in [
+                    ('title', 16, True),
+                    ('badge', 15, True),
+                    ('secondary', 12, False),
+                    ('main', 15, False),
+                    ('subs', 12, False),
+                    ('notes', 12, False),
+                    ('carrier', 13, False),
+                ]
+            }
+            caches = {name: {} for name in fonts}
+
+            def advance(name, text):
+                cache = caches[name]
+                if text not in cache:
+                    cache[text] = fonts[name].get_extents(text)[0]
+                return cache[text]
+
+            heights = []
+            for data in self.cards.values():
+                texts = card_parts(data)
+                gutter = dp(64) if data['shape'] else dp(12)
+                width = max(dp(1), self.width - gutter - dp(12))
+                badge_width = advance('badge', texts['badge'])
+                height = dp(20)
+                for name in ['title', 'secondary', 'main', 'subs', 'notes', 'carrier']:
+                    if not texts[name]:
+                        continue
+                    available = max(
+                        dp(1), width - (badge_width + dp(8) if name == 'title' else 0)
+                    )
+                    lines = wrapped_lines(
+                        texts[name],
+                        available,
+                        lambda text, name=name: advance(name, text),
+                    )
+                    height += lines * fonts[name].get_extents('Ag')[1] + dp(4)
+                heights.append(height)
+            self.stride = max(dp(144), max(heights, default=dp(144))) + dp(4)
             self._card_geometry = key
         super()._geometry(*args)

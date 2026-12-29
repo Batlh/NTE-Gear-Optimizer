@@ -27,6 +27,9 @@ def test_real_diagnostic_patch_keeps_bound_method_identity(tmp_path):
         def advance(self, dt):
             calls.append(dt)
 
+        def tap_point(self, x, y):
+            yield (x, y)
+
     class Attribution:
         def name_id(self, name):
             return 0
@@ -38,7 +41,7 @@ def test_real_diagnostic_patch_keeps_bound_method_identity(tmp_path):
         '__name__': '_d5_ci_diagnostic_test',
         'FixedConsoleProbe': FixedConsoleProbe,
         'json': json,
-        'Window': SimpleNamespace(size=(412, 500)),
+        'Window': SimpleNamespace(size=(412, 500), width=412, height=500),
         'Path': lambda name: tmp_path / Path(name).name,
     }
     exec(compile(patch, 'actual-diagnostic-wrapper', 'exec'), scope)
@@ -50,3 +53,9 @@ def test_real_diagnostic_patch_keeps_bound_method_identity(tmp_path):
     assert json.loads((tmp_path / 'ADVANCE.jsonl').read_text(encoding='utf-8'))[
         'window'
     ] == [412, 500]
+
+    assert list(app.tap_point(20, 30)) == [(20, 30)]
+    import pytest
+
+    with pytest.raises(AssertionError, match='CI_POINTER_OUTSIDE_CLIENT'):
+        list(app.tap_point(20, -1))

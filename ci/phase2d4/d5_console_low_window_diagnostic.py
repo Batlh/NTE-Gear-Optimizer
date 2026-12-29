@@ -14,6 +14,13 @@ sys.argv = [str(source), '412x500', '1.3']
 text = source.read_text(encoding='utf-8')
 patch = r"""
 import time
+original_tap_point=FixedConsoleProbe.tap_point
+def tap_point(self,x,y):
+    state={'time':time.monotonic(),'target':[x,y],'window':list(Window.size)}
+    with Path('build/d5_low_window_diagnostic/POINTER_TARGETS.jsonl').open('a',encoding='utf-8',newline='\n') as f:f.write(json.dumps(state)+'\n')
+    assert 0<=x<Window.width and 0<=y<Window.height, ('CI_POINTER_OUTSIDE_CLIENT',state)
+    yield from original_tap_point(self,x,y)
+FixedConsoleProbe.tap_point=tap_point
 original_advance=FixedConsoleProbe.advance
 def observed_advance(self,dt):
     frame=getattr(self.actions,'gi_frame',None)

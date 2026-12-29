@@ -43,3 +43,8 @@ the 74 performance branches remain historical 1.4 data, unverified for 1.6.
 Guide target freshness does not verify their full bonus basis or those branches.
 Missing values remain unknown; lower-level e8=Q# values are not interpolated.
 The original 1.5 package and 1.4 reference dataset remain unchanged.
+
+
+## Approved 1.6B supplement
+
+The separately approved public supplement is in patch_1_6B_r1/source; provenance, timestamps, evidence classes and uncertainty remain in its tables. It adds supplied German and English names and two Arks, with usable values only at the supplied level 80. It does not authorize interpolation, new translations or use of the Puka/bond/mixing observations in calculations. The private Research changelog is not distributed. The original 1.5 package, original 1.6 source and historical 1.4 reference remain unchanged. See docs/DATENUPDATE.md for reproducible compilation and the public-manifest CI comparison. These data are not relicensed by the project MIT license.

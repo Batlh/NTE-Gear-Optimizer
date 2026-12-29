@@ -788,3 +788,5 @@ jobs:
         with:
           name: d5-ci-helper-unit-${{ matrix.os }}-${{ github.run_attempt }}
           path: ci-helper-unit.xml
+
+# CI trace self-contained timing dependency; actual callback regression checked.

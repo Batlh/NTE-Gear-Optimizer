@@ -790,3 +790,5 @@ jobs:
           path: ci-helper-unit.xml
 
 # CI trace self-contained timing dependency; actual callback regression checked.
+
+# Cause proof: record actual tap coordinates before native OS down.

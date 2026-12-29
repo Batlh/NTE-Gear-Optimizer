@@ -185,3 +185,23 @@ def bundled_supports(text):
 def display_name(kind, identifier, english=None, *, catalog=None):
     pair = name_pair(kind, identifier, english, catalog=catalog)
     return pair['primary'] + ('\n' + pair['secondary'] if pair['secondary'] else '')
+
+
+def hierarchy_markup(text, secondary_px):
+    """Escaped native presentation only; raw names remain the search/ID data."""
+
+    def escape(value):
+        return value.replace('&', '&amp;').replace('[', '&bl;').replace(']', '&br;')
+
+    primary, separator, secondary = text.partition('\n')
+    if not separator:
+        return escape(primary)
+    return (
+        '[b]'
+        + escape(primary)
+        + '[/b]\n[size='
+        + format(secondary_px, '.6g')
+        + ']'
+        + escape(secondary)
+        + '[/size]'
+    )

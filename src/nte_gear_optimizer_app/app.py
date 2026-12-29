@@ -227,11 +227,50 @@ class ComparisonApp(App):
             mapping.items(), key=lambda pair: (pair[1] is not None, pair[0].casefold())
         )
         self.selector_specs[label] = (entries, current)
+        shown = displayed.split('\n', 1)[0]
+        secondary = ''
+        if label in (T.UI['character'], T.UI['ark']) and current is not None:
+            from .game_names import name_pair, hierarchy_markup
+
+            pair = name_pair(
+                'CHARACTER' if label == T.UI['character'] else 'ARK',
+                current,
+                shown,
+                catalog=self.vm.catalog,
+            )
+            secondary = pair['secondary']
+            if secondary:
+                shown = hierarchy_markup(pair['primary'] + '\n' + secondary, sp(12))
         widget = self.button(
-            displayed.split('\n', 1)[0],
+            shown,
             lambda: self.open_selector(label, entries, callback),
             cache_key='selector:' + label,
         )
+        widget._nte_name_hierarchy = bool(secondary)
+        widget.markup = bool(secondary)
+        if not getattr(widget, '_nte_name_bindings', False):
+            widget.bind(
+                width=lambda w, width: (
+                    setattr(w, 'text_size', (max(dp(1), width - dp(16)), None))
+                    if w._nte_name_hierarchy
+                    else None
+                )
+            )
+            widget.bind(
+                texture_size=lambda w, texture: (
+                    setattr(w, 'height', max(dp(52), texture[1] + dp(16)))
+                    if w._nte_name_hierarchy
+                    else None
+                )
+            )
+            widget._nte_name_bindings = True
+        if secondary:
+            widget.text_size = (max(dp(1), widget.width - dp(16)), None)
+            widget.texture_update()
+            widget.height = max(dp(52), widget.texture_size[1] + dp(16))
+        else:
+            widget.text_size = (None, None)
+            widget.height = dp(52)
         self.selector_widgets[label] = widget
         self.body.add_widget(widget)
 

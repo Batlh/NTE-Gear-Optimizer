@@ -90,3 +90,13 @@ def test_bound_coverage_file_matches_actual_font_intersection():
             hashlib.sha256(root.joinpath(name).read_bytes()).hexdigest().upper()
             == digest
         )
+
+
+def test_native_name_hierarchy_escapes_all_source_markup():
+    from nte_gear_optimizer_app.game_names import hierarchy_markup
+
+    assert (
+        hierarchy_markup('Synthetic [b] & name\nEnglish [url=x]', 12)
+        == '[b]Synthetic &bl;b&br; &amp; name[/b]\n[size=12]English &bl;url=x&br;[/size]'
+    )
+    assert hierarchy_markup('<Test> & #', 12) == '<Test> &amp; #'

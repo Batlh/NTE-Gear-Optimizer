@@ -91,3 +91,5 @@ html.zoom-double #library-dialog:has(.console-page) #library-body{max-height:non
 .console-list{--console-row-height:288px}
 html.font-large .console-list{--console-row-height:352px}
 .console-module-row button.inventory-card{height:var(--console-row-height);min-height:var(--console-row-height);align-items:stretch}
+
+.choice-secondary{display:block;white-space:pre-line;font-size:.8em;color:var(--muted,#a5b7c5)}

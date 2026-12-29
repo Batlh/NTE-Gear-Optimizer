@@ -1,0 +1,263 @@
+"""Hosted CI only: all twelve shapes, S/A/B, synthetic bilingual names, actual labels."""
+
+from pathlib import Path
+from copy import deepcopy
+from types import SimpleNamespace
+import os, sys, json, uuid, subprocess
+
+assert os.environ.get('GITHUB_ACTIONS') == 'true' and sys.platform == 'win32'
+r = Path.cwd()
+sys.path[:0] = [str(r / 'tools'), str(r)]
+if len(sys.argv) == 1:
+    for size in ('411x860', '320x640', '900x700'):
+        for font in ('1', '1.1', '1.15', '1.3'):
+            subprocess.run(
+                [sys.executable, __file__, size, font], check=True, timeout=420
+            )
+    raise SystemExit(0)
+source = r / 'ci/phase2d4/current_windows.py'
+raw = (
+    source.read_text(encoding='utf-8')
+    .split('\napp = Probe()')[0]
+    .replace("'build/d4_current_windows'", "'build/d5_display_matrix'")
+)
+ns = {'__name__': '_d5_display', '__file__': str(source)}
+exec(compile(raw, str(source), 'exec'), ns)
+Base, out = ns['Base'], ns['out']
+from nte_gear_optimizer_app.inventory_store import InventoryStore
+from nte_gear_optimizer_app.inventory_draft import new_record, fact, SOURCE, SOURCE_ID
+from nte_gear_optimizer_app.inventory_canonical import seal
+from nte_gear_optimizer_app.comparison_storage import data_stamp
+from nte_gear_optimizer_app.console_plans import geometry
+from nte_gear_optimizer_app.game_names import selected_language
+from nte_gear_optimizer_app import texts as T
+
+size, font = sys.argv[1:]
+
+
+class Probe(Base):
+    def check_parts(self, row):
+        assert row.parts
+        for name, label in row.parts.items():
+            if not label.text:
+                continue
+            assert round(label.x) >= round(row.x) and round(label.right) <= round(
+                row.right
+            ), ('CARD_X', name)
+            assert round(label.y) >= round(row.y) and round(label.top) <= round(
+                row.top
+            ), ('CARD_Y', name, label.y, label.top, row.y, row.top)
+            assert round(label.texture_size[0]) <= round(label.width), (
+                'TEXT_WIDTH',
+                name,
+                label.text,
+                label.size,
+                label.texture_size,
+            )
+            assert round(label.texture_size[1]) <= round(label.height), (
+                'TEXT_HEIGHT',
+                name,
+                label.text,
+                label.size,
+                label.texture_size,
+            )
+
+    def nudge(self, widget):
+        ns['ns']['native_button'](
+            SimpleNamespace(
+                center_x=widget.center_x + 12,
+                center_y=widget.center_y,
+                to_window=widget.to_window,
+            ),
+            None,
+        )
+
+    def scenarios(self):
+        yield 0.5
+        catalog = deepcopy(self.vm.catalog)
+        f = r / 'tests/fixtures/inventory_2c2/inventory_examples'
+        module, cart, ark = [
+            json.loads((f / n).read_bytes())['records'][0]
+            for n in ('01_module.json', '02_cartridge.json', '03_ark.json')
+        ]
+        names = []
+        for kind, identifier, de, en in [
+            ('CHARACTER', 'AKANE', 'Künstlicher Charakter', 'Synthetic Character'),
+            ('ARK', ark['ark_id']['value'], 'Künstliche Ark ÄÖÜ – ß', 'Synthetic Ark'),
+            (
+                'SET',
+                cart['set_id']['value'],
+                'Künstliches langes Kassetten-Set mit mehreren getrennten Wörtern',
+                'Synthetic long cartridge set name',
+            ),
+        ]:
+            for language, name in [('de', de), ('en', en)]:
+                names.append(
+                    {
+                        'ObjectKind': kind,
+                        'ObjectID': identifier,
+                        'Language': language,
+                        'DisplayName': name,
+                        'SourceID': 'SYNTHETIC_CI_ONLY',
+                    }
+                )
+        catalog['Names'] = names
+        self.vm.catalog = catalog
+        assert selected_language() == 'de'
+        self.vm.choose_character('AKANE')
+        self.vm.choose_ark(ark['ark_id']['value'])
+        self.vm.step = 0
+        self.render()
+        yield 0.4
+        for label in (T.UI['character'], T.UI['ark']):
+            widget = self.selector_widgets[label]
+            assert (
+                widget.markup and '[size=' in widget.text and 'Synthetic' in widget.text
+            )
+            assert (
+                widget.texture_size[1] <= widget.height
+                and widget.texture_size[0] <= widget.width
+            )
+        for button in (self.back_button, self.next_button):
+            assert (
+                button.texture_size[0] <= button.width + 1
+                and button.texture_size[1] <= button.height + 1
+            )
+            assert button.y >= 0 and button.top <= self.root.height
+        self.root.export_to_png(str(out / 'bilingual_main.png'))
+        rows = []
+
+        def add(row):
+            row['sources'].setdefault(SOURCE_ID, deepcopy(SOURCE))
+            row['id'] = str(uuid.UUID(int=len(rows) + 1, version=4))
+            row['data_stamp'] = data_stamp(catalog)
+            row.update(seal(row))
+            rows.append(row)
+            return row
+
+        for shape_id, shape in geometry()['shapes'].items():
+            for rarity in ('S', 'A', 'B'):
+                row = deepcopy(module)
+                row['native_shape_id'] = fact(shape_id)
+                row['module_type'] = fact(shape['module_type'])
+                row['rarity'] = fact(rarity)
+                add(row)
+        twin = add(deepcopy(rows[0]))
+        incomplete = add(new_record('MODULE', catalog))
+        for rarity in ('S', 'A', 'B'):
+            for template in (cart, ark):
+                row = deepcopy(template)
+                row['rarity'] = fact(rarity)
+                add(row)
+        equipped = new_record('ASSIGNMENT', catalog)
+        equipped['item_id'] = rows[0]['id']
+        equipped['character_id'] = fact('AKANE')
+        add(equipped)
+        planned = new_record('ASSIGNMENT', catalog)
+        planned['relationship'] = 'PLANNED'
+        planned['item_id'] = rows[1]['id']
+        planned['character_id'] = fact('AKANE')
+        planned['build_id'] = fact('BUILD_AKANE_DEFAULT')
+        add(planned)
+        store = InventoryStore(out / 'gallery', catalog, 'SYNTHETIC_CI_ONLY')
+        store.commit(records=rows)
+        self.inventory_menu.store = store
+        seen = set()
+        representations = []
+        for kind in ('MODULE', 'CARTRIDGE', 'ARK'):
+            self.inventory_menu.module_filter = None
+            self.inventory_menu.show_list(kind)
+            yield 0.4
+            scroll = self.active_selector[2]
+            expected = {row['id'] for row in rows if row['record_type'] == kind}
+            for index in range(len(expected)):
+                extent = max(0, len(expected) * scroll.stride - scroll.height)
+                scroll.scroll_y = (
+                    max(0, 1 - index * scroll.stride / extent) if extent else 1
+                )
+                yield 0.045
+                for identifier, _, widget in self.selector_rows:
+                    self.check_parts(widget)
+                    seen.add(identifier)
+                    from nte_gear_optimizer_app.inventory_cards import card_parts
+
+                    assert {
+                        key: label.text for key, label in widget.parts.items()
+                    } == card_parts(widget._card)
+                    assert list(widget.glyph.cells) == widget._card['shape']
+                    if widget._card['secondary']:
+                        assert (
+                            widget.parts['title'].font_size
+                            > widget.parts['secondary'].font_size
+                        )
+                    if widget._card['carrier']:
+                        assert (
+                            widget.parts['carrier'].color[1]
+                            > widget.parts['carrier'].color[0]
+                        )
+                    assert identifier not in widget.parts['title'].text
+            assert expected <= seen, ('UNSEEN', kind, expected - seen)
+            self.active_selector[1].export_to_png(
+                str(out / ('inventory_' + kind + '.png'))
+            )
+            representations.append(
+                {'kind': kind, 'rows': len(expected), 'all_seen': True}
+            )
+            self.nudge(self.active_selector[3])
+            yield 0.05
+            self.click(self.active_selector[3])
+            yield from self.wait_click(
+                lambda: self.active_selector is None, 'close gallery'
+            )
+        selected = []
+        for identifier in (rows[0]['id'], twin['id']):
+            self.inventory_menu.show_list('MODULE', callback=selected.append)
+            yield 0.4
+            scroll = self.active_selector[2]
+            position = next(
+                i for i, (_, value) in enumerate(scroll.entries) if value == identifier
+            )
+            scroll.scroll_y = max(
+                0,
+                1
+                - position
+                * scroll.stride
+                / max(1, len(scroll.entries) * scroll.stride - scroll.height),
+            )
+            yield 0.15
+            widget = next(
+                w for value, _, w in self.selector_rows if value == identifier
+            )
+            self.nudge(widget)
+            yield 0.05
+            self.click(widget)
+            yield from self.wait_click(
+                lambda: bool(selected and selected[-1] == identifier),
+                'distinct piece chosen',
+            )
+        assert selected == [rows[0]['id'], twin['id']]
+        self.inventory_menu.console.enter()
+        yield 0.6
+        console = self.inventory_menu.console
+        assert console.popup and console.selector.cards
+        for _, _, widget in console.selector.rendered_rows():
+            self.check_parts(widget)
+        assert console.config_button.texture_size[1] <= console.config_button.height
+        console.popup.export_to_png(str(out / 'console_cards.png'))
+        self.evidence.append(
+            {
+                'case': 'ALL_FORMS_SAB_NAMES_AND_DUPLICATES',
+                'size': size,
+                'font': font,
+                'shapes': 12,
+                'rarities': ['S', 'A', 'B'],
+                'representations': representations,
+                'different_selected_ids': len(set(selected)),
+                'status': 'PASS',
+            }
+        )
+
+
+app = Probe()
+app.run()
+assert app.result['status'] == 'PASS', app.result

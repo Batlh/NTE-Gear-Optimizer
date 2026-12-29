@@ -1,5 +1,6 @@
 """Console presentation/commands; sole placement authority is native layout()."""
 
+from .game_names import display_name
 from copy import deepcopy
 from nte_gear_optimizer_app import console_plans as C
 from nte_gear_optimizer_app.console_transfer import export_plans, import_plans
@@ -41,7 +42,15 @@ class WebConsole:
         result = {
             'plans': [{'id': p['id'], 'name': p['name']} for p in self.store.plans],
             'characters': [
-                {'id': r['character_id'], 'label': r['name']}
+                {
+                    'id': r['character_id'],
+                    'label': display_name(
+                        'CHARACTER',
+                        r['character_id'],
+                        r['name'],
+                        catalog=self.storage.vm.catalog,
+                    ),
+                }
                 for r in geometry['characters']
             ],
             'masks': [{'id': k, 'label': 'Typ ' + k[-1]} for k in geometry['masks']],

@@ -497,7 +497,7 @@ jobs:
 # Targeted 2D-5 guide width, footer and actual notice click.
 
   phase2d5-web:
-    if: "github.event.head_commit.message == 'CI target 2D-5: web' || github.event.head_commit.message == 'CI target 2D-5: performance profile' || github.event.head_commit.message == 'CI target 2D-5: performance'"
+    if: "github.event.head_commit.message == 'CI target 2D-5: web' || github.event.head_commit.message == 'CI target 2D-5: display' || github.event.head_commit.message == 'CI target 2D-5: performance profile' || github.event.head_commit.message == 'CI target 2D-5: performance'"
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     env:
@@ -590,3 +590,23 @@ jobs:
 # Cause-only list profile; browser continuation awaits real filtered rows.
 
 # Paired after-fix performance and changed-cache browser continuation.
+
+  phase2d5-display-matrix:
+    if: "github.event.head_commit.message == 'CI target 2D-5: display'"
+    runs-on: windows-2025
+    timeout-minutes: 45
+    env:
+      KIVY_GL_BACKEND: angle_sdl2
+      KIVY_NO_ARGS: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.14.10'
+      - run: python -m pip install -r requirements-app.txt -r requirements-dev.txt
+      - run: python ci/phase2d4/d5_display_windows.py
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: d5-display-matrix-${{ github.run_attempt }}
+          path: build/d5_display_matrix

@@ -211,6 +211,12 @@ class ConsoleMenu:
             self.board.size = (side, side)
 
         self._resize_console = resize_board
+        self.config_button.bind(
+            texture_size=lambda w, texture: setattr(
+                w, 'height', max(dp(60), texture[1] + dp(16))
+            )
+        )
+        self.config_button.bind(height=resize_board)
         viewport.bind(size=resize_board)
         resize_board()
         self.app.active_debug = (
@@ -252,7 +258,13 @@ class ConsoleMenu:
             checksum_matches=self.inventory.store.checksum_matches,
         )
         ch = C.character_geometry(self.plan['character_id'])
-        name = ch['name'] if ch else 'Charakter wählen'
+        name = (
+            display_name(
+                'CHARACTER', ch['character_id'], ch['name'], catalog=self.app.vm.catalog
+            )
+            if ch
+            else 'Charakter wählen'
+        )
         proof = (
             'im Spiel bestätigt'
             if ch and ch['evidence']['EvidenceStatus'].startswith('CONFIRMED_IN_GAME')

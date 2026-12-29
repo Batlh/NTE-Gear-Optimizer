@@ -8,6 +8,7 @@ from kivy.uix.recycleboxlayout import RecycleBoxLayout
 from kivy.uix.recycleview import RecycleView
 from kivy.uix.recycleview.views import RecycleDataViewBehavior
 
+from .game_names import hierarchy_markup
 from .design_widgets import DesignButton
 from .responsive_scroll import ResponsiveScrollView
 
@@ -99,7 +100,10 @@ class RecycledSelector(ResponsiveScrollView, RecycleView):
                 'value': value,
                 'name': name,
                 'owner': owner,
-                'text': ('✓  ' if value == current else '') + name,
+                'text': hierarchy_markup(
+                    ('✓  ' if value == current else '') + name, sp(12)
+                ),
+                'markup': True,
             }
             for name, value in entries
         ]

@@ -468,3 +468,5 @@ jobs:
         with:
           name: d5-native-console-${{ github.run_attempt }}
           path: build/d1c_fixed_windows
+
+# Targeted 2D-5 console touch/layout check on shared card source.

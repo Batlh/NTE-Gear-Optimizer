@@ -6,14 +6,21 @@ from .inventory_canonical import canonical, display_number
 
 
 class ConsolePresentation:
-    def __init__(self):
+    def __init__(self, catalog=None):
+        self.catalog = catalog or {}
+        self.cards = {}
+        self.card_cache = {}
+        self.carriers = {}
         self.titles = {}
         self.rows_key = self.summary_key = None
         self.cached_rows = []
         self.cached_summary = None
 
     def rows(self, plan, records, archived=(), shape_filter=None, type_filter=None):
+        from .game_names import selected_language
+
         key = (
+            selected_language(),
             canonical(plan),
             tuple((r['id'], r['checksum']) for r in records),
             frozenset(archived),
@@ -25,6 +32,9 @@ class ConsolePresentation:
                 plan, records, archived, shape_filter, type_filter
             )
             self.rows_key = key
+            from .inventory_cards import equipped_index
+
+            self.carriers = equipped_index(records, self.catalog, archived)
             self.placed_ids = {p['item_id'] for p in plan['placements']}
             live = {r['id'] for r in records}
             self.titles = {k: v for k, v in self.titles.items() if k in live}
@@ -78,6 +88,29 @@ class ConsolePresentation:
         return result
 
     def entries(self, rows, selected=None):
+        from .inventory_cards import card, card_text, distinguish
+        from .game_names import selected_language
+
+        prepared = {}
+        live = set()
+        for row in rows:
+            record = row['record']
+            identifier = record['id']
+            live.add(identifier)
+            key = (
+                record['checksum'],
+                tuple(self.carriers.get(identifier, [])),
+                selected_language(),
+            )
+            old = self.card_cache.get(identifier)
+            if old is None or old[0] != key:
+                base = card(record, self.catalog, self.carriers)
+                self.card_cache[identifier] = (key, base)
+            else:
+                base = old[1]
+            prepared[identifier] = {**base, 'missing': list(base['missing'])}
+        self.card_cache = {k: v for k, v in self.card_cache.items() if k in live}
+        self.cards = distinguish(prepared)
         result = []
         for row in rows:
             rec = row['record']
@@ -90,7 +123,8 @@ class ConsolePresentation:
             )
             if rec['id'] == selected:
                 state = 'Gewählt · ' + state
-            if row['equipped_here']:
-                state = 'hier ausgerüstet · ' + state
-            result.append((self.title(rec) + state, rec['id']))
+            if row['equipped_here'] and not self.cards[rec['id']]['carrier']:
+                self.cards[rec['id']]['missing'].append('hier ausgerüstet')
+            self.cards[rec['id']]['missing'].append(state)
+            result.append((card_text(self.cards[rec['id']]), rec['id']))
         return result

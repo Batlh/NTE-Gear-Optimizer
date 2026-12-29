@@ -7,7 +7,7 @@ from .inventory_selector import InventorySelector
 from .inventory_row_geometry import wrapped_lines
 from .inventory_cards import card_parts
 from .recycled_selector import SelectorRow
-from .console_widgets import ShapeGlyph
+from .shape_glyph import ShapeGlyph
 
 
 class InventoryCardRow(SelectorRow):
@@ -114,7 +114,7 @@ class InventoryCardSelector(InventorySelector):
         return InventoryCardRow(size_hint=(None, None))
 
     def _geometry(self, *args):
-        key = (self.width, sp(18))
+        key = (self.width, sp(18), self.entries)
         if self._card_geometry != key and self.width > dp(100):
             fonts = {
                 name: CoreLabel(font_name='NTEText', font_size=sp(size), bold=bold)

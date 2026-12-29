@@ -55,7 +55,37 @@ def test_2024_rows_old_new_all_states_and_invalidation(tmp_path):
         actual = cache.entries(rows, selected)
         new_summary = cache.summary(plan, records, archived)
         new_ms = (perf_counter() - started) * 1000
-        assert actual == expected
+        # Phase2D5 step4 explicitly replaces the old label format with cards.
+        # Preserve identities/order, placements, all statuses and original stats.
+        assert [identifier for _, identifier in actual] == [
+            identifier for _, identifier in expected
+        ]
+        assert rows == expected_rows
+        from nte_gear_optimizer_app.inventory_canonical import display_number
+        from nte_gear_optimizer_app.inventory_codec import fact_value
+
+        for row, (label, identifier), (old_label, _) in zip(rows, actual, expected):
+            record = row['record']
+            data = cache.cards[identifier]
+            source_shape = C.geometry()['shapes'][row['shape_id']]
+            assert data['shape'] == source_shape['cells']
+            assert data['accessible_shape'] == source_shape['name']
+            for stat, text in [('STAT_ATK', 'ANG'), ('STAT_HP', 'LP')]:
+                value = fact_value(record['main_stats'][stat]['value'])
+                rendered = (
+                    text
+                    + ' '
+                    + ('unbekannt' if value is None else display_number(value))
+                )
+                assert rendered in label and rendered in old_label
+            for status in [
+                'im Plan',
+                'passt noch',
+                'kein Platz',
+                'Gewählt',
+                'hier ausgerüstet',
+            ]:
+                assert (status in old_label) == (status in label)
         assert new_summary == summary
         observations.append(
             {
@@ -63,7 +93,8 @@ def test_2024_rows_old_new_all_states_and_invalidation(tmp_path):
                 'old_ms': old_ms,
                 'new_ms': new_ms,
                 'rows': len(actual),
-                'equal': True,
+                'same_ids_order_stats_status_and_summary': True,
+                'label_format_changed_per_2d5_step4': True,
             }
         )
     (tmp_path / 'presentation_times.json').write_text(

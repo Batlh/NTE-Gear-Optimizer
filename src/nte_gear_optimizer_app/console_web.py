@@ -13,7 +13,7 @@ class WebConsole:
     def __init__(self, storage):
         self.storage = storage
         self.store = C.ConsolePlanStore(storage.directory)
-        self.presentation = ConsolePresentation()
+        self.presentation = ConsolePresentation(storage.vm.catalog)
         self.selected = None
         self.shape_filter = self.type_filter = None
         self.notice = ''
@@ -78,7 +78,12 @@ class WebConsole:
             plan, records, archived, self.shape_filter, self.type_filter
         )
         result['rows'] = [
-            {'id': identifier, 'label': label, 'shape_id': r['shape_id']}
+            {
+                'id': identifier,
+                'label': label,
+                'shape_id': r['shape_id'],
+                'card': self.presentation.cards[identifier],
+            }
             for (label, identifier), r in zip(
                 self.presentation.entries(rows, self.selected), rows
             )

@@ -86,3 +86,18 @@ def test_large_user_input_is_bounded(tmp_path):
     log.emit('input', raw='a' * 100_000)
     assert all(p.stat().st_size <= 1024 for p in tmp_path.iterdir())
     assert log.events()[-1]['data_truncated'] is True
+
+
+def test_2d5_font_scale_and_adoption_duration_survive_report(tmp_path):
+    log = DebugJournal(tmp_path)
+    log.emit(
+        'inventory_adoption',
+        duration_ms=123.5,
+        work_ms=100.25,
+        count=2000,
+        status='PASS',
+    )
+    report = log.report({'font_scale': 1.15, 'density': 2.625}, {}, full=False)
+    assert 'font_scale' in report and '1.15' in report
+    assert '123.5' in report
+    assert 'inventory_adoption' in report

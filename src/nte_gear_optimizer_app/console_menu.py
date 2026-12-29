@@ -42,7 +42,7 @@ class ConsoleMenu:
         self.last_drag_profile = None
         from .console_presentation import ConsolePresentation
 
-        self.presentation = ConsolePresentation()
+        self.presentation = ConsolePresentation(self.app.vm.catalog)
         self.list_scroll_y = 1
         profiler = self.app.debug.frame_profiler
         original_active = profiler.active
@@ -278,6 +278,7 @@ class ConsoleMenu:
         entries = self.presentation.entries(rows, self.selected)
         self.list_scroll_y = self.selector.scroll_y
         self.selector.entries = tuple(entries)
+        self.selector.cards = self.presentation.cards
         self.selector.rows = {}
         self.selector._geometry_trigger()
         self.selector.scroll_y = self.list_scroll_y

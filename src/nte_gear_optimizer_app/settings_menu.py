@@ -67,6 +67,24 @@ class SettingsMenu:
 
     def refresh_integrity_notice(self):
         current = self.p.store.current
+        stamp_button = getattr(self.app, 'data_stamp_notice', None)
+        is_foreign = bool(
+            current and not is_current_stamp(self.app.vm.catalog, current['data_stamp'])
+        )
+        if stamp_button is not None:
+            stamp_button.height = dp(40) if is_foreign else 0
+            stamp_button.opacity = 1 if is_foreign else 0
+            stamp_button.disabled = not is_foreign
+            root = getattr(self.app, 'root_box', None)
+            if root is not None:
+                if is_foreign and stamp_button.parent is None:
+                    root.add_widget(
+                        stamp_button,
+                        index=root.children.index(self.app.integrity_notice) + 1,
+                    )
+                elif not is_foreign and stamp_button.parent is root:
+                    root.remove_widget(stamp_button)
+
         rows = []
         if current:
             if current['modified']:
@@ -74,7 +92,8 @@ class SettingsMenu:
             from .comparison_storage import data_stamp
 
             if not is_current_stamp(self.app.vm.catalog, current['data_stamp']):
-                rows.append('⚠ anderer Datenstand – Ergebnis vorläufig')
+                if stamp_button is None:
+                    rows.append('⚠ anderer Datenstand – Ergebnis vorläufig')
         inventory = getattr(self.app, 'inventory_menu', None)
         store = getattr(inventory, 'store', None)
         if current and current.get('inventory_refs') and store is None:

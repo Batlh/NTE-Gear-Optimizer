@@ -211,6 +211,7 @@ class DebugControl:
             'platform': platform,
             'screen': list(Window.size),
             'density': Metrics.density,
+            'font_scale': Metrics.fontscale,
             'effective_clock_maxfps': Clock._max_fps,
         }
         if platform == 'android':

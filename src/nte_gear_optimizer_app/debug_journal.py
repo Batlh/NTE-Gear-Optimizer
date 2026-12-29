@@ -26,6 +26,7 @@ DEVICE_FIELDS = {
     'model',
     'screen',
     'density',
+    'font_scale',
     'ime',
 }
 

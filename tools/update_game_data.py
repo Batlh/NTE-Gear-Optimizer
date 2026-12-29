@@ -226,6 +226,13 @@ def compile_data(base, source, approval):
                             'Zahlenfeld ist keine endliche Zahl.',
                         )
         previous_rows = {
+            'sources': [
+                {'SourceID': key, 'URL': value.get('URL')}
+                for key, value in assets['catalog']
+                .get('DataPresentation', {})
+                .get('Sources', {})
+                .items()
+            ],
             'characters': assets['catalog']['Characters'],
             'arks': assets['catalog']['Arks'],
             'sets': assets['evidence'].get(
@@ -257,6 +264,7 @@ def compile_data(base, source, approval):
 
         prior = {identity(r): r for r in previous_rows}
         value_fields = {
+            'sources': ('URL',),
             'characters': (
                 'MasterHP',
                 'MasterATK',
@@ -287,6 +295,18 @@ def compile_data(base, source, approval):
                     row.get(f) is not None and row.get(f) != old.get(f)
                     for f in value_fields
                 )
+                if (
+                    name == 'sources'
+                    and old_date is None
+                    and old.get('URL')
+                    and row.get('URL')
+                    and row['URL'] != old['URL']
+                ):
+                    question(
+                        'SOURCE_HISTORY',
+                        str(identity(row)),
+                        'Vorhandene Quellenadresse geändert, früheres Datum nicht belegt; Review muss entscheiden.',
+                    )
                 if old_date and new_date and new_date < old_date:
                     # Retain exactly the incoming schema, not backend helper fields.
                     row = {k: old.get(k, v) for k, v in row.items()}

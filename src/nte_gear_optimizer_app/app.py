@@ -261,7 +261,9 @@ class ComparisonApp(App):
         self.dismiss_keyboard()
         if self.debug:
             self.debug.journal.emit(
-                'selector_open', selector=title, current=self.selector_specs[title][1]
+                'selector_open',
+                selector=title,
+                current=None if private else self.selector_specs[title][1],
             )
         popup = ModalView(
             size_hint=(0.96, 0.90),
@@ -301,8 +303,8 @@ class ComparisonApp(App):
                 self.debug.journal.emit(
                     'selection',
                     selector=title,
-                    old_id=current,
-                    new_id=value,
+                    old_id=None if private else current,
+                    new_id=None if private else value,
                     old_name=None
                     if private
                     else next((name for name, key in entries if key == current), None),
@@ -688,6 +690,19 @@ class ComparisonApp(App):
 
         self.persistence_notice = self.label('', 13)
         self.integrity_notice = self.label('', 13)
+        self.data_stamp_notice = self.button(
+            'Mit älteren Daten gespeichert – antippen',
+            lambda: self.settings_menu.confirm_adopt_stamp(),
+        )
+        self.data_stamp_notice.font_size = sp(13)
+        self.data_stamp_notice.padding = (dp(4), dp(4))
+        self.data_stamp_notice._nte_header_max_sp = 13
+        self.data_stamp_notice.bind(
+            size=lambda widget, size: self.fit_header_label(
+                widget, (max(dp(1), size[0] - dp(8)), max(dp(1), size[1] - dp(8)))
+            )
+        )
+
         self.integrity_notice.color = rgba('warning_text')
         self.settings_menu = SettingsMenu(self)
         self.persistence = PersistenceController(
@@ -806,6 +821,7 @@ class ComparisonApp(App):
             'subtitle': subtitle,
         }
         self.root_box.add_widget(header)
+        self.root_box.add_widget(self.data_stamp_notice)
         self.root_box.add_widget(self.integrity_notice)
         self.root_box.add_widget(self.persistence_notice)
         self.settings_menu.refresh_notice()
@@ -821,6 +837,15 @@ class ComparisonApp(App):
         footer = BoxLayout(spacing=dp(12), size_hint_y=None, height=dp(54))
         self.back_button = self.button(T.BACK, self.go_back)
         self.next_button = self.button(T.NEXT, self.go_next, role='primary')
+        for button in (self.back_button, self.next_button):
+            button.font_size = sp(14)
+            button.padding = (dp(8), dp(4))
+            button.bind(
+                width=lambda widget, width: setattr(
+                    widget, 'text_size', (max(dp(1), width - dp(16)), None)
+                )
+            )
+
         footer.add_widget(self.back_button)
         footer.add_widget(self.next_button)
         self.root_box.add_widget(footer)

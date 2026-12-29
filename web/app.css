@@ -84,3 +84,10 @@ html.zoom-double #library-dialog:has(.console-page) #library-body{max-height:non
 
 .inventory-row button.inventory-card{height:288px;min-height:288px}
 .font-large .inventory-row button.inventory-card{height:352px;min-height:352px}
+
+#data-stamp-notice{display:block;width:100%;white-space:nowrap;font-size:clamp(.65rem,2.8vw,.9rem);padding:.5rem .3rem}
+#data-stamp-notice[hidden]{display:none}
+
+.console-list{--console-row-height:288px}
+html.font-large .console-list{--console-row-height:352px}
+.console-module-row button.inventory-card{height:var(--console-row-height);min-height:var(--console-row-height);align-items:stretch}

@@ -318,6 +318,7 @@ class InventoryMenu:
             pooled=True,
             cards=cards,
             filters=filters,
+            private=True,
         )
         from kivy.core.window import Window
 
@@ -747,15 +748,28 @@ class InventoryMenu:
         )
 
     def _adopt_visible(self, action, back):
+        started_at = perf_counter()
         progress = self.settings.popup('Wird übernommen …', [('Schließen', back)])
 
         def work():
+            work_started = perf_counter()
             try:
-                return {'count': action()}
+                result = {'count': action()}
             except Exception as error:
-                return {'error': error}
+                result = {'error': error}
+            result['work_ms'] = (perf_counter() - work_started) * 1000
+            return result
 
         def finished(result):
+            debug = getattr(self.app, 'debug', None)
+            if debug is not None:
+                debug.journal.emit(
+                    'inventory_adoption',
+                    duration_ms=round((perf_counter() - started_at) * 1000, 3),
+                    work_ms=round(result['work_ms'], 3),
+                    count=result.get('count'),
+                    status='FAIL' if 'error' in result else 'PASS',
+                )
             progress.dismiss(animation=False)
             if self.app.active_debug and self.app.active_debug[0] is progress:
                 self.app.active_debug = None

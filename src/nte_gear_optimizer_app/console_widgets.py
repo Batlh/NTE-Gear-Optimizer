@@ -9,34 +9,10 @@ from kivy.metrics import dp
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.widget import Widget
 from . import console_plans as C
-from .inventory_selector import InventorySelector
+from .inventory_card_widgets import InventoryCardSelector, InventoryCardRow
+from .shape_glyph import ShapeGlyph
 from .recycled_selector import SelectorRow
 from .touch_slop import touch_slop_policy
-
-
-class ShapeGlyph(Widget):
-    def __init__(self, cells=(), **kwargs):
-        super().__init__(**kwargs)
-        self.cells = list(cells)
-        self.rectangles = []
-        with self.canvas:
-            Color(0.44, 0.8, 0.44, 1)
-            for _ in range(25):
-                self.rectangles.append(Rectangle(size=(0, 0)))
-        self.bind(pos=self.redraw, size=self.redraw)
-        self.redraw()
-
-    def redraw(self, *_):
-        rows = max([r for r, c in self.cells] or [1])
-        cols = max([c for r, c in self.cells] or [1])
-        unit = min(self.width / cols, self.height / rows)
-        for index, rectangle in enumerate(self.rectangles):
-            if index < len(self.cells):
-                r, c = self.cells[index]
-                rectangle.pos = (self.x + (c - 1) * unit, self.top - r * unit)
-                rectangle.size = (max(0, unit - dp(2)), max(0, unit - dp(2)))
-            else:
-                rectangle.size = (0, 0)
 
 
 class ConsoleModuleRow(SelectorRow):
@@ -64,19 +40,25 @@ class ConsoleModuleRow(SelectorRow):
         return result
 
 
-class ConsoleModuleList(InventorySelector):
-    # Console rows reserve a shape gutter and have their own proven stride.
-    # Generic inventory text measurement must never replace this geometry.
+class ConsoleModuleList(InventoryCardSelector):
+    # Console and inventory share measured card geometry. This is an intentional
+    # UI change; layout() and the console touch controller remain unchanged.
     measure_text_geometry = False
 
     def __init__(self, entries, callback, controller, **kwargs):
         self.controller = controller
-        super().__init__(entries, None, callback, controller.app.debug, **kwargs)
-        self.stride = dp(104)
+        super().__init__(
+            entries,
+            None,
+            callback,
+            controller.app.debug,
+            cards=controller.presentation.cards,
+            **kwargs,
+        )
         self._geometry_trigger()
 
     def make_row(self):
-        return ConsoleModuleRow(size_hint=(None, None))
+        return InventoryCardRow(size_hint=(None, None))
 
     def shape_for(self, identifier):
         return self.controller.row_by_id.get(identifier, {}).get('shape_id')

@@ -19,6 +19,12 @@ from nte_gear_optimizer_app.inventory_adapter import adapt_piece, reference_stat
 from nte_gear_optimizer_app.inventory_codec import fact_value
 from nte_gear_optimizer_app.inventory_canonical import display_integer, display_number
 from nte_gear_optimizer_app.numeric_domains import NUMERIC_FIELDS
+from nte_gear_optimizer_app.game_names import (
+    available_languages,
+    bundled_names,
+    bundled_supports,
+    select_language,
+)
 from nte_gear_optimizer_app.import_control import (
     ImportControl,
     summary_counts,
@@ -76,6 +82,10 @@ class WebStorage:
             target.write_text(text, encoding='utf-8', newline='')
         self.baseline = self.hashes(files)
         self.comparisons.load()
+        try:
+            select_language(self.comparisons.game_names_language)
+        except ValueError:
+            pass
         if self.comparisons.current:
             S.restore(self.vm, self.comparisons.current['state'])
             if self.vm.step == 3:
@@ -124,7 +134,7 @@ class WebStorage:
     def status(self):
         current = self.comparisons.current
         warning = []
-        if current and current['data_stamp'] != S.data_stamp(self.vm.catalog):
+        if current and not S.is_current_stamp(self.vm.catalog, current['data_stamp']):
             warning.append(
                 'Anderer Datenstand – vorläufig. Nur ausdrücklich auf aktuellen Stand übernehmen.'
             )
@@ -144,6 +154,14 @@ class WebStorage:
             for r in self.comparisons.records
         }
         return {
+            'game_names_language': self.comparisons.game_names_language,
+            'game_names_languages': available_languages(
+                bundled_names(), bundled_supports
+            ),
+            'current_foreign': bool(
+                current
+                and not S.is_current_stamp(self.vm.catalog, current['data_stamp'])
+            ),
             'warnings': warning,
             'notices': self.storage_notices
             + [note for note in self.comparisons.notices if note not in foreign_names]
@@ -160,7 +178,7 @@ class WebStorage:
                     'id': r['id'],
                     'name': r['name'],
                     'modified': r['modified'],
-                    'foreign': r['data_stamp'] != S.data_stamp(self.vm.catalog),
+                    'foreign': not S.is_current_stamp(self.vm.catalog, r['data_stamp']),
                 }
                 for r in self.comparisons.records
             ],
@@ -232,6 +250,16 @@ class WebStorage:
             return self.finish_import({})
         elif op == 'store_import_choices':
             return self.finish_import(message['choices'])
+        elif op == 'store_game_names':
+            language = message['language']
+            if language not in available_languages(bundled_names(), bundled_supports):
+                raise S.StorageError(
+                    'Keine vollständig darstellbaren Namen für diese Sprache'
+                )
+            self.comparisons.save_settings(
+                self.comparisons.keep_screen_on, game_names_language=language
+            )
+            select_language(language)
         elif op == 'store_named':
             return self.comparisons.save_named(
                 self.vm, message['name'], overwrite=message.get('confirmed', False)

@@ -133,3 +133,13 @@ def test_optional_card_warmup_never_rejects_unrelated_records():
         'uncached': 1,
     }
     assert index.get(good, catalog) == card(good, catalog)
+
+
+def test_ark_type_card_uses_existing_approved_canonical_name():
+    row = record('03_ark.json')
+    catalog = load_extended_catalog()
+    target = next(r for r in catalog['Arks'] if r['ArkID'] == row['ark_id']['value'])
+    target['ArkType'] = 'Synthesis'
+    result = card(row, catalog)
+    assert any('Typ Condensate' in text for text in result['substats'])
+    assert target['ArkType'] == 'Synthesis'

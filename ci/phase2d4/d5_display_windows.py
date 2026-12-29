@@ -36,6 +36,56 @@ size, font = sys.argv[1:]
 
 
 class Probe(Base):
+    def on_start(self):
+        import ctypes
+        from ctypes import wintypes as W
+
+        api = ctypes.windll.user32
+        api.FindWindowW.restype = W.HWND
+        api.FindWindowW.argtypes = [W.LPCWSTR, W.LPCWSTR]
+        api.GetWindowThreadProcessId.argtypes = [W.HWND, ctypes.POINTER(W.DWORD)]
+        api.GetForegroundWindow.restype = W.HWND
+        api.GetClientRect.argtypes = [W.HWND, ctypes.POINTER(W.RECT)]
+        api.ClientToScreen.argtypes = [W.HWND, ctypes.POINTER(W.POINT)]
+        hwnd = api.FindWindowW(None, self.title)
+        pid = W.DWORD()
+        api.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+        assert pid.value == os.getpid(), (
+            'CI window lookup must target this process only'
+        )
+        before = {
+            'window_pos': [ns['ns']['Window'].left, ns['ns']['Window'].top],
+            'window_size': list(ns['ns']['Window'].size),
+            'mouse': list(ns['ns']['Window'].mouse_pos),
+        }
+        # CI precondition only: all twelve tall viewports must actually fit the
+        # disposable desktop. Do not rely on Windows' repeated-window cascade.
+        ns['ns']['Window'].left = 48
+        ns['ns']['Window'].top = 48
+        origin = W.POINT()
+        rect = W.RECT()
+        api.ClientToScreen(hwnd, ctypes.byref(origin))
+        api.GetClientRect(hwnd, ctypes.byref(rect))
+        (out / 'OS_INPUT_PRECONDITION.json').write_text(
+            json.dumps(
+                {
+                    'before': before,
+                    'after_client_origin': [origin.x, origin.y],
+                    'client_size': [rect.right, rect.bottom],
+                    'screen_size': [api.GetSystemMetrics(0), api.GetSystemMetrics(1)],
+                    'window_pid': pid.value,
+                    'process_pid': os.getpid(),
+                    'foreground_matches': api.GetForegroundWindow() == hwnd,
+                    'scope': 'Same app viewport, only disposable CI desktop position normalized; no widget focus, synthetic draw, or input dispatch',
+                },
+                indent=2,
+            )
+            + '\n',
+            encoding='utf-8',
+            newline='\n',
+        )
+        super().on_start()
+
     def check_parts(self, row):
         assert row.parts
         for name, label in row.parts.items():
@@ -71,6 +121,27 @@ class Probe(Base):
             ),
             None,
         )
+
+    def click(self, widget):
+        import ctypes
+        from ctypes import wintypes as W
+
+        api = ctypes.windll.user32
+        api.GetForegroundWindow.restype = W.HWND
+        point = W.POINT()
+        api.GetCursorPos(ctypes.byref(point))
+        self.evidence.append(
+            {
+                'os_input_before_request': {
+                    'cursor_screen': [point.x, point.y],
+                    'sdl_cursor': list(ns['ns']['Window'].mouse_pos),
+                    'window_focus': ns['ns']['Window'].focus,
+                    'foreground_hwnd': int(api.GetForegroundWindow() or 0),
+                    'window_pos': [ns['ns']['Window'].left, ns['ns']['Window'].top],
+                }
+            }
+        )
+        super().click(widget)
 
     def scenarios(self):
         yield 0.5

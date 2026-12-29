@@ -4,6 +4,7 @@ from .inventory_codec import fact_value, evidence
 from .inventory_canonical import display_number
 from .inventory_fields import display_choice
 from .game_names import name_pair, display_name
+from .ark_types import canonical_type
 from .console_plans import geometry
 
 
@@ -90,7 +91,7 @@ def card(record, catalog, carriers=None, *, language=None):
     if kind != 'ARK' and not record.get('substats'):
         missing.append('Nebenwerte fehlen noch')
     if kind == 'ARK':
-        ark_type = row.get('ArkType') or 'nicht angegeben'
+        ark_type = canonical_type(row.get('ArkType')) or 'nicht angegeben'
         mixing = fact_value(record.get('mixing'))
         subs = [
             'Typ '

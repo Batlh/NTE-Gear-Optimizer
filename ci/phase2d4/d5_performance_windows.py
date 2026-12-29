@@ -122,7 +122,9 @@ class Probe(Base):
             def work(*args, **kwargs):
                 started = time.perf_counter()
                 try:
-                    return original(*args, **kwargs)
+                    result = original(*args, **kwargs)
+                    self.performance['adopted_count'] = result
+                    return result
                 finally:
                     self.performance['adoption_work_ms'] = (
                         time.perf_counter() - started
@@ -139,20 +141,24 @@ class Probe(Base):
             while self.inventory_menu.store.different_stamp_count():
                 assert time.monotonic() < deadline, 'adoption did not complete'
                 yield 0.03
+            committed_flip = []
+
+            def observed_completion(*_):
+                if self.inventory_menu.store.different_stamp_count() == 0:
+                    committed_flip.append(time.monotonic())
+                    Window.unbind(on_flip=observed_completion)
+
+            Window.bind(on_flip=observed_completion)
             yield from self.wait(
-                lambda: bool(
-                    self.active_debug
-                    and any(
-                        '2000 Stücke übernommen' in w.text
-                        for w in self.active_debug[0].walk()
-                        if isinstance(w, Label)
-                    )
-                ),
-                'visible completion',
+                lambda: bool(committed_flip), 'actual post-commit GL flip'
             )
-            self.performance['confirmation_request_to_visible_ms'] = (
-                time.monotonic() - self.click_start_time
+            self.performance['confirmation_request_to_committed_flip_ms'] = (
+                committed_flip[0] - self.click_start_time
             ) * 1000
+            self.performance['completion_endpoint'] = (
+                'First actual GL flip after committed stamp change, common to old/new. Not a claim that the old UI had the new 2000-piece success message.'
+            )
+            assert self.performance['adopted_count'] == 2000
             assert self.performance['adoption_work_ms'] > 0
         else:
             import cProfile, pstats

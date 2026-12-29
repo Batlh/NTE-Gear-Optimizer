@@ -62,25 +62,70 @@ class FixedConsoleProbe(Base):
             ]
         }
 
+    def visible_rect(self, widget):
+        c = self.inventory_menu.console
+        x, y = widget.to_window(*widget.pos)
+        vx, vy = c.viewport.to_window(*c.viewport.pos)
+        left = max(0, x, vx)
+        bottom = max(0, y, vy)
+        right = min(Window.width, x + widget.width, vx + c.viewport.width)
+        top = min(Window.height, y + widget.height, vy + c.viewport.height)
+        return left, bottom, max(0, right - left), max(0, top - bottom)
+
+    def reveal_widget(self, widget):
+        # Low windows intentionally use the delivered outer viewport. A window
+        # move cannot turn a negative client coordinate into an app control.
+        import ctypes
+
+        c = self.inventory_menu.console
+        for attempt in range(16):
+            x, y = widget.to_window(*widget.pos)
+            vx, vy, vw, vh = self.visible_rect(c.viewport)
+            assert vw >= 4 and vh >= 40, 'Outer viewport must actually be visible'
+            if y >= vy + 2 and y + widget.height <= vy + vh - 2:
+                return
+            direction = -1 if y < vy + 2 else 1
+            point = (vx + vw - 2, vy + vh / 2)
+            yield from self.position_gesture(point, point)
+            ns['pointer'](*point)
+            ctypes.windll.user32.mouse_event(0x0800, 0, 0, direction * 120, 0)
+            self.evidence.append(
+                {
+                    'case': 'CI_REAL_OUTER_SCROLL_REVEAL',
+                    'attempt': attempt,
+                    'target_before': [x, y, widget.width, widget.height],
+                    'viewport': [vx, vy, vw, vh],
+                }
+            )
+            yield 0.15
+        raise AssertionError(
+            'Console control not reachable through real outer scrolling'
+        )
+
     def wheel(self, scroll, ticks):
         import ctypes
 
-        x, y = scroll.to_window(scroll.center_x, scroll.center_y)
-        yield from self.position_gesture((x, y), (x, y))
-        ns['pointer'](x, y)
+        yield from self.reveal_widget(scroll)
+        x, y, w, h = self.visible_rect(scroll)
+        assert w >= 40 and h >= 40
+        point = (x + w / 2, y + h / 2)
+        yield from self.position_gesture(point, point)
+        ns['pointer'](*point)
         ctypes.windll.user32.mouse_event(0x0800, 0, 0, ticks * 120, 0)
         yield 0.35
 
     def row(self, c, exclude=None):
-        sx, sy = c.selector.to_window(*c.selector.pos)
+        sx, sy, sw, sh = self.visible_rect(c.selector)
         for identifier, name, widget in c.selector.rendered_rows():
             x, y = widget.to_window(*widget.pos)
-            lo, hi = max(y, sy), min(y + widget.height, sy + c.selector.height)
-            if identifier != exclude and hi - lo >= 40:
-                return identifier, (x + widget.width / 2, (lo + hi) / 2)
+            low, high = max(y, sy), min(y + widget.height, sy + sh)
+            left, right = max(x, sx), min(x + widget.width, sx + sw)
+            if identifier != exclude and high - low >= 40 and right - left >= 40:
+                return identifier, ((left + right) / 2, (low + high) / 2)
         return None
 
     def shape_filter(self, c, value):
+        yield from self.reveal_widget(c.config_button)
         self.click(c.config_button)
         yield 0.3
         yield from self.action('Form filtern')
@@ -147,6 +192,7 @@ class FixedConsoleProbe(Base):
         from nte_gear_optimizer_app import console_plans as C
 
         yield from self.shape_filter(c, 'SHAPE_HORIZONTAL_2')
+        yield from self.reveal_widget(c.selector)
         first = self.row(c)
         assert first is not None
         identifier, point = first
@@ -156,8 +202,10 @@ class FixedConsoleProbe(Base):
         assert c.selected is None
         yield from self.tap_point(*point)
         assert c.selected == identifier
+        yield from self.reveal_widget(c.board)
         yield from self.tap_point(*self.cell(2, 1))
         assert C.placement(c.plan, identifier)['row'] == 2
+        yield from self.reveal_widget(c.board)
         yield from self.drag(self.cell(2, 1), self.cell(3, 1))
         assert C.placement(c.plan, identifier)['row'] == 3
         assert c.selected is None
@@ -183,6 +231,7 @@ class FixedConsoleProbe(Base):
         other, point = second
         yield from self.tap_point(*point)
         assert c.selected == other
+        yield from self.reveal_widget(c.board)
         yield from self.drag(self.cell(3, 1), self.cell(4, 1))
         assert C.placement(c.plan, identifier)['row'] == 4
         assert C.placement(c.plan, other) is None
@@ -251,6 +300,7 @@ class FixedConsoleProbe(Base):
         assert c.selector.scroll_y == 1
         self.evidence.append({'case': 'D1C_NEW_FILTER_TOP', 'status': 'PASS'})
         # Return from an actual menu must retain board/list and existing pool.
+        yield from self.reveal_widget(c.plan_button)
         self.click(c.plan_button)
         yield 0.3
         yield from self.action('Zurück')

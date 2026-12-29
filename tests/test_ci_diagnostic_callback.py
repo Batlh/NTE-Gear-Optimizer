@@ -37,7 +37,6 @@ def test_real_diagnostic_patch_keeps_bound_method_identity(tmp_path):
     scope = {
         '__name__': '_d5_ci_diagnostic_test',
         'FixedConsoleProbe': FixedConsoleProbe,
-        'time': SimpleNamespace(monotonic=lambda: 1),
         'json': json,
         'Window': SimpleNamespace(size=(412, 500)),
         'Path': lambda name: tmp_path / Path(name).name,

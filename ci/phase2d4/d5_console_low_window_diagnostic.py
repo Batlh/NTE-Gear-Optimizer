@@ -13,6 +13,7 @@ source = Path('ci/phase2d1c/fixed_windows.py')
 sys.argv = [str(source), '412x500', '1.3']
 text = source.read_text(encoding='utf-8')
 patch = r"""
+import time
 original_advance=FixedConsoleProbe.advance
 def observed_advance(self,dt):
     frame=getattr(self.actions,'gi_frame',None)

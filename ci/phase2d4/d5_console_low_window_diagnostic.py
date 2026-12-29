@@ -22,6 +22,7 @@ def observed_advance(self,dt):
         state.update(selected=console.selected,placements=len(console.plan['placements']),board=[*console.board.pos,*console.board.size],list=[*console.selector.pos,*console.selector.size])
     with Path('build/d5_low_window_diagnostic/ADVANCE.jsonl').open('a',encoding='utf-8',newline='\n') as f:f.write(json.dumps(state)+'\n')
     return original_advance(self,dt)
+observed_advance.__name__ = 'advance'
 FixedConsoleProbe.advance=observed_advance
 app = FixedConsoleProbe()
 """

@@ -200,7 +200,7 @@ def hierarchy_markup(text, secondary_px):
         '[b]'
         + escape(primary)
         + '[/b]\n[size='
-        + format(secondary_px, '.6g')
+        + str(max(1, round(secondary_px)))
         + ']'
         + escape(secondary)
         + '[/size]'

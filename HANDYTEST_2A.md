@@ -656,3 +656,18 @@ inaktiv und gezählt; andere Einträge bleiben nutzbar. Mit später bekanntem Ka
 erscheinen sie wieder. Fremder Dateiimport weist Unbekanntes weiterhin ab.
 Ältere Teststände wie 2D-2 bleiben unverändert und haben diesen Schutz NICHT;
 niemals echte Bestände absichtlich damit überschreiben.
+
+
+## Phase 2D-5 – nach dem Review, keine Release-Freigabe
+
+Nur den angenommenen Teststand über die vorhandene App installieren, nicht deinstallieren. Vorher JSON-Sicherungen erstellen. Der Builder hat diesen Gerätetest nicht ausgeführt.
+
+1. Inventar: Module, Kassetten und Arks öffnen, auch über „Aktuelles Teil – aus Inventar“, „Neues Teil – aus Inventar“ und „Konsole planen“. Form links, Typ II/III/IV, Seltenheit/Stufe, Haupt- und Nebenwerte prüfen. Fehlende Angaben bleiben erkennbar und bearbeitbar. Prozentzeichen steht genau einmal am Zahlenwert. Bei Arks stehen Typ, Grund-ANG und Mixing dabei.
+2. Zwei gleiche Stücke sind über „Nr.“ unterscheidbar und getrennt wählbar. Ausgerüstete Träger stehen grün dabei; nur geplante Zuordnungen erscheinen nicht als getragen. Typfilter wechseln, Stück öffnen/zurück, Filter bleibt. „Alle“ zeigt auch unvollständige Stücke.
+3. Spielnamen: Bis zur angenommenen Namenlieferung enthält dieser Stand die vorhandenen englischen Namen. Deutsch ist die Ausgangseinstellung mit englischem Rückfall; das Sprachmenü bietet nur tatsächlich vorhandene und vollständig darstellbare Sprachen. Keine deutschen Übersetzungen erwarten, die nicht geliefert wurden. Künstliche Namen aus den CI-Bildern sind keine Spieldaten und nicht im Testpaket.
+4. Zero und Daffodill: bei 411 dp sowie Schrift1,0/1,1/1,15 die Profile nebeneinander, soweit nichts abgeschnitten wird. Wörter werden nicht mitten im Wort getrennt. Lange Hinweise und Werte bleiben sichtbar. Bei320px Footer und Navigation prüfen.
+5. Alten Vergleich öffnen: der einzeilige Datenstandhinweis ist antippbar und führt zur ausdrücklichen Übernahmebestätigung. Bearbeiten allein entfernt ihn nicht. Aktueller bzw. ausdrücklich gleichwertiger Stand erzeugt keinen erneuten Übernahmehinweis.
+6. Mit dem synthetischen2000erInventar öffnen, scrollen, Filter wechseln und Konsole nutzen. Kurzbericht mit Größe, Schriftmaßstab, Liste und Geste exportieren. Übernahme2000 im Kurzbericht auf Dauer/Anzahl prüfen. Windows-CI-Werte sind keine Samsung-Messung; am Gerät separat beurteilen.
+7. Browser nach gesonderter Nutzerfreigabe: dieselben Karten und Filter; nur per Tastatur das1000.Modul erreichen, danach einen Filter benutzen; dezent dargestellte englische Zweitnamen, falls ein gelieferter anderer Name vorhanden ist. Kein Hoster und keine Veröffentlichung durch diesen Build.
+
+Gerätestatus: **PENDING_DEVICE – nach Review durch den Nutzer.** Keine Ergebnisse vorwegnehmen.

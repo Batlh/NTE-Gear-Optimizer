@@ -156,3 +156,12 @@ def test_real_page_signature_refreshes_names_without_changing_inputs(monkeypatch
     monkeypatch.setattr(names, '_language', 'de')
     assert english != scope['page_signature'](owner)
     assert vm.overrides == {} and vm.last_result == {'unchanged': 'result'}
+
+
+def test_kivy_markup_size_is_integer_at_fractional_system_font_scales():
+    import re
+    from nte_gear_optimizer_app.game_names import hierarchy_markup
+
+    for scale, expected in [(1, 12), (1.1, 13), (1.15, 14), (1.3, 16)]:
+        markup = hierarchy_markup('Synthetic primary\nEnglish secondary', 12 * scale)
+        assert re.search(r'\[size=(\d+)\]', markup)[1] == str(expected)

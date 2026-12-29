@@ -236,6 +236,82 @@ class Probe(Base):
                 'distinct piece chosen',
             )
         assert selected == [rows[0]['id'], twin['id']]
+        filter_measurements = []
+        for value, label in [
+            ('II', 'Typ II'),
+            ('III', 'Typ III'),
+            ('IV', 'Typ IV'),
+            (None, 'Alle'),
+        ]:
+            if self.active_selector is None:
+                self.inventory_menu.show_list('MODULE')
+                yield 0.4
+            button = next(
+                w
+                for w in self.active_selector[1].walk()
+                if getattr(w, 'text', None) == label and hasattr(w, '_nte_callback')
+            )
+            original = button._nte_callback
+            mark = []
+            visible = []
+
+            def timed(original=original):
+                mark.append(__import__('time').perf_counter())
+                return original()
+
+            button._nte_callback = timed
+
+            def shown(*_):
+                if (
+                    mark
+                    and self.active_selector
+                    and self.selector_rows
+                    and self.inventory_menu.module_filter == value
+                ):
+                    cards = [w._card for _, _, w in self.selector_rows]
+                    if value is None or all(c['module_type'] == value for c in cards):
+                        visible.append(
+                            (__import__('time').perf_counter() - mark[0]) * 1000
+                        )
+                        ns['ns']['Window'].unbind(on_flip=shown)
+
+            ns['ns']['Window'].bind(on_flip=shown)
+            self.nudge(button)
+            yield 0.05
+            self.click(button)
+            yield from self.wait_click(
+                lambda: bool(visible), 'typed filter actual rows visible'
+            )
+            self.nudge(self.active_selector[3])
+            yield 0.05
+            self.click(self.active_selector[3])
+            yield from self.wait_click(
+                lambda: self.active_selector is None, 'close before filter reopen'
+            )
+            self.inventory_menu.show_list('MODULE')
+            yield 0.3
+            assert self.inventory_menu.module_filter == value
+            assert value is None or all(
+                w._card['module_type'] == value for _, _, w in self.selector_rows
+            )
+            filter_measurements.append(
+                {
+                    'filter': label,
+                    'dispatch_to_rows_flip_ms': visible[0],
+                    'scope': 'real OS click, existing callback timed at entry; no equivalent type filter existed in 2D4',
+                }
+            )
+        self.nudge(self.active_selector[3])
+        yield 0.05
+        self.click(self.active_selector[3])
+        yield from self.wait_click(
+            lambda: self.active_selector is None, 'close filtered gallery'
+        )
+        (out / 'FILTER_TIMINGS.json').write_text(
+            json.dumps(filter_measurements, indent=2) + '\n',
+            encoding='utf-8',
+            newline='\n',
+        )
         self.inventory_menu.console.enter()
         yield 0.6
         console = self.inventory_menu.console

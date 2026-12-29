@@ -47,7 +47,12 @@ harness_on_start = next(
     for n in harness_class.body
     if isinstance(n, ast.FunctionDef) and n.name == 'on_start'
 )
-harness_scope = {'Window': Window, 'Clock': Clock, 'time': time}
+harness_scope = {
+    '__name__': '_d5_ci_startup_harness',
+    'Window': Window,
+    'Clock': Clock,
+    'time': time,
+}
 exec(
     compile(
         ast.Module(body=[harness_on_start], type_ignores=[]),

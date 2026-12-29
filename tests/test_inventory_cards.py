@@ -86,3 +86,50 @@ def test_identical_cards_are_distinct_without_piece_numbers():
     assert cards['PRIVATE_ONE']['title'].endswith('Nr. 1')
     assert cards['PRIVATE_TWO']['title'].endswith('Nr. 2')
     assert 'PRIVATE_ONE' not in card_text(cards['PRIVATE_ONE'])
+
+
+def test_volatile_card_cache_isolation_checksum_language_and_catalog(monkeypatch):
+    from nte_gear_optimizer_app.inventory_cards import CardIndex
+    from nte_gear_optimizer_app.inventory_canonical import seal
+    import nte_gear_optimizer_app.inventory_cards as module
+
+    catalog = load_extended_catalog()
+    row = record('01_module.json')
+    calls = []
+    original = module.card
+
+    def counted(*args, **kwargs):
+        calls.append(True)
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(module, 'card', counted)
+    index = CardIndex()
+    before = deepcopy(row)
+    assert index.warm([row], catalog, language='de') == {'prepared': 1, 'uncached': 0}
+    shown = index.get(row, catalog, {row['id']: ['bei Test']}, language='de')
+    shown['title'] += ' Nr. 2'
+    shown['main'].append('UI-only')
+    again = index.get(row, catalog, language='de')
+    assert len(calls) == 1 and again == original(row, catalog, language='de')
+    assert row == before and not again['carrier']
+    changed = deepcopy(row)
+    changed['main_stats']['STAT_ATK']['value']['value'] = '0'
+    changed = seal(changed)
+    assert 'ANG 0' in index.get(changed, catalog, language='de')['main']
+    index.get(changed, catalog, language='en')
+    index.get(changed, deepcopy(catalog), language='en')
+    assert len(calls) == 4
+
+
+def test_optional_card_warmup_never_rejects_unrelated_records():
+    from nte_gear_optimizer_app.inventory_cards import CardIndex
+
+    catalog = load_extended_catalog()
+    index = CardIndex()
+    bad = {'record_type': 'MODULE', 'id': 'invalid fixture', 'main_stats': None}
+    good = record('01_module.json')
+    assert index.warm([bad, good, {'record_type': 'ASSIGNMENT'}], catalog) == {
+        'prepared': 1,
+        'uncached': 1,
+    }
+    assert index.get(good, catalog) == card(good, catalog)

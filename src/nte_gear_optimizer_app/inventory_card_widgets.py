@@ -129,6 +129,10 @@ class InventoryCardSelector(InventorySelector):
                 ]
             }
             caches = {name: {} for name in fonts}
+            line_heights = {
+                name: font.get_extents('Ag')[1] for name, font in fonts.items()
+            }
+            line_counts = {}
 
             def advance(name, text):
                 cache = caches[name]
@@ -149,12 +153,14 @@ class InventoryCardSelector(InventorySelector):
                     available = max(
                         dp(1), width - (badge_width + dp(8) if name == 'title' else 0)
                     )
-                    lines = wrapped_lines(
-                        texts[name],
-                        available,
-                        lambda text, name=name: advance(name, text),
-                    )
-                    height += lines * fonts[name].get_extents('Ag')[1] + dp(4)
+                    line_key = (name, texts[name], available)
+                    if line_key not in line_counts:
+                        line_counts[line_key] = wrapped_lines(
+                            texts[name],
+                            available,
+                            lambda text, name=name: advance(name, text),
+                        )
+                    height += line_counts[line_key] * line_heights[name] + dp(4)
                 heights.append(height)
             self.stride = max(dp(144), max(heights, default=dp(144))) + dp(4)
             self._card_geometry = key

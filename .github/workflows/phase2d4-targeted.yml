@@ -475,7 +475,7 @@ jobs:
 # Console card reservation now includes the 320px/font1.3 case.
 
   phase2d5-guide-native:
-    if: "github.event.head_commit.message == 'CI target 2D-5: guide' || github.event.head_commit.message == 'CI target 2D-5: web' || github.event.head_commit.message == 'CI target 2D-5: performance'"
+    if: "github.event.head_commit.message == 'CI target 2D-5: guide' || github.event.head_commit.message == 'CI target 2D-5: web'"
     runs-on: windows-2025
     timeout-minutes: 30
     env:
@@ -497,7 +497,7 @@ jobs:
 # Targeted 2D-5 guide width, footer and actual notice click.
 
   phase2d5-web:
-    if: "github.event.head_commit.message == 'CI target 2D-5: web' || github.event.head_commit.message == 'CI target 2D-5: performance profile'"
+    if: "github.event.head_commit.message == 'CI target 2D-5: web' || github.event.head_commit.message == 'CI target 2D-5: performance profile' || github.event.head_commit.message == 'CI target 2D-5: performance'"
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     env:

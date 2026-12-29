@@ -90,12 +90,20 @@ def test_manual_inventory_callback_also_finishes_reference_indicator(monkeypatch
         def load(self):
             return self
 
-    scope = {'InventoryStore': Store, 'perf_counter': time.perf_counter}
+    from nte_gear_optimizer_app.game_names import selected_language
+    from nte_gear_optimizer_app.inventory_cards import CardIndex
+
+    scope = {
+        'InventoryStore': Store,
+        'perf_counter': time.perf_counter,
+        'selected_language': selected_language,
+    }
     exec(compile(ast.Module(body=[node], type_ignores=[]), str(source), 'exec'), scope)
     cls = scope['InventoryMenu']
     menu = cls.__new__(cls)
     menu.store = None
     menu.loading = False
+    menu.card_index = CardIndex()
     settings = SimpleNamespace(
         refresh_integrity_notice=lambda: events.append('reference_notice'),
         messages=[],

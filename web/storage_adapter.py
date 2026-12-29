@@ -45,6 +45,9 @@ class WebStorage:
         self.draft = None
         self.comparisons = S.ComparisonStore(self.directory, vm.catalog, version)
         self.inventory = InventoryStore(self.directory, vm.catalog, version)
+        from nte_gear_optimizer_app.inventory_cards import CardIndex
+
+        self.card_index = CardIndex()
         from nte_gear_optimizer_app.console_web import WebConsole
 
         self.console = WebConsole(self)
@@ -92,6 +95,7 @@ class WebStorage:
                 self.vm.calculate()
         self.inventory.build_ids = {r['id'] for r in self.comparisons.records}
         self.inventory.load()
+        self.card_index.warm(self.inventory.records, self.vm.catalog)
         self.console.store.load()
 
     def stage(self, scope='all'):
@@ -298,7 +302,6 @@ class WebStorage:
         elif op == 'store_inventory_index':
             archived = message.get('archived', False)
             from nte_gear_optimizer_app.inventory_cards import (
-                card,
                 equipped_index,
                 distinguish,
             )
@@ -307,7 +310,7 @@ class WebStorage:
             carriers = equipped_index(records, self.vm.catalog, self.inventory.archived)
             cards = distinguish(
                 {
-                    r['id']: card(r, self.vm.catalog, carriers)
+                    r['id']: self.card_index.get(r, self.vm.catalog, carriers)
                     for r in records
                     if r['record_type'] != 'ASSIGNMENT'
                 }

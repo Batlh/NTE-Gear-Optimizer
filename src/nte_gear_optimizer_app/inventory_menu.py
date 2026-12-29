@@ -1,6 +1,6 @@
 """Inventory UI adapter. Store work uses the existing ordered background worker."""
 
-from .game_names import display_name
+from .game_names import display_name, selected_language
 
 from .data_stamps import is_current_stamp
 
@@ -32,6 +32,9 @@ class InventoryMenu:
     def __init__(self, app):
         self.app = app
         self.store = None
+        from .inventory_cards import CardIndex
+
+        self.card_index = CardIndex()
         self.loading = False
         self.last_load_ms = None
         self.last_list_visible_ms = None
@@ -96,12 +99,15 @@ class InventoryMenu:
         builds = {r['id'] for r in self.p.store.records}
         version = self.p.store.app_version
 
+        language = selected_language()
+
         def load():
             started = perf_counter()
             try:
                 store = InventoryStore(
                     directory, catalog, version, build_ids=builds
                 ).load()
+                self.card_index.warm(store.records, catalog, language=language)
                 return store, (perf_counter() - started) * 1000, None
             except Exception as error:
                 return None, (perf_counter() - started) * 1000, str(error)
@@ -252,13 +258,15 @@ class InventoryMenu:
             for r in self.store.records
             if r['record_type'] == kind and (r['id'] in self.store.archived) == archived
         ]
-        from .inventory_cards import card, card_text, equipped_index
+        from .inventory_cards import card_text, equipped_index
         from collections import Counter
 
         carriers = equipped_index(
             self.store.all_records(), self.app.vm.catalog, self.store.archived
         )
-        cards = {r['id']: card(r, self.app.vm.catalog, carriers) for r in rows}
+        cards = {
+            r['id']: self.card_index.get(r, self.app.vm.catalog, carriers) for r in rows
+        }
         if kind == 'MODULE' and self.module_filter:
             rows = [
                 r for r in rows if cards[r['id']]['module_type'] == self.module_filter

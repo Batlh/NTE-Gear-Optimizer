@@ -1164,6 +1164,7 @@ def main(argv=None):
                 'sources',
                 'stat_aliases',
                 'guide_targets',
+                'names',
             )
         }
     )

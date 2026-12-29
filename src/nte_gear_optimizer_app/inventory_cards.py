@@ -42,7 +42,7 @@ def stat_text(row, catalog):
     )
 
 
-def card(record, catalog, carriers=None):
+def card(record, catalog, carriers=None, *, language=None):
     kind = record['record_type']
     missing = []
     shape = geometry()['shapes'].get(fact_value(record.get('native_shape_id')))
@@ -74,7 +74,11 @@ def card(record, catalog, carriers=None):
             'Ark nicht angegeben' if kind == 'ARK' else 'Set nicht angegeben'
         )
         pair = name_pair(
-            'ARK' if kind == 'ARK' else 'SET', ident, fallback, catalog=catalog
+            'ARK' if kind == 'ARK' else 'SET',
+            ident,
+            fallback,
+            catalog=catalog,
+            language=language,
         )
         title, secondary = pair['primary'], pair['secondary']
         main = [stat_text(record.get('main_stat', {}), catalog) or 'Hauptwert fehlt']
@@ -158,3 +162,50 @@ def card_parts(data):
         'notes': ' · '.join(data['missing']),
         'carrier': '\n'.join(data['carrier']),
     }
+
+
+class CardIndex:
+    """Bounded volatile display cache. Never used by validation or calculation.
+
+    Warm from validated loaded records on the existing storage worker. Record
+    checksums, language and catalog identity invalidate presentation only.
+    Copies returned to the UI isolate duplicate numbering and carrier labels.
+    """
+
+    def __init__(self):
+        from collections import OrderedDict
+
+        self.catalog = None
+        self.cache = OrderedDict()
+
+    def get(self, record, catalog, carriers=None, *, language=None):
+        from .game_names import selected_language
+
+        language = selected_language() if language is None else language
+        if self.catalog is not catalog:
+            self.catalog = catalog
+            self.cache.clear()
+        key = (record['id'], record.get('checksum'), language)
+        if key not in self.cache:
+            self.cache[key] = card(record, catalog, language=language)
+            while len(self.cache) > 4096:
+                self.cache.popitem(last=False)
+        self.cache.move_to_end(key)
+        original = self.cache[key]
+        result = {k: list(v) if isinstance(v, list) else v for k, v in original.items()}
+        result['carrier'] = list((carriers or {}).get(record['id'], []))
+        return result
+
+    def warm(self, records, catalog, *, language=None):
+        prepared, uncached = 0, 0
+        for record in records:
+            if record.get('record_type') not in ('MODULE', 'CARTRIDGE', 'ARK'):
+                continue
+            try:
+                self.get(record, catalog, language=language)
+                prepared += 1
+            except KeyError, TypeError, ValueError, AttributeError:
+                # Optional presentation preparation must never reject a store
+                # or an unrelated item. Its existing validation is untouched.
+                uncached += 1
+        return {'prepared': prepared, 'uncached': uncached}

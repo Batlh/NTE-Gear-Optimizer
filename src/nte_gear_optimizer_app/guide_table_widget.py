@@ -104,11 +104,13 @@ class GuideTable(ReconcileLayout):
                         ('head', g, i), heading, bold=True, right=True, accent=True
                     )
                 )
+            # Reconcile first: children still belong to the previous model
+            # until end_refresh(), e.g. two profiles changing to one.
+            header.end_refresh()
             for index, child in enumerate(reversed(header.children)):
                 child.size_hint_x = None if widths is not None else 1
                 if widths is not None:
                     child.width = widths[index]
-            header.end_refresh()
             self.add_widget(header)
             for ri, row in enumerate(m['rows']):
                 outer = self.box(('row', g, ri), True)
@@ -146,11 +148,11 @@ class GuideTable(ReconcileLayout):
                         )
                     box.end_refresh()
                     outer.add_widget(box)
+                outer.end_refresh()
                 for index, child in enumerate(reversed(outer.children)):
                     child.size_hint_x = None if widths is not None else 1
                     if widths is not None:
                         child.width = widths[index]
-                outer.end_refresh()
                 self.add_widget(outer)
         for i, note in enumerate(m['notes']):
             self.add_widget(self.label(('shared', i), note, small=True))

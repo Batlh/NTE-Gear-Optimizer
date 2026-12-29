@@ -5,6 +5,8 @@ replaced only after every page and metadata file has been flushed. Previous
 generations and .bak remain intact; no partial generation is ever promoted.
 """
 
+from .data_stamps import is_current_stamp
+
 from copy import deepcopy
 from datetime import datetime, timezone
 import hashlib
@@ -527,7 +529,9 @@ class InventoryStore:
         stamp = data_stamp(self.catalog)
         now = utc_now()
         for record in rows + [d['record'] for d in waiting]:
-            if record['id'] not in identifiers or record['data_stamp'] == stamp:
+            if record['id'] not in identifiers or is_current_stamp(
+                self.catalog, record['data_stamp']
+            ):
                 continue
             old = deepcopy(record)
             fingerprint = self.value_fingerprint(old)
@@ -548,7 +552,10 @@ class InventoryStore:
 
     def different_stamp_count(self):
         stamp = data_stamp(self.catalog)
-        return sum(record['data_stamp'] != stamp for record in self.all_records())
+        return sum(
+            not is_current_stamp(self.catalog, record['data_stamp'])
+            for record in self.all_records()
+        )
 
     def adopt_all_data_stamps(self, *, confirmed=False):
         return self._adopt_stamps(

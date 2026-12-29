@@ -49,6 +49,7 @@ from .viewmodel import (
     finish_numeric_edit,
 )
 from .legacy_reference import load_extended_catalog, filter_arks, ark_display_name
+from .game_names import display_name
 from . import texts as T
 from .performance import timed
 
@@ -242,6 +243,8 @@ class ComparisonApp(App):
         callback,
         *,
         inventory_pool=False,
+        inventory_cards=None,
+        inventory_filters=None,
         close_label='Abbrechen',
         summary=None,
         private=False,
@@ -275,6 +278,22 @@ class ComparisonApp(App):
             size=lambda w, v: setattr(background, 'size', v),
         )
         layout.add_widget(self.label(title + ('\n' + summary if summary else ''), 21))
+        if inventory_filters:
+            filters = BoxLayout(size_hint_y=None, height=dp(52), spacing=dp(4))
+            for label, action, active in inventory_filters:
+
+                def filter_action(fn=action):
+                    popup.dismiss(animation=False)
+                    self.active_selector = None
+                    fn()
+
+                button = self.button(
+                    label, filter_action, role='primary' if active else 'outline'
+                )
+                button.font_size = sp(13)
+                button.padding = (dp(4), dp(4))
+                filters.add_widget(button)
+            layout.add_widget(filters)
 
         def select(value):
             if self.debug:
@@ -300,6 +319,11 @@ class ComparisonApp(App):
             from .inventory_selector import InventorySelector
 
             selector_class = InventorySelector
+            if inventory_cards is not None:
+                from functools import partial
+                from .inventory_card_widgets import InventoryCardSelector
+
+                selector_class = partial(InventoryCardSelector, cards=inventory_cards)
         # A lightweight placeholder preserves the probe interface until rows
         # exist. Heavy RecycleView/pool construction starts after a real flip.
         from .selector_shell import SelectorShell, after_first_flip
@@ -682,6 +706,13 @@ class ComparisonApp(App):
         self.exit_confirmation = ExitConfirmation()
         if KIVY_PLATFORM == 'android':
             self.screen_awake.request(self.persistence.store.keep_screen_on)
+            from .game_names import select_language
+
+            try:
+                select_language(self.persistence.store.game_names_language)
+            except ValueError:
+                pass  # Default German falls back to existing English names.
+
         for notice in self.persistence.status():
             self.debug.journal.emit('storage_startup_notice', message=notice)
         from .load_mode import LoadMode
@@ -1394,7 +1425,15 @@ class ComparisonApp(App):
             T.UI['character'],
             [(None, T.NO_CHOICE)]
             + [
-                (r['CharacterID'], r['CharacterName'])
+                (
+                    r['CharacterID'],
+                    display_name(
+                        'CHARACTER',
+                        r['CharacterID'],
+                        r['CharacterName'],
+                        catalog=self.vm.catalog,
+                    ),
+                )
                 for r in self.vm.catalog['Characters']
             ],
             self.vm.character_id,

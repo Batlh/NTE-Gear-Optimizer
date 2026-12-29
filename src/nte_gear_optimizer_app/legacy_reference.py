@@ -279,9 +279,15 @@ def filter_arks(arks, character_id, mappings, *, show_all=False, character_name=
 
 
 def ark_display_name(row):
+    from .game_names import name_pair
+
+    pair = name_pair('ARK', row['ArkID'], row['ArkName'])
+    shown_name = pair['primary'] + (
+        '\n' + pair['secondary'] if pair['secondary'] else ''
+    )
     suffix = ' · Altstand ungeprüft' if row.get('DataStatus') == STATUS else ''
     return (
-        row['ArkName']
+        shown_name
         + '\nTyp: '
         + canonical_type(row.get('ArkType', 'unbekannt'))
         + suffix

@@ -53,3 +53,28 @@ def test_adler_eleven_and_unknown_fallback_and_mismatch_preserved():
     assert selection_warning(arks, other['ArkID'], 'Condensate')
     assert other in arks
     assert not selection_warning(arks, None, 'Condensate')
+
+
+def test_2d5_conflict_is_local_to_one_character(tmp_path, monkeypatch):
+    import json
+    from copy import deepcopy
+    import nte_gear_optimizer_app.ark_types as module
+
+    source = module._type_data()
+    conflicting = deepcopy(source['Rows'][0])
+    bad_id = conflicting['CharacterID']
+    good = next(
+        r for r in source['Rows'] if r['CharacterID'] and r['CharacterID'] != bad_id
+    )
+    conflicting['ArkType'] = 'Solid' if conflicting['ArkType'] != 'Solid' else 'Gas'
+    data = {**source, 'Rows': source['Rows'] + [conflicting]}
+    target = tmp_path / 'assets'
+    target.mkdir()
+    (target / 'character_ark_types.json').write_text(json.dumps(data), encoding='utf-8')
+    monkeypatch.setattr(module, 'files', lambda _: tmp_path)
+    loaded = module.load_character_ark_types()
+    assert module.character_type(bad_id, loaded) is None
+    assert module.character_type(good['CharacterID'], loaded) == module.canonical_type(
+        good['ArkType']
+    )
+    assert loaded

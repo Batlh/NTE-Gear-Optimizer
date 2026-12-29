@@ -6,6 +6,8 @@ state are canonical decimal strings or null. input_status preserves missing,
 empty, unknown and invalid input separately. Results never cross this boundary.
 """
 
+from .data_stamps import is_current_stamp
+
 from copy import deepcopy
 from datetime import datetime, timezone
 from decimal import Decimal
@@ -536,6 +538,16 @@ def decode(payload):
     return value
 
 
+def available_name(name, records):
+    occupied = {r['name'] for r in records}
+    base, candidate, number = name, name, 2
+    while candidate in occupied:
+        suffix = f' ({number})'
+        candidate = base[: 40 - len(suffix)] + suffix
+        number += 1
+    return candidate
+
+
 def import_records(payload, catalog, existing=(), *, control=None):
     doc = decode(payload)
     names = {r['name'] for r in existing}
@@ -568,7 +580,7 @@ def import_records(payload, catalog, existing=(), *, control=None):
             names.add(name)
             record['id'] = uuid.uuid4().hex
             record['name'] = name
-            if record['data_stamp'] != data_stamp(catalog):
+            if not is_current_stamp(catalog, record['data_stamp']):
                 notices.append(name + ': anderer Datenstand – neu berechnet, vorläufig')
             if ignored:
                 notices.append(name + ': Zusatzfelder ignoriert: ' + ', '.join(ignored))
@@ -661,6 +673,7 @@ class ComparisonStore:
         self.held_records, self.held_current = [], None
         self.read_only = set()
         self.keep_screen_on = False
+        self.game_names_language = 'de'
 
     def newer_count(self):
         return len(self.held_records) + (self.held_current is not None)
@@ -715,7 +728,17 @@ class ComparisonStore:
                         item, self.catalog, _own_unknown_ids=True
                     )
                     if record['id'] in ids or record['name'] in names:
-                        raise StorageError('Doppelte Datensatz-ID oder doppelter Name')
+                        record = deepcopy(record)
+                        if record['id'] in ids:
+                            record['id'] = uuid.uuid4().hex
+                        record['name'] = available_name(
+                            record['name'], self.records + self.held_records
+                        )
+                        record = seal(record)
+                        item = record
+                        self.notices.append(
+                            'Gleichnamiger Vergleich als eigene Kopie erhalten'
+                        )
                     ids.add(record['id'])
                     names.add(record['name'])
                     if unknown_state_ids(record['state'], self.catalog):
@@ -726,7 +749,7 @@ class ComparisonStore:
                         )
                         continue
                     self.records.append(record)
-                    if record['data_stamp'] != data_stamp(self.catalog):
+                    if not is_current_stamp(self.catalog, record['data_stamp']):
                         self.notices.append(
                             record['name'] + ': anderer Datenstand – vorläufig'
                         )
@@ -774,6 +797,19 @@ class ComparisonStore:
         prefs = self._read_recover(self.settings_path, settings)
         if prefs:
             self.keep_screen_on = prefs['keep_screen_on']
+            language = prefs.get('game_names_language', 'de')
+            if language in (
+                'de',
+                'en',
+                'fr',
+                'es',
+                'ru',
+                'ja',
+                'ko',
+                'zh-Hans',
+                'zh-Hant',
+            ):
+                self.game_names_language = language
         return self
 
     def commit(
@@ -815,13 +851,32 @@ class ComparisonStore:
             control.before_commit()
         atomic_write(self.path, payload)
 
-    def save_settings(self, enabled):
+    def save_settings(self, enabled, *, game_names_language=None):
         if self.settings_path in self.read_only:
             raise FutureFormat('Einstellungsdatei bleibt unverändert')
         doc = envelope([], data_stamp(self.catalog), self.app_version)
         doc['keep_screen_on'] = bool(enabled)
+        language = (
+            self.game_names_language
+            if game_names_language is None
+            else game_names_language
+        )
+        if language not in (
+            'de',
+            'en',
+            'fr',
+            'es',
+            'ru',
+            'ja',
+            'ko',
+            'zh-Hans',
+            'zh-Hant',
+        ):
+            raise StorageError('Unbekannte Spielnamensprache')
+        doc['game_names_language'] = language
         atomic_write(self.settings_path, canonical(doc))
         self.keep_screen_on = bool(enabled)
+        self.game_names_language = language
 
     def save_current(self, vm, *, edited=False):
         previous = self.current
@@ -839,7 +894,8 @@ class ComparisonStore:
         if self.held_current is not None:
             # Keep the original autosave as an inactive ordinary record before
             # replacing the current slot. No new transport field/version.
-            preserved = self.held_current
+            original_held = self.held_current
+            preserved = deepcopy(original_held)
             existing = next(
                 (
                     r
@@ -849,9 +905,19 @@ class ComparisonStore:
                 None,
             )
             if existing is not None and existing != preserved:
-                raise StorageError(
-                    'Zwei unterschiedliche ältere automatische Stände mit gleicher ID bleiben unverändert; bitte zuerst benannten Vergleich sichern.'
+                preserved['id'] = uuid.uuid4().hex
+                preserved['name'] = available_name(
+                    'Älterer automatischer Stand', self.records + self.held_records
                 )
+                preserved = seal(preserved)
+                existing = None
+            elif existing is None and any(
+                r['name'] == preserved['name'] for r in self.records + self.held_records
+            ):
+                preserved['name'] = available_name(
+                    preserved['name'], self.records + self.held_records
+                )
+                preserved = seal(preserved)
             added = existing is None
             if added:
                 self.held_records.append(preserved)
@@ -861,13 +927,16 @@ class ComparisonStore:
             except Exception:
                 if added:
                     self.held_records.remove(preserved)
-                self.held_current = preserved
+                self.held_current = original_held
                 raise
         else:
             self.commit(current=seal(record), replace_current=True)
 
     def save_named(self, vm, name, *, overwrite=False, edited=False):
         name = clean_name(name)
+        if any(r['name'] == name for r in self.held_records):
+            name = available_name(name, self.records + self.held_records)
+            self.notices.append('Name bereits vorhanden – als eigene Kopie gespeichert')
         existing = next((r for r in self.records if r['name'] == name), None)
         if existing and not overwrite:
             raise StorageError('Name vorhanden – Überschreiben bestätigen')
@@ -905,6 +974,9 @@ class ComparisonStore:
 
     def rename(self, identifier, name):
         name = clean_name(name)
+        if any(r['name'] == name and r['id'] != identifier for r in self.held_records):
+            name = available_name(name, self.records + self.held_records)
+            self.notices.append('Name bereits vorhanden – als eigene Kopie umbenannt')
         if any(r['name'] == name and r['id'] != identifier for r in self.records):
             raise StorageError('Name vorhanden')
         records = deepcopy(self.records)
@@ -923,7 +995,9 @@ class ComparisonStore:
         return canonical(envelope(records, data_stamp(self.catalog), self.app_version))
 
     def import_file(self, payload, *, control=None):
-        result = import_records(payload, self.catalog, self.records, control=control)
+        result = import_records(
+            payload, self.catalog, self.records + self.held_records, control=control
+        )
         if (
             len(self.records) + len(self.held_records) + len(result['records'])
             > MAX_RECORDS

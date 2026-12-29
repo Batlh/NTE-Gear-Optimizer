@@ -1,5 +1,9 @@
 """Inventory UI adapter. Store work uses the existing ordered background worker."""
 
+from .game_names import display_name
+
+from .data_stamps import is_current_stamp
+
 from copy import deepcopy
 from time import perf_counter
 
@@ -34,6 +38,7 @@ class InventoryMenu:
         self.draft = None
         self.form_input = None
         self.selected_type = 'MODULE'
+        self.module_filter = None
         self.show_archived = False
         self.selector_popup = None
         from .console_menu import ConsoleMenu
@@ -208,6 +213,8 @@ class InventoryMenu:
         current=None,
         *,
         pooled=False,
+        cards=None,
+        filters=None,
         private=False,
         on_cancel=None,
     ):
@@ -217,6 +224,8 @@ class InventoryMenu:
             entries,
             callback,
             inventory_pool=pooled,
+            inventory_cards=cards,
+            inventory_filters=filters,
             private=private,
             on_cancel=on_cancel,
         )
@@ -243,9 +252,28 @@ class InventoryMenu:
             for r in self.store.records
             if r['record_type'] == kind and (r['id'] in self.store.archived) == archived
         ]
+        from .inventory_cards import card, card_text, equipped_index
+        from collections import Counter
+
+        carriers = equipped_index(
+            self.store.all_records(), self.app.vm.catalog, self.store.archived
+        )
+        cards = {r['id']: card(r, self.app.vm.catalog, carriers) for r in rows}
+        if kind == 'MODULE' and self.module_filter:
+            rows = [
+                r for r in rows if cards[r['id']]['module_type'] == self.module_filter
+            ]
+            cards = {r['id']: cards[r['id']] for r in rows}
+        fingerprints = Counter(card_text(v) for v in cards.values())
+        occurrences = Counter()
         entries = []
         for r in rows:
-            # Identical rolls remain visibly separate physical pieces.
+            data = cards[r['id']]
+            text = card_text(data)
+            if fingerprints[text] > 1:
+                occurrences[text] += 1
+                data['title'] += ' · Nr. ' + str(occurrences[text])
+                text = card_text(data)
             marker = (
                 '⚠ '
                 if r['modified']
@@ -255,23 +283,42 @@ class InventoryMenu:
                 )
                 else ''
             )
-            entries.append(
-                (
-                    marker
-                    + summary(r, self.app.vm.catalog)
-                    + '\nStück '
-                    + r['id'][:4]
-                    + '…'
-                    + r['id'][-6:],
-                    r['id'],
-                )
-            )
+            if marker:
+                data['title'] = marker + data['title']
+            entries.append((marker + text, r['id']))
         title = (
             ('Archivierte ' if archived else '')
             + {'MODULE': 'Module', 'CARTRIDGE': 'Kassetten', 'ARK': 'Arks'}[kind]
             + f' ({len(entries)})'
         )
-        self.select(title, entries, callback or self.record_menu, pooled=True)
+        filters = None
+        if kind == 'MODULE':
+
+            def choose_filter(value):
+                self.module_filter = value
+                self.show_list(kind, archived, callback)
+
+            filters = [
+                (
+                    label,
+                    lambda value=value: choose_filter(value),
+                    self.module_filter == value,
+                )
+                for label, value in [
+                    ('Alle', None),
+                    ('Typ II', 'II'),
+                    ('Typ III', 'III'),
+                    ('Typ IV', 'IV'),
+                ]
+            ]
+        self.select(
+            title,
+            entries,
+            callback or self.record_menu,
+            pooled=True,
+            cards=cards,
+            filters=filters,
+        )
         from kivy.core.window import Window
 
         popup = self.app.active_selector[1]
@@ -295,7 +342,7 @@ class InventoryMenu:
             ('Zuordnungen', lambda: self.assignments(r)),
             *(
                 [('Auf aktuellen Datenstand übernehmen', lambda: self.confirm_adopt(r))]
-                if r['data_stamp'] != data_stamp(self.app.vm.catalog)
+                if not is_current_stamp(self.app.vm.catalog, r['data_stamp'])
                 else []
             ),
         ]
@@ -518,7 +565,12 @@ class InventoryMenu:
             and r['id'] not in self.store.archived
         ]
         names = {
-            r['CharacterID']: r['CharacterName']
+            r['CharacterID']: display_name(
+                'CHARACTER',
+                r['CharacterID'],
+                r['CharacterName'],
+                catalog=self.app.vm.catalog,
+            )
             for r in self.app.vm.catalog['Characters']
         }
         builds = {r['id']: r['name'] for r in self.p.store.records}
@@ -680,7 +732,15 @@ class InventoryMenu:
         self.select(
             'Charakter für die Zuordnung',
             [
-                (r['CharacterName'], r['CharacterID'])
+                (
+                    display_name(
+                        'CHARACTER',
+                        r['CharacterID'],
+                        r['CharacterName'],
+                        catalog=self.app.vm.catalog,
+                    ),
+                    r['CharacterID'],
+                )
                 for r in self.app.vm.catalog['Characters']
             ],
             choose_char,

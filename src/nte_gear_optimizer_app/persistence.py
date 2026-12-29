@@ -1,5 +1,7 @@
 """Ordered background persistence; Kivy-free scheduling and lifecycle tests."""
 
+from .data_stamps import is_current_stamp
+
 from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
 from .comparison_storage import ComparisonStore, data_stamp, restore, snapshot
@@ -45,7 +47,7 @@ class PersistenceController:
         foreign = [
             r
             for r in self.store.records
-            if r['data_stamp'] != data_stamp(self.vm.catalog)
+            if not is_current_stamp(self.vm.catalog, r['data_stamp'])
         ]
         if self.store.newer_count():
             rows.append(

@@ -1,5 +1,9 @@
 """Settings and local comparison actions; calculation stays in the ViewModel."""
 
+from .game_names import display_name
+
+from .data_stamps import is_current_stamp
+
 from datetime import datetime, timezone
 from pathlib import Path
 from kivy.clock import Clock
@@ -69,7 +73,7 @@ class SettingsMenu:
                 rows.append('⚠ verändert – Herkunft oder Prüfsumme abweichend')
             from .comparison_storage import data_stamp
 
-            if current['data_stamp'] != data_stamp(self.app.vm.catalog):
+            if not is_current_stamp(self.app.vm.catalog, current['data_stamp']):
                 rows.append('⚠ anderer Datenstand – Ergebnis vorläufig')
         inventory = getattr(self.app, 'inventory_menu', None)
         store = getattr(inventory, 'store', None)
@@ -78,7 +82,7 @@ class SettingsMenu:
         if current:
             for slot, ref in current.get('inventory_refs', {}).items():
                 label = 'Aktuelles Teil' if slot == 'x' else 'Neues Teil'
-                if ref['data_stamp'] != data_stamp(self.app.vm.catalog):
+                if not is_current_stamp(self.app.vm.catalog, ref['data_stamp']):
                     rows.append(
                         '⚠ ' + label + ': anderer Datenstand – Ergebnis vorläufig'
                     )
@@ -173,6 +177,7 @@ class SettingsMenu:
                 ('Auf aktuellen Datenstand übernehmen', self.confirm_adopt_stamp)
             )
         actions += [
+            ('Spielnamen', self.game_names_menu),
             ('Inventar', self.app.inventory_menu.menu),
             ('Vergleich speichern unter …', self.save_as),
             ('Gespeicherte Vergleiche', self.saved),
@@ -203,6 +208,47 @@ class SettingsMenu:
             + ' · '
             + catalog['PayloadSHA256'][:12],
             actions,
+        )
+
+    def game_names_menu(self):
+        from .game_names import available_languages, bundled_names, bundled_supports
+
+        choices = available_languages(bundled_names(), bundled_supports)
+        labels = {
+            'de': 'Deutsch',
+            'en': 'English',
+            'fr': 'Français',
+            'es': 'Español',
+            'ru': 'Русский',
+            'ja': '日本語',
+            'ko': '한국어',
+            'zh-Hans': '简体中文',
+            'zh-Hant': '繁體中文',
+        }
+        return self.popup(
+            'Spielnamen',
+            [
+                (
+                    labels.get(lang, lang),
+                    lambda language=lang: self.choose_game_names(language),
+                )
+                for lang in choices
+            ]
+            + [('Schließen', lambda: None)],
+        )
+
+    def choose_game_names(self, language):
+        from .game_names import select_language
+
+        def saved(_):
+            select_language(language)
+            self.app.render()
+
+        self.p.submit(
+            lambda: self.p.store.save_settings(
+                self.p.store.keep_screen_on, game_names_language=language
+            ),
+            saved,
         )
 
     def toggle_awake(self):
@@ -270,7 +316,12 @@ class SettingsMenu:
     def saved(self):
         self.p.flush()
         names = {
-            r['CharacterID']: r['CharacterName']
+            r['CharacterID']: display_name(
+                'CHARACTER',
+                r['CharacterID'],
+                r['CharacterName'],
+                catalog=self.app.vm.catalog,
+            )
             for r in self.app.vm.catalog['Characters']
         }
         records = sorted(self.p.store.records, key=lambda r: r['name'].casefold())

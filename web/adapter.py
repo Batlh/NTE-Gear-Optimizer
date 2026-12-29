@@ -1,6 +1,7 @@
 """Thin transport adapter: existing, unmodified application ViewModel."""
 
 import json
+from nte_gear_optimizer_app.game_names import display_name
 from nte_gear_optimizer_app.viewmodel import (
     ComparisonViewModel,
     numeric_hint,
@@ -50,7 +51,18 @@ def state():
         'part_groups': vm.groups(parts=True),
         'profiles': vm.profiles(),
         'branches': vm.branches(),
-        'characters': vm.catalog['Characters'],
+        'characters': [
+            {
+                **r,
+                'CharacterName': display_name(
+                    'CHARACTER',
+                    r['CharacterID'],
+                    r['CharacterName'],
+                    catalog=vm.catalog,
+                ),
+            }
+            for r in vm.catalog['Characters']
+        ],
         'arks': vm.catalog['Arks'],
         'ark_labels': {r['ArkID']: ark_display_name(r) for r in vm.catalog['Arks']},
         'ark_summary': vm.ark_summary(),

@@ -5,13 +5,14 @@ from functools import cache
 from importlib.resources import files
 
 
-def _type_data():
+def _type_data(data=None):
     try:
-        data = json.loads(
-            files('nte_gear_optimizer_app')
-            .joinpath('assets/character_ark_types.json')
-            .read_text(encoding='utf-8')
-        )
+        if data is None:
+            data = json.loads(
+                files('nte_gear_optimizer_app')
+                .joinpath('assets/character_ark_types.json')
+                .read_text(encoding='utf-8')
+            )
         if (
             not isinstance(data, dict)
             or not isinstance(data.get('Rows'), list)
@@ -21,6 +22,8 @@ def _type_data():
         aliases = {r['From']: r['To'] for r in data['Aliases']}
         allowed = {'Gas', 'Liquid', 'Solid', 'Plasma', 'Condensate'}
         seen = {}
+        conflicts = set()
+        valid_rows = []
         for row in data['Rows']:
             if (
                 not isinstance(row, dict)
@@ -31,7 +34,7 @@ def _type_data():
                     for k in ('CharacterName', 'SourceEvidence', 'AbrufUTC', 'Patch')
                 )
             ):
-                return None
+                continue
             value = aliases.get(row.get('ArkType'), row.get('ArkType'))
             identity = (
                 ('ID', row['CharacterID'])
@@ -39,9 +42,14 @@ def _type_data():
                 else ('NAME', row['CharacterName'].casefold())
             )
             if value not in allowed or identity in seen and seen[identity] != value:
-                return None
-            seen[identity] = value
-        return data
+                conflicts.add(identity)
+            else:
+                seen[identity] = value
+                valid_rows.append((identity, row))
+        return {
+            **data,
+            'Rows': [row for identity, row in valid_rows if identity not in conflicts],
+        }
     except OSError, ValueError, TypeError, KeyError:
         return None
 

@@ -101,6 +101,8 @@ def fields(record, catalog):
 
 
 def display_choice(path, value, catalog):
+    from .game_names import name_pair
+
     if path == 'ark_id':
         row = next((r for r in catalog['Arks'] if r['ArkID'] == value), {})
         from .legacy_reference import ark_display_name
@@ -115,8 +117,13 @@ def display_choice(path, value, catalog):
             ),
             {},
         )
+        pair = name_pair(
+            'SET', value, row.get('SetName') or 'Unbekanntes Set', catalog=catalog
+        )
         return (
-            row.get('SetName', value) + ' · für den aktuellen Stand ungeprüft'
+            pair['primary']
+            + ('\n' + pair['secondary'] if pair['secondary'] else '')
+            + ' · für den aktuellen Stand ungeprüft'
             if row
             else 'Unbekanntes Set · für den aktuellen Stand ungeprüft'
         )

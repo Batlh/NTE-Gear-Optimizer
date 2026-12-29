@@ -163,6 +163,7 @@ class RecordDraft:
 
 
 def summary(record, catalog=None):
+    from .game_names import display_name
     from .inventory_fields import display_choice
 
     kind = record['record_type']
@@ -181,7 +182,9 @@ def summary(record, catalog=None):
             + evidence()['legacy_arks']
         )
         row = next((r for r in candidates if r['ArkID'] == identifier), {})
-        name = row.get('ArkName') or 'Ark unbekannt'
+        name = display_name(
+            'ARK', identifier, row.get('ArkName') or 'Ark unbekannt', catalog=catalog
+        )
     elif kind == 'CARTRIDGE':
         identifier = fact_value(record.get('set_id'))
         row = next(
@@ -192,7 +195,9 @@ def summary(record, catalog=None):
             ),
             {},
         )
-        name = row.get('SetName') or 'Set unbekannt'
+        name = display_name(
+            'SET', identifier, row.get('SetName') or 'Set unbekannt', catalog=catalog
+        )
     else:
         return 'Zuordnung'
     main = record.get('main_stat', {})

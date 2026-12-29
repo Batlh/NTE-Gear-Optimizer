@@ -268,12 +268,29 @@ class WebStorage:
             }
         elif op == 'store_inventory_index':
             archived = message.get('archived', False)
+            from nte_gear_optimizer_app.inventory_cards import (
+                card,
+                equipped_index,
+                distinguish,
+            )
+
+            records = self.inventory.all_records()
+            carriers = equipped_index(records, self.vm.catalog, self.inventory.archived)
+            cards = distinguish(
+                {
+                    r['id']: card(r, self.vm.catalog, carriers)
+                    for r in records
+                    if r['record_type'] != 'ASSIGNMENT'
+                }
+            )
+
             return {
                 'stamp_count': self.inventory.different_stamp_count(),
                 'rows': [
                     {
                         'id': r['id'],
                         'label': summary(r, self.vm.catalog),
+                        'card': cards.get(r['id']),
                         'type': r['record_type'],
                         'archived': r['id'] in self.inventory.archived,
                     }

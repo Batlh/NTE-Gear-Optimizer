@@ -147,6 +147,186 @@ def compile_data(base, source, approval):
     def table(name):
         return tables.get(name + '.tsv', [])
 
+    # Validate each delivered object before any last-row-wins merge. Keep raw
+    # source bytes intact: questions and resolved operative rows are separate.
+    identities = {
+        'characters': 'CharacterID',
+        'arks': 'ArkID',
+        'sets': 'SetID',
+        'character_ark_types': 'CharacterID',
+        'console_masks': 'CharacterID',
+        'sources': 'SourceID',
+        'stat_aliases': 'AliasStatID',
+    }
+    numeric_fields = {
+        'MasterHP',
+        'MasterATK',
+        'MasterDEF',
+        'Level',
+        'AscensionStage',
+        'BaseATK',
+        'SecondaryValue',
+        'UsableCellCount',
+        'Threshold',
+        'Value',
+    }
+
+    def row_date(row):
+        value = row.get('RetrievedAtUTC') or row.get('RecordedAtUTC')
+        if not value:
+            return None
+        try:
+            date = datetime.fromisoformat(value.replace('Z', '+00:00'))
+            return date.replace(tzinfo=timezone.utc) if date.tzinfo is None else date
+        except ValueError, TypeError:
+            return None
+
+    removals = approval.get('entfernte_werte', [])
+    if not isinstance(removals, list) or any(
+        not isinstance(r, dict)
+        or set(r) != {'table', 'id', 'field'}
+        or not all(isinstance(v, str) and v for v in r.values())
+        for r in removals
+    ):
+        question(
+            'FREIGABE', 'entfernte_werte', 'Liste mit table, id und field erforderlich.'
+        )
+        removals = []
+
+    def may_clear(table_name, ident, field):
+        return {'table': table_name, 'id': str(ident), 'field': field} in removals
+
+    for name, key in identities.items():
+        if name + '.tsv' not in tables:
+            continue
+        delivered = table(name)
+        seen_rows = {}
+        for row in delivered:
+            ident = row.get(key)
+            if name == 'sets':
+                ident = (ident, row.get('Threshold'), row.get('Field'))
+            if not ident:
+                question('IDENTITY', name, 'Kennung fehlt.')
+            if ident in seen_rows and row != seen_rows[ident]:
+                question(
+                    'DUPLICATE_CONFLICT',
+                    name + '/' + str(ident),
+                    'Doppelte Kennung mit unterschiedlichem Inhalt.',
+                )
+            seen_rows[ident] = row
+            for field in numeric_fields & row.keys():
+                if row[field] is not None:
+                    try:
+                        if not Decimal(str(row[field])).is_finite():
+                            raise InvalidOperation
+                    except InvalidOperation, ValueError:
+                        question(
+                            'NUMBER',
+                            name + '/' + str(ident) + '/' + field,
+                            'Zahlenfeld ist keine endliche Zahl.',
+                        )
+        previous_rows = {
+            'characters': assets['catalog']['Characters'],
+            'arks': assets['catalog']['Arks'],
+            'sets': assets['evidence'].get(
+                'current_sets', assets['evidence'].get('patch15_sets', [])
+            ),
+            'console_masks': [
+                r.get('evidence', {}) for r in assets['geometry']['characters']
+            ],
+            'character_ark_types': [
+                {
+                    **r,
+                    'RecordedAtUTC': r.get('AbrufUTC'),
+                    'Source': r.get('SourceEvidence'),
+                }
+                for r in assets['types']['Rows']
+            ],
+            'stat_aliases': [
+                {'AliasStatID': k, 'CanonicalStatID': v}
+                for k, v in assets['catalog'].get('StatAliases', {}).items()
+            ],
+        }.get(name, [])
+
+        def identity(row):
+            return (
+                (row.get(key), row.get('Threshold'), row.get('Field'))
+                if name == 'sets'
+                else row.get(key)
+            )
+
+        prior = {identity(r): r for r in previous_rows}
+        value_fields = {
+            'characters': (
+                'MasterHP',
+                'MasterATK',
+                'MasterDEF',
+                'Level',
+                'AscensionStage',
+            ),
+            'arks': (
+                'ArkType',
+                'Rarity',
+                'BaseATK',
+                'SecondaryStatID',
+                'SecondaryValue',
+                'Unit',
+                'Level',
+            ),
+            'sets': ('Threshold', 'Field', 'Value', 'Unit', 'Condition'),
+            'console_masks': ('MaskID', 'BlockedCellsOneBased', 'UsableCellCount'),
+            'character_ark_types': ('ArkType',),
+            'stat_aliases': ('CanonicalStatID',),
+        }.get(name, ())
+        resolved = []
+        for row in delivered:
+            old = prior.get(identity(row))
+            if old:
+                old_date, new_date = row_date(old), row_date(row)
+                different = any(
+                    row.get(f) is not None and row.get(f) != old.get(f)
+                    for f in value_fields
+                )
+                if old_date and new_date and new_date < old_date:
+                    # Retain exactly the incoming schema, not backend helper fields.
+                    row = {k: old.get(k, v) for k, v in row.items()}
+                elif old_date and new_date and new_date == old_date and different:
+                    question(
+                        'SAME_AGE_CONFLICT',
+                        name + '/' + str(identity(row)),
+                        'Gleich alte Quellen widersprechen sich; Freigabe erforderlich.',
+                    )
+                else:
+                    row = {
+                        k: old.get(k)
+                        if v is None
+                        and old.get(k) not in (None, '')
+                        and not may_clear(name, row.get(key), k)
+                        else v
+                        for k, v in row.items()
+                    }
+            resolved.append(row)
+        tables[name + '.tsv'] = resolved
+    for row in table('console_masks'):
+        mask = geometry['masks'].get(row.get('MaskID'))
+        if mask:
+            blocked = ';'.join(
+                '(' + str(a) + ',' + str(b) + ')' for a, b in mask['blocked']
+            )
+            check_type = row.get('CountercheckType')
+            if (
+                row.get('BlockedCellsOneBased') != blocked
+                or str(row.get('UsableCellCount')) != str(mask['usable_count'])
+                or check_type
+                and check_type.isdecimal()
+                and row.get('MaskID') != 'CONSOLE_MASK_TYPE_' + check_type
+            ):
+                question(
+                    'CONSOLE_CONFLICT',
+                    str(row.get('CharacterID')),
+                    'Konsolentyp und gesperrte Felder widersprechen sich.',
+                )
+
     aliases = {
         **catalog.get('StatAliases', {}),
         **{r['AliasStatID']: r['CanonicalStatID'] for r in table('stat_aliases')},
@@ -348,6 +528,14 @@ def compile_data(base, source, approval):
                         selected = {**prior, 'StatID': stat(prior['StatID'])}
             except ValueError:
                 pass  # Unknown historical date is not a new blocking condition.
+        if prior:
+            for field in ('Minimum', 'RangeUpper', 'ExcludedBonusAmount'):
+                if (
+                    selected.get(field) is None
+                    and prior.get(field) is not None
+                    and not may_clear('guide_targets', '/'.join(key), field)
+                ):
+                    selected[field] = prior[field]
         latest.append(selected)
     previous_targets = {
         (r['BuildProfileID'], stat(r['StatID'])): {**r, 'StatID': stat(r['StatID'])}
@@ -553,6 +741,45 @@ def compile_data(base, source, approval):
                 },
             )
     evidence['registry'] = [registry[k] for k in sorted(registry)]
+    if table('names'):
+        name_rows = []
+        name_keys = {}
+        objects = {
+            'ARK': {r['ArkID'] for r in current_arks},
+            'SET': {r['SetID'] for r in current_sets},
+            'CHARACTER': characters,
+        }
+        languages = {'de', 'en', 'fr', 'es', 'ru', 'ja', 'ko', 'zh-Hans', 'zh-Hant'}
+        for row in table('names'):
+            key = (row.get('ObjectKind'), row.get('ObjectID'), row.get('Language'))
+            if key[0] not in objects or key[1] not in objects.get(key[0], set()):
+                question(
+                    'NAME_OBJECT', str(key), 'Name gehört zu keiner bekannten Kennung.'
+                )
+            if (
+                key[2] not in languages
+                or not isinstance(row.get('DisplayName'), str)
+                or not row['DisplayName'].strip()
+            ):
+                question(
+                    'NAME_VALUE',
+                    str(key),
+                    'Sprache oder Spielname fehlt oder ist ungültig.',
+                )
+            if key in name_keys and name_keys[key] != row.get('DisplayName'):
+                question(
+                    'NAME_CONFLICT',
+                    str(key),
+                    'Verschiedene Namen für dieselbe Sprache und Kennung.',
+                )
+            name_keys[key] = row.get('DisplayName')
+            name_rows.append(row)
+        catalog['Names'] = merge(
+            catalog.get('Names', []),
+            name_rows,
+            lambda r: (r['ObjectKind'], r['ObjectID'], r['Language']),
+        )
+
     counts = {
         'zielwerte': len(targets),
         'profile': len(profiles),
@@ -563,16 +790,22 @@ def compile_data(base, source, approval):
         'ark_typ_zeilen': len(types['Rows']),
         'zielwerte_neu': len(incoming_keys - previous_targets.keys()),
         'zielwerte_gleich': sum(
-            previous_targets[k].get('Minimum')
-            == next(r for r in latest if (r['BuildProfileID'], r['StatID']) == k).get(
-                'Minimum'
+            tuple(previous_targets[k].get(f) for f in ('Minimum', 'RangeUpper'))
+            == tuple(
+                next(r for r in latest if (r['BuildProfileID'], r['StatID']) == k).get(
+                    f
+                )
+                for f in ('Minimum', 'RangeUpper')
             )
             for k in incoming_keys & previous_targets.keys()
         ),
         'zielwerte_geaendert': sum(
-            previous_targets[k].get('Minimum')
-            != next(r for r in latest if (r['BuildProfileID'], r['StatID']) == k).get(
-                'Minimum'
+            tuple(previous_targets[k].get(f) for f in ('Minimum', 'RangeUpper'))
+            != tuple(
+                next(r for r in latest if (r['BuildProfileID'], r['StatID']) == k).get(
+                    f
+                )
+                for f in ('Minimum', 'RangeUpper')
             )
             for k in incoming_keys & previous_targets.keys()
         ),
@@ -610,6 +843,118 @@ def compile_data(base, source, approval):
         'decisions': approval.get('entscheidungen', {}),
     }
     catalog['PayloadSHA256'] = digest(encoded(payload))
+    if approval.get('vorhandene_werte_unveraendert') is True:
+        fields = {
+            'Characters': (
+                'CharacterID',
+                ('MasterHP', 'MasterATK', 'MasterDEF', 'Level', 'AscensionStage'),
+            ),
+            'Arks': (
+                'ArkID',
+                (
+                    'ArkType',
+                    'Rarity',
+                    'BaseATK',
+                    'SecondaryStatID',
+                    'SecondaryValue',
+                    'Unit',
+                    'Level',
+                ),
+            ),
+            'Profiles': ('BuildProfileID', ('CharacterID',)),
+        }
+        equivalent = True
+        for group, (key, values) in fields.items():
+            after = {r[key]: r for r in catalog[group]}
+            for old in assets['catalog'][group]:
+                if old[key] not in after or any(
+                    old.get(f) != after[old[key]].get(f) for f in values
+                ):
+                    equivalent = False
+                    question(
+                        'EQUIVALENCE',
+                        group + '/' + str(old[key]),
+                        'Aussage unverändert trifft für vorhandene Werte nicht zu.',
+                    )
+
+        def target_key(row):
+            return (row['BuildProfileID'], stat(row['StatID']))
+
+        after_targets = {target_key(r): r for r in targets}
+        for old in assets['catalog']['GuideTargets']:
+            new_target = after_targets.get(target_key(old))
+            if new_target is None or any(
+                old.get(f) != new_target.get(f)
+                for f in ('Minimum', 'RangeUpper', 'Unit', 'ExcludedBonusAmount')
+            ):
+                equivalent = False
+                question(
+                    'EQUIVALENCE',
+                    str(target_key(old)),
+                    'Aussage unverändert trifft für vorhandene Zielwerte nicht zu.',
+                )
+        old_consoles = {
+            r['character_id']: r['mask_id'] for r in assets['geometry']['characters']
+        }
+        new_consoles = {r['character_id']: r['mask_id'] for r in geometry['characters']}
+        if any(new_consoles.get(k) != v for k, v in old_consoles.items()):
+            equivalent = False
+            question('EQUIVALENCE', 'Konsole', 'Vorhandene Konsolenzuordnung geändert.')
+
+        def require_same(prior_rows, after_rows, key_fn, fields, label):
+            nonlocal equivalent
+            after_by_id = {key_fn(r): r for r in after_rows}
+            for old in prior_rows:
+                newer = after_by_id.get(key_fn(old))
+                if newer is None or any(old.get(k) != newer.get(k) for k in fields):
+                    equivalent = False
+                    question(
+                        'EQUIVALENCE',
+                        label + '/' + str(key_fn(old)),
+                        'Vorhandene operative Werte wurden geändert.',
+                    )
+
+        require_same(
+            assets['evidence'].get(
+                'current_sets', assets['evidence'].get('patch15_sets', [])
+            ),
+            current_sets,
+            lambda r: (r['SetID'], r.get('Threshold'), r.get('Field')),
+            ('Value', 'Unit', 'Condition'),
+            'Sets',
+        )
+        old_types = {
+            (r.get('CharacterID') or r.get('CharacterName'), r.get('ArkType'))
+            for r in assets['types']['Rows']
+        }
+        new_types = {
+            (r.get('CharacterID') or r.get('CharacterName'), r.get('ArkType'))
+            for r in types['Rows']
+        }
+        if (
+            not old_types <= new_types
+            or assets['geometry']['masks'] != geometry['masks']
+            or assets['catalog']['Branches'] != catalog['Branches']
+        ):
+            equivalent = False
+            question(
+                'EQUIVALENCE',
+                'Typen/Masken/Zweige',
+                'Vorhandene operative Zuordnungen geändert.',
+            )
+        for alias, value in assets['catalog'].get('StatAliases', {}).items():
+            if aliases.get(alias) != value:
+                equivalent = False
+                question('EQUIVALENCE', alias, 'Vorhandene Stat-Zuordnung geändert.')
+        if equivalent:
+            stamps = deepcopy(assets['catalog'].get('EquivalentDataStamps', []))
+            stamp = {
+                'package_id': assets['catalog']['PackageID'],
+                'package_sha256': assets['catalog']['PayloadSHA256'],
+            }
+            if stamp not in stamps:
+                stamps.append(stamp)
+            catalog['EquivalentDataStamps'] = stamps
     evidence['package_payload_sha256'] = catalog['PayloadSHA256'].lower()
     evidence['package_patch'] = catalog['Patch']
     changes = []
@@ -666,6 +1011,43 @@ def compile_data(base, source, approval):
                     'new': now[ident],
                 }
             )
+    # Exercise the actual pure application loaders in memory: check mode must
+    # not create temporary bundles or import any graphical application module.
+    import sys
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
+    from nte_gear_optimizer_app.catalog import load_catalog
+    from nte_gear_optimizer_app.ark_types import _type_data
+
+    class CatalogBundle:
+        def joinpath(self, name):
+            if name != 'catalog.json':
+                raise FileNotFoundError(name)
+            return self
+
+        def read_text(self, *, encoding):
+            return encoded(catalog).decode(encoding)
+
+    try:
+        loaded = load_catalog(CatalogBundle())
+        if loaded != catalog:
+            raise ValueError('Katalog nach Laden verändert')
+        before_types = _type_data(assets['types'])
+        after_types = _type_data(types)
+        if after_types is None:
+            raise ValueError('Ark-Typ-Datei vom App-Lader abgewiesen')
+        before_ids = {
+            r.get('CharacterID') or r.get('CharacterName')
+            for r in (before_types or {}).get('Rows', [])
+        }
+        after_ids = {
+            r.get('CharacterID') or r.get('CharacterName') for r in after_types['Rows']
+        }
+        if not before_ids <= after_ids:
+            raise ValueError('Bisher verfügbarer Ark-Filter nach Laden ausgefallen')
+    except (ValueError, KeyError, TypeError, OSError) as error:
+        question('APP_LOADER', 'Paket', str(error))
+
     result = {
         'catalog': catalog,
         'geometry': geometry,
@@ -726,19 +1108,47 @@ def main(argv=None):
     (p / 'MANIFEST.tsv').write_bytes(result['manifest'])
     (args.output / 'approval.json').write_bytes(encoded(approval))
     lines = ['# Datenbericht alt gegen neu\n']
-    for r in result['changes']:
-        lines += [
-            '\n## '
-            + r['group']
-            + ' '
-            + str(r['id'])
-            + ' — '
-            + r['status']
-            + (' / nicht in der Lieferung' if not r['in_delivery'] else '')
-            + '\n',
-            '\nAlt: ' + json.dumps(r['old'], ensure_ascii=False) + '\n',
-            '\nNeu: ' + json.dumps(r['new'], ensure_ascii=False) + '\n',
-        ]
+    same = sum(r['status'] == 'SAME' for r in result['changes'])
+    lines.append('\nUnveränderte Einträge: ' + str(same) + '\n')
+    for r in sorted(
+        result['changes'],
+        key=lambda row: (row['status'] != 'CHANGED', row['group'], str(row['id'])),
+    ):
+        if r['status'] == 'SAME':
+            continue
+        lines.append(
+            '\n## ' + r['group'] + ' ' + str(r['id']) + ' — ' + r['status'] + '\n'
+        )
+        before, after = r['old'] or {}, r['new'] or {}
+        for field in sorted(before.keys() | after.keys()):
+            if before.get(field) != after.get(field):
+                lines.append(
+                    '\n'
+                    + field
+                    + ': '
+                    + json.dumps(before.get(field), ensure_ascii=False)
+                    + ' → '
+                    + json.dumps(after.get(field), ensure_ascii=False)
+                    + '\n'
+                )
+    unused = sorted(
+        set(result['source_bytes'])
+        - {
+            name + '.tsv'
+            for name in (
+                'characters',
+                'arks',
+                'sets',
+                'character_ark_types',
+                'console_masks',
+                'sources',
+                'stat_aliases',
+                'guide_targets',
+            )
+        }
+    )
+    if unused:
+        lines.append('\nNoch nicht verwendet: ' + ', '.join(unused) + '\n')
     (args.output / 'DATENBERICHT.md').write_text(
         ''.join(lines), encoding='utf-8', newline='\n'
     )

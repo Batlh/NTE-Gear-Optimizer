@@ -3,6 +3,8 @@
 No scoring, stat interpolation, gameplay aliases or network access belong here.
 """
 
+from .data_stamps import is_current_stamp
+
 from collections import Counter, defaultdict
 from copy import deepcopy
 from functools import lru_cache
@@ -405,10 +407,7 @@ def _validate_record(raw, *, catalog, _own_unknown_ids=False):
             'Bereits als verändert markiert; erst eigene Bearbeitung und Speichern bestätigt neuen Stand',
         )
     stamp = record['data_stamp']
-    if stamp != {
-        'package_id': 'NTE_PATCH_' + catalog['Patch'],
-        'package_sha256': catalog['PayloadSHA256'],
-    }:
+    if not is_current_stamp(catalog, stamp):
         # Review decision 4C4F606E...F70D6BD: stamp is input provenance,
         # not an engine ruleset selector. No INV-T04 gate in 2C-2.
         warn('INV-T03', 'anderer Datenstand – Ergebnis vorläufig')

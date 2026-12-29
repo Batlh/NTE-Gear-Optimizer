@@ -459,3 +459,130 @@ def test_missing_set_name_glyph_is_reported_without_replacement():
     result = module.missing_catalog_glyphs({ord('S'): 'S'}, value)
     assert result[0]['name'] == 'S🥝' and result[0]['missing_codepoints'] == ['U+1F95D']
     assert value['Sets'][0]['SetName'] == 'S🥝'
+
+
+@pytest.mark.parametrize(
+    'case', ['duplicate', 'number', 'type', 'console', 'upper', 'empty']
+)
+def test_2d5_review_cases(tmp_path, current, case):
+    base, source, approval = fixture(tmp_path, current)
+
+    def read(name):
+        return M.rows((source / (name + '.tsv')).read_bytes())
+
+    if case == 'duplicate':
+        data = read('characters')
+        other = deepcopy(data[0])
+        other['MasterATK'] = '999'
+        write_rows(source / 'characters.tsv', data + [other])
+    elif case == 'number':
+        data = read('arks')
+        data[0]['BaseATK'] = 'abc'
+        write_rows(source / 'arks.tsv', data)
+    elif case == 'type':
+        data = read('character_ark_types')
+        other = deepcopy(data[0])
+        other['ArkType'] = 'Gas' if other['ArkType'] != 'Gas' else 'Solid'
+        write_rows(source / 'character_ark_types.tsv', data + [other])
+    elif case == 'console':
+        data = read('console_masks')
+        data[0]['CountercheckType'] = '3'
+        data[0]['MaskID'] = 'CONSOLE_MASK_TYPE_1'
+        write_rows(source / 'console_masks.tsv', data)
+    elif case == 'upper':
+        data = deepcopy(current['catalog']['GuideTargets'][0])
+        data['RangeUpper'] = str(int(data['Minimum']) + 99)
+        data['RetrievedAtUTC'] = '2099-01-01T00:00:00Z'
+        write_rows(source / 'guide_targets.tsv', [data])
+    else:
+        row = deepcopy(current['catalog']['Characters'][0])
+        row.update(MasterHP=None, MasterATK=None, RetrievedAtUTC='2000-01-01T00:00:00Z')
+        write_rows(source / 'characters.tsv', read('characters') + [row])
+    approval['lieferung'] = manifest(source)
+    questions, result = M.compile_data(base, source, approval)
+    if case in ('duplicate', 'number', 'type', 'console'):
+        assert any(
+            q['code']
+            == {
+                'duplicate': 'DUPLICATE_CONFLICT',
+                'number': 'NUMBER',
+                'type': 'DUPLICATE_CONFLICT',
+                'console': 'CONSOLE_CONFLICT',
+            }[case]
+            for q in questions
+        )
+    elif case == 'upper':
+        assert not questions
+        assert result['counts']['zielwerte_geaendert'] == 1
+        assert result['counts']['zielwerte_gleich'] == 0
+    else:
+        assert not questions
+        actual = next(
+            r
+            for r in result['catalog']['Characters']
+            if r['CharacterID'] == row['CharacterID']
+        )
+        expected = current['catalog']['Characters'][0]
+        assert actual['MasterATK'] == expected['MasterATK']
+        assert actual['MasterHP'] == expected['MasterHP']
+
+
+def test_2d5_rebuild_matches_delivered_bytes(current):
+    for key, name in M.FILES.items():
+        assert (
+            M.encoded(current[key])
+            == (ROOT / 'src/nte_gear_optimizer_app/assets' / name).read_bytes()
+        )
+
+
+@pytest.mark.parametrize('change_old', [False, True])
+def test_2d5_equivalence_requires_actual_unchanged_values(
+    tmp_path, current, change_old
+):
+    base, source, approval = fixture(tmp_path, current)
+    data = M.rows((source / 'guide_targets.tsv').read_bytes())
+    if not change_old:
+        data = [r for r in data if r['BuildProfileID'] == 'SYNTHETIC_PROFILE']
+    write_rows(source / 'guide_targets.tsv', data)
+    approval['lieferung'] = manifest(source)
+    approval['vorhandene_werte_unveraendert'] = True
+    questions, result = M.compile_data(base, source, approval)
+    if change_old:
+        assert any(q['code'] == 'EQUIVALENCE' for q in questions)
+        assert 'EquivalentDataStamps' not in result['catalog']
+    else:
+        assert not questions
+        assert {
+            'package_id': current['catalog']['PackageID'],
+            'package_sha256': current['catalog']['PayloadSHA256'],
+        } in result['catalog']['EquivalentDataStamps']
+
+
+@pytest.mark.parametrize('conflict', [False, True])
+def test_2d5_names_table_is_optional_and_conflicts_are_questions(
+    tmp_path, current, conflict
+):
+    base, source, approval = fixture(tmp_path, current)
+    row = {
+        'ObjectKind': 'ARK',
+        'ObjectID': 'SYNTHETIC_ARK',
+        'Language': 'de',
+        'DisplayName': 'Künstlicher Testname',
+        'SourceObjectID': 'SYNTHETIC_SOURCE_OBJECT',
+        'SourceID': 'SYNTHETIC_SOURCE',
+        'RetrievedAtUTC': '2099-01-01T00:00:00Z',
+        'EvidenceClass': 'SYNTHETIC_TEST_ONLY',
+        'SourcePatch': 'SYNTHETIC',
+        'DataStatus': 'SYNTHETIC_TEST_ONLY',
+    }
+    rows = [row]
+    if conflict:
+        rows.append({**row, 'DisplayName': 'Anderer künstlicher Testname'})
+    write_rows(source / 'names.tsv', rows)
+    approval['lieferung'] = manifest(source)
+    questions, result = M.compile_data(base, source, approval)
+    if conflict:
+        assert any(q['code'] == 'NAME_CONFLICT' for q in questions)
+    else:
+        assert not questions
+        assert result['catalog']['Names'] == rows

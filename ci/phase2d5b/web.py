@@ -110,6 +110,49 @@ try:
     with ns['sync_playwright']() as pw:
         for browser_name in ('chromium', 'webkit'):
             browser = getattr(pw, browser_name).launch()
+            selection_context = browser.new_context(
+                viewport={'width': 412, 'height': 860}, has_touch=True
+            )
+            selection_page = selection_context.new_page()
+            selection_page.goto(ns['origin'] + '/')
+            ns['ready'](selection_page)
+            for char_label, identifier in [
+                ('Akane Rin', 'ARK_FAR_SIDE_OF_THE_MOON'),
+                ('Blackbird', 'ARK_CRIME_AND_PUNISHMENT'),
+            ]:
+                ns['select'](selection_page, 'Charakter', char_label)
+                import re
+
+                selection_page.get_by_role('button', name=re.compile('^Ark:')).tap()
+                display = name_pair('ARK', identifier, catalog=catalog)['primary']
+                selection_page.locator('#search').fill(display)
+                option = selection_page.locator('#options button').filter(
+                    has_text=display
+                )
+                assert option.count() == 1
+                option.tap()
+                ns['until'](
+                    selection_page,
+                    'window.__nte_state().ark_id===' + json.dumps(identifier),
+                )
+                rpc(selection_page, op='store_named', name='Synthetic ' + identifier)
+                selection_page.reload()
+                ns['ready'](selection_page)
+                assert (
+                    selection_page.evaluate('window.__nte_state().ark_id') == identifier
+                )
+                selection_page.screenshot(
+                    path=str(out / f'{browser_name}_{identifier}.png'), full_page=True
+                )
+                results.append(
+                    {
+                        'case': 'NEW_ARK_REAL_SELECTION_SAVE_REOPEN',
+                        'browser': browser_name,
+                        'ark': identifier,
+                        'status': 'PASS',
+                    }
+                )
+            selection_context.close()
             context = browser.new_context(
                 viewport={'width': 412, 'height': 860}, has_touch=True
             )
@@ -127,11 +170,23 @@ try:
                 payload_b64=base64.b64encode(comparison).decode(),
             )
             rpc(page, op='store_console_import', text=plan_payload)
+            assert (
+                rpc(page, op='store_inventory_index', kind='ARK', archived=False)[
+                    'stamp_count'
+                ]
+                == 0
+            )
             language_exports = []
             for language in ('de', 'en'):
                 rpc(page, op='store_game_names', language=language)
                 inv = rpc(page, op='store_export', type='inventory')['files']
-                language_exports.append(inv)
+                language_exports.append(
+                    (
+                        inv,
+                        rpc(page, op='store_export', type='comparisons')['files'],
+                        rpc(page, op='store_console_export')['files'],
+                    )
+                )
                 for data in inv:
                     checked = InventoryStore(
                         out / f'return_{browser_name}_{language}', catalog, version

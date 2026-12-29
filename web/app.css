@@ -106,3 +106,6 @@ html.font-large .console-list{--console-row-height:288px}
 .inventory-card-secondary,.inventory-card-subs,.inventory-card-note{font-size:.8rem}
 .console-list,html.font-large .console-list{--console-row-height:128px;height:256px;min-height:128px}
 @media(min-width:760px) and (orientation:landscape){.console-list,html.font-large .console-list{height:max(384px,calc(96dvh - 22rem))}}
+
+/* Keep the unchanged 480px board fully inside the large-font dialog. */
+#library-dialog:has(.console-page)>h2{margin-top:0;margin-bottom:.5rem}

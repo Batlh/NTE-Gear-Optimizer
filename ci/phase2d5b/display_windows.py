@@ -193,9 +193,23 @@ class Probe(Base):
         self.vm.step = 0
         self.render()
         yield 0.4
-        for label in (T.UI['character'], T.UI['ark']):
+        from nte_gear_optimizer_app.game_names import name_pair
+
+        expected = {
+            T.UI['character']: name_pair(
+                'CHARACTER', 'AKANE', 'Akane Rin', catalog=catalog
+            ),
+            T.UI['ark']: name_pair('ARK', ark['ark_id']['value'], catalog=catalog),
+        }
+        for label, pair in expected.items():
             widget = self.selector_widgets[label]
-            assert widget.markup and bool(widget.text)
+            assert pair['primary'] in widget.text, (label, pair, widget.text)
+            if pair['secondary']:
+                assert widget.markup and pair['secondary'] in widget.text, (
+                    label,
+                    pair,
+                    widget.text,
+                )
             assert (
                 widget.texture_size[1] <= widget.height
                 and widget.texture_size[0] <= widget.width

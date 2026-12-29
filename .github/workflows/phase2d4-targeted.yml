@@ -757,7 +757,7 @@ jobs:
           import subprocess,sys
           subprocess.run([sys.executable,'ci/phase2d4/d5_console_low_window_diagnostic.py'],check=True,timeout=420)
       - name: Prior failed settings preflight only
-        if: ${{ !cancelled() && github.event.head_commit.message != 'CI target 2D-5: low window diagnostic' }}
+        if: ${{ !cancelled() && !contains(github.event.head_commit.message, 'low window diagnostic') }}
         run: python ci/phase2d2/current_windows.py 900x700 1
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: always()

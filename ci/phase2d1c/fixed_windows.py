@@ -260,14 +260,15 @@ class FixedConsoleProbe(Base):
         Window.size = original
         yield 0.5
         # End selection by a genuine repeat tap, then open a piece menu.
+        yield from self.reveal_widget(c.selector)
         current = next(
             (entry for entry in c.selector.rendered_rows() if entry[0] == c.selected),
             None,
         )
         if current:
-            sx, sy = c.selector.to_window(*c.selector.pos)
+            sx, sy, sw, sh = self.visible_rect(c.selector)
             x, y = current[2].to_window(*current[2].pos)
-            lo, hi = max(y, sy), min(y + current[2].height, sy + c.selector.height)
+            lo, hi = max(y, sy), min(y + current[2].height, sy + sh)
             assert hi - lo >= 10, 'Selected row not reachable after resize'
             yield from self.tap_point(x + current[2].width / 2, (lo + hi) / 2)
             yield 0.3
@@ -278,6 +279,7 @@ class FixedConsoleProbe(Base):
             id(c.selector.pool),
             tuple(id(w) for w in c.selector.pool),
         )
+        yield from self.reveal_widget(c.board)
         yield from self.tap_point(*self.cell(4, 1))
         yield from self.action('Aus Plan entfernen')
         yield from self.wait(

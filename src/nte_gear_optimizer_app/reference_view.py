@@ -1,5 +1,7 @@
 """Read-only historical facts; never fills an input or calls the engine."""
 
+from .game_names import display_name
+
 STAT_LABELS = {
     'FLAT_ATK': 'ANG',
     'FLAT_HP': 'LP',
@@ -32,7 +34,10 @@ def source_note(record):
 
 
 def reference_sections(reference):
-    names = {r['ArkID']: r['ArkName'] for r in reference['Arks']}
+    names = {
+        r['ArkID']: display_name('ARK', r['ArkID'], r['ArkName'])
+        for r in reference['Arks']
+    }
     sections = []
     arks = []
     for row in reference['ArkExactPoints'] + reference['ArkObservedPoints']:
@@ -59,7 +64,8 @@ def reference_sections(reference):
     effects = {r['RecordID']: r for r in reference['SetEffects']}
     sets = []
     for row in reference['Sets']:
-        text = NOTICE + '\n' + row['SetName']
+        name = display_name('SET', row['SetID'], row['SetName'])
+        text = NOTICE + '\n' + name
         for key in row['EffectRecordIDs']:
             record = effects[key]
             r = record['Original']
@@ -67,7 +73,7 @@ def reference_sections(reference):
             text += (
                 '\nQuellhinweis: ' + (r.get('Notes') or 'keiner') + source_note(record)
             )
-        sets.append((row['SetID'], row['SetName'] + '\nAltstand ungeprüft', text))
+        sets.append((row['SetID'], name + '\nAltstand ungeprüft', text))
     sections.append(('sets', 'Kassetten-Sets', sets))
     cartridges = []
     for row in reference['CartridgeLevels']:

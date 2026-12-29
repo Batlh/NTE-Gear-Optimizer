@@ -56,7 +56,7 @@ html.zoom-double #library-dialog:has(.console-page) #library-body{max-height:non
 
 /* Guide values only: the existing result cards and footer retain their layout. */
 .guide-table{border-collapse:collapse;table-layout:fixed;width:100%;margin-block:.65rem}
-.guide-table th,.guide-table td{padding:.35rem .2rem;vertical-align:top;overflow-wrap:anywhere;white-space:normal}
+.guide-table th,.guide-table td{padding:.35rem .2rem;vertical-align:top;overflow-wrap:normal;word-break:normal;hyphens:manual;white-space:normal}
 .guide-table th{font-weight:400;text-align:left}
 .guide-table thead th:not(:first-child),.guide-table td{text-align:right}
 .guide-table strong{font-weight:700;display:block}

@@ -72,11 +72,19 @@ function renderGuide(parent,model){
  const card=text('section','',parent,'card guide-card');card.id='guide-card';text('h3',model.title,card);
  if(model.empty){text('p',model.empty,card,'guide-note');return;}
  text('p',model.source,card,'guide-note');
- const narrow=card.clientWidth<330||parseFloat(getComputedStyle(document.documentElement).fontSize)>18||model.columns.length>=3;
+ const canvas=document.createElement('canvas'),measure=canvas.getContext('2d');
+ measure.font='bold '+getComputedStyle(card).fontSize+' '+getComputedStyle(card).fontFamily;
+ const words=value=>Math.max(0,...String(value).split(/\s+|(?<=-)/).filter(Boolean).map(word=>measure.measureText(word).width));
+ const first=Math.max(words('Wert'),...model.rows.map(row=>words(row.label)))+12;
+ const value=Math.max(0,...model.columns.map((col,i)=>Math.max(words(col.label),...model.rows.map(row=>words(row.cells[i].value)))))+12;
+ const available=card.clientWidth-parseFloat(getComputedStyle(card).paddingLeft)-parseFloat(getComputedStyle(card).paddingRight);
+ const narrow=first+model.columns.length*value>available;
+ const columnWidths=narrow?null:[first,...model.columns.map(()=>Math.max(value,(available-first)/model.columns.length))];
  const groups=narrow&&model.columns.length>1?model.columns.map((_,i)=>[i]):[model.columns.map((_,i)=>i)];
  for(const indices of groups){
   if(groups.length>1)text('h4',model.columns[indices[0]].profile_name,card,'guide-profile');
   const table=document.createElement('table');table.className='guide-table';table.setAttribute('aria-label',model.title+(groups.length>1?' – '+model.columns[indices[0]].profile_name:''));
+  if(columnWidths){const cols=document.createElement('colgroup');for(const width of columnWidths){const col=document.createElement('col');col.setAttribute('width',String(Math.floor(width)));cols.append(col);}table.append(cols);}
   const head=table.createTHead().insertRow();const stat=document.createElement('th');stat.scope='col';stat.textContent='Wert';head.append(stat);
   for(const i of indices){const h=document.createElement('th');h.scope='col';h.textContent=groups.length>1?'Ziel':model.columns[i].label;h.className='guide-profile';head.append(h);}
   const body=table.createTBody();

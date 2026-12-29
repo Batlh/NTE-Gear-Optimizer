@@ -475,7 +475,7 @@ jobs:
 # Console card reservation now includes the 320px/font1.3 case.
 
   phase2d5-guide-native:
-    if: "github.event.head_commit.message == 'CI target 2D-5: guide'"
+    if: "github.event.head_commit.message == 'CI target 2D-5: guide' || github.event.head_commit.message == 'CI target 2D-5: web'"
     runs-on: windows-2025
     timeout-minutes: 30
     env:
@@ -495,3 +495,44 @@ jobs:
           path: build/d5_guide_windows
 
 # Targeted 2D-5 guide width, footer and actual notice click.
+
+  phase2d5-web:
+    if: "github.event.head_commit.message == 'CI target 2D-5: web'"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    env:
+      NTE_TEST_BUILD: '1'
+      D4_SYNTHETIC_ONLY: ${{ contains(github.event.head_commit.message, 'synthetic-only') && '1' || '0' }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.14.10'
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        if: env.NTE_TEST_BUILD == '1'
+        with:
+          path: .tools/pyodide
+          key: nte-2D-5-pyodide-d4-${{ hashFiles('tools/fetch_pyodide.py', 'tools/build_web.py', 'requirements-web.txt') }}
+      - run: python -m pip install -r requirements-web.txt -r requirements-dev.txt
+      - run: |
+          if [ ! -f .tools/pyodide/runtime.tar.bz2 ]; then python tools/fetch_pyodide.py 314.0.8 .tools/pyodide; fi
+          python tools/build_web.py build/web-ci .tools/pyodide/runtime.tar.bz2 --ci
+          python tools/run_native_parity.py build/native-web-reference.json
+          python -m playwright install --with-deps chromium webkit
+          if [ "$D4_SYNTHETIC_ONLY" != "1" ]; then python ci/phase2d4/current_web.py build/web-ci build/d4_web build/native-web-reference.json; fi
+      - run: python ci/phase2d4/d5_web.py build/web-ci build/d5_web build/native-web-reference.json
+      - run: python ci/phase2d4/prepare_synthetic_ci.py
+      - run: python tools/build_web.py build/web-ci ../../../.tools/pyodide/runtime.tar.bz2 --ci
+        working-directory: build/d4_synthetic/workspace
+      - run: python ci/phase2d4/current_web.py build/web-ci build/d4_web ../../../build/native-web-reference.json ../../../build/web-ci
+        working-directory: build/d4_synthetic/workspace
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: d5-web-guide-${{ github.run_attempt }}
+          path: |
+            build/d4_web
+            build/d5_web
+            build/d4_synthetic/CODE_IDENTITY.json
+            build/d4_synthetic/workspace/build/d4_web
+

@@ -1,5 +1,6 @@
 """Display-only table from catalog facts; never a calculation or target resolver."""
 
+from .game_names import display_name
 from collections import Counter
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
@@ -58,7 +59,10 @@ def table_model(catalog, character_id, profile_id=None):
         (r for r in catalog['Characters'] if r['CharacterID'] == character_id), None
     )
     result = {
-        'title': 'Zielwerte für ' + character['CharacterName']
+        'title': 'Zielwerte für '
+        + display_name(
+            'CHARACTER', character_id, character['CharacterName'], catalog=catalog
+        )
         if character
         else 'Zielwerte',
         'source': '',

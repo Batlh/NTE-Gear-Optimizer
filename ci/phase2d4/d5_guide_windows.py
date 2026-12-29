@@ -125,7 +125,12 @@ class Probe(Base):
         assert button.texture_size[1] <= button.height + 1
         self.root.export_to_png(str(out / 'actionable_old_stamp.png'))
         self.click(button)
-        yield 0.6
+        yield from self.wait_click(
+            lambda: bool(
+                self.active_debug and 'Übernahme bestätigen' in self.active_debug[1]
+            ),
+            'old-stamp confirmation',
+        )
         assert self.active_debug and 'Übernahme bestätigen' in self.active_debug[1]
         self.evidence.append(
             {

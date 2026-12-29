@@ -1,5 +1,6 @@
 """Console editor: user places inventory modules, never recommends gear."""
 
+from .game_names import display_name
 from copy import deepcopy
 from time import perf_counter
 import uuid
@@ -427,7 +428,15 @@ class ConsoleMenu:
 
     def choose_character(self):
         entries = [
-            (r['CharacterName'], r['CharacterID'])
+            (
+                display_name(
+                    'CHARACTER',
+                    r['CharacterID'],
+                    r['CharacterName'],
+                    catalog=self.app.vm.catalog,
+                ),
+                r['CharacterID'],
+            )
             for r in self.app.vm.catalog['Characters']
         ]
         entries.append(('Unbekannter Charakter / manuell', None))

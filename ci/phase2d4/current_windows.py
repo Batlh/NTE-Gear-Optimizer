@@ -264,7 +264,7 @@ class Probe(Base):
             assert table.model == expected
             texts = [w.text for w in table.walk(restrict=True) if isinstance(w, Label)]
             for row in expected['rows']:
-                assert row['label'] in texts
+                assert row['label'] in [s.replace('-\n', '-') for s in texts]
                 for cell in row['cells']:
                     assert cell['value'] in texts, (character, profile, cell, texts)
                     if cell['note']:

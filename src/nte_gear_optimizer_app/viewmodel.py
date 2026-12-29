@@ -322,12 +322,17 @@ class ComparisonViewModel:
             return T.MESSAGES['ark_invalid'] + ' · ' + ARK_LEVEL_HINT
         if row is None:
             return T.NO_CHOICE
+        from .game_names import display_name
+
+        visible_name = display_name(
+            'ARK', row['ArkID'], row['ArkName'], catalog=self.catalog
+        )
         level = str(int(self.ark_level.strip())) if self.ark_level.strip() else ''
         if level == '80' and row.get('Level') == '80':
             from .inventory_fields import display_choice
 
             return (
-                row['ArkName']
+                visible_name
                 + ' · Stufe 80: Grund-ANG '
                 + str(row.get('BaseATK') or 'unbekannt')
                 + ' · '
@@ -349,13 +354,13 @@ class ComparisonViewModel:
         )
         if override:
             return (
-                row['ArkName']
+                visible_name
                 + T.MESSAGES['ark80']
                 + override['BaseATK']
                 + T.MESSAGES['ark_authority']
             )
         return (
-            row['ArkName']
+            visible_name
             + T.MESSAGES['ark_level']
             + (self.ark_level.strip() or T.NO_CHOICE)
             + T.MESSAGES['ark_unknown']

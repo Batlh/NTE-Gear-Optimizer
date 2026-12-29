@@ -493,3 +493,5 @@ jobs:
         with:
           name: d5-native-guide-${{ github.run_attempt }}
           path: build/d5_guide_windows
+
+# Targeted 2D-5 guide width, footer and actual notice click.

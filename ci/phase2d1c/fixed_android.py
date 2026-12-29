@@ -190,7 +190,7 @@ def list_cancel(kind, state):
         r['id']
         for r in state['console']['rows']
         if r['id'] not in {p['item_id'] for p in before['placements']}
-        and 'Waagerecht 2' in r['name']
+        and ns['fixture_shape_name'](r) == 'Waagerecht 2'
     )
     start, state = ns['visible_list_point'](identifier)
     target = cell(state, 2, 3)
@@ -277,7 +277,11 @@ try:
     ns['tap'](state['console']['config'], state, 'Type setup')
     action('Typ 2')
     state = ui.fresh()
-    row = next(r for r in state['console']['rows'] if 'Waagerecht 2' in r['name'])
+    row = next(
+        r
+        for r in state['console']['rows']
+        if ns['fixture_shape_name'](r) == 'Waagerecht 2'
+    )
     start, state = ns['visible_list_point'](row['id'])
     native('shell', 'input', 'tap', *map(str, start))
     state = wait(

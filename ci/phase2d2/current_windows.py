@@ -150,6 +150,15 @@ class Probe(Base):
 
     def scenarios(self):
         yield 0.5
+        # A previous process may leave the physical cursor exactly at this
+        # target while the new SDL process starts with mouse_pos=(0,0).
+        # Actual OS motion, one click, same three-second release deadline.
+        x, y = self.settings_button.to_window(
+            self.settings_button.center_x, self.settings_button.center_y
+        )
+        yield from self.position_gesture((x, y), (x, y))
+        ns['pointer'](x + 12, y)
+        yield 0.05
         self.click(self.settings_button)
         yield 0.25
         yield from self.wait_click(

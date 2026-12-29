@@ -16,6 +16,13 @@ ui, PKG, ACTIVITY, wait, action, settings, tap = [
     ns[k] for k in ['ui', 'PKG', 'ACTIVITY', 'wait', 'action', 'settings', 'tap']
 ]
 from d1_prepare_fixture import prepare
+from console_fixture_shapes import shape_name as source_shape_name
+from nte_gear_optimizer_app.console_plans import geometry
+
+
+def fixture_shape_name(row):
+    return source_shape_name(row, data, geometry()['shapes'])
+
 
 checks = []
 failure = None
@@ -235,7 +242,9 @@ try:
             lambda s: bool(s.get('console')) and s['console']['rows'],
             'Filtered review shape',
         )
-        row_review = next(r for r in s['console']['rows'] if shape_name in r['name'])
+        row_review = next(
+            r for r in s['console']['rows'] if shape_name == fixture_shape_name(r)
+        )
         review_id = row_review['id']
         tap(row_review['rect'], s, 'Select review shape')
         s = wait(
@@ -284,7 +293,9 @@ try:
         lambda s: bool(s.get('console')) and s['console']['rows'],
         'Original regression restored',
     )
-    row = next(r for r in s['console']['rows'] if 'Waagerecht 2' in r['name'])
+    row = next(
+        r for r in s['console']['rows'] if fixture_shape_name(r) == 'Waagerecht 2'
+    )
     identifier = row['id']
     tap(row['rect'], s, 'Choose module')
     s = wait(
@@ -319,7 +330,7 @@ try:
     second = next(
         r
         for r in s['console']['rows']
-        if r['id'] != identifier and 'Waagerecht 2' in r['name']
+        if r['id'] != identifier and fixture_shape_name(r) == 'Waagerecht 2'
     )
     start, s = visible_list_point(second['id'])
     capture('list_drag_start')

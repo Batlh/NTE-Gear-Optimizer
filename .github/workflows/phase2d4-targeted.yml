@@ -445,3 +445,5 @@ jobs:
           path: build/d5_cards_windows
 
 # Targeted 2D-5 native card containment on the saved WIP source.
+
+# Recheck changed card metrics; unchanged full core matrix is deferred.

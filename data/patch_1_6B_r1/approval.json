@@ -1,0 +1,75 @@
+{
+  "format": "NTE_DATENFREIGABE",
+  "format_version": 1,
+  "revision": 0,
+  "freigegeben_von": "Review (Claude Opus 5.6)",
+  "datum": "2026-12-30",
+  "patch": "1.6",
+  "package_id": "NTE_PATCH_1.6",
+  "ruleset_id": "NTE_V029_PATCH_1_6_R1",
+  "basis": {
+    "package_id": "NTE_PATCH_1.6",
+    "katalog_sha256": "7C7D438A8B43F30DC31DD520A3EA491CD32F161B4DB1B2C94DB73091707A1B96",
+    "payload_sha256": "A06BE25D00147C776EBDE63FC6A531F267F99032CF013CB015AFABEE01C1270A",
+    "hinweis": "catalog.json aus Stand 2D-5, builder/v029_phase2a/stand_20261229_01, Commit a7d32f0de12e99929eb6ff7e03c55112fc1a8dd7"
+  },
+  "lieferung": {
+    "pfad": "research/v029_patch16/stand_20261229_02/delivery",
+    "manifest_sha256": "29BD59AE1BD320273727DC69517CA26D6D643FCB5479169CE0389222A3E4BEFC",
+    "dateien": 24
+  },
+  "vorhandene_werte_unveraendert": true,
+  "neue_kennungen": {
+    "charaktere": [],
+    "arks": [
+      "ARK_FAR_SIDE_OF_THE_MOON",
+      "ARK_CRIME_AND_PUNISHMENT"
+    ],
+    "sets": [],
+    "stats": [],
+    "modulformen": [],
+    "konsolenmasken": [],
+    "profile": []
+  },
+  "zusatzangaben": {},
+  "entscheidungen": {
+    "schadensformel": "unverändert gegenüber 1.5",
+    "leistungszweige": "Stand 1.4, für 1.6 nicht nachgeprüft",
+    "fehlende_angaben": "unbekannt, sperren nichts"
+  },
+  "erwartet": {
+    "zielwerte": 192,
+    "zielwerte_neu": 0,
+    "zielwerte_gleich": 0,
+    "zielwerte_geaendert": 0,
+    "profile": 32,
+    "profile_ohne_zielwerte": [
+      "BUILD_BLACKBIRD_TBD",
+      "BUILD_LINKO_TBD"
+    ],
+    "charaktere": 27,
+    "arks_im_paket": 5,
+    "leistungszweige": 74,
+    "konsolen": 27,
+    "ark_typ_zeilen": 53
+  },
+  "kontrollwerte": {
+    "hinweis": "Vom Werkzeug nicht ausgewertet. Mit dem 2D-5-Werkzeug und der Korrektur H01 von Review zweimal bytegleich gebaut.",
+    "payload_sha256": "203A599532202A5E158A6041651AECB12E9C8A956A683A7194495D1DD21548B5",
+    "gleichwertiger_stand_payload_sha256": "A06BE25D00147C776EBDE63FC6A531F267F99032CF013CB015AFABEE01C1270A",
+    "namen": {
+      "gesamt": 132,
+      "de": 66,
+      "en": 66,
+      "arks": 54,
+      "sets": 12
+    },
+    "arks_gesamt_in_der_app": 54,
+    "assets_sha256": {
+      "catalog.json": "E8966D459E110A5656E63A39BBE277B285F85177C3F14802D7F65549B2404C91",
+      "inventory/catalogue_evidence.json": "805E65445619D604925A40979BDF085F8C85697F6BBC135F5E182A81F52E7E93",
+      "character_ark_types.json": "D9646008E1390DDF77031CB6F4004D726B25E84459F3CA947C4F21440101FB5B",
+      "console/console_geometry.json": "50BB7D44DF430EA8587E77779E48E4419E21B024963661DB1FFDD8DDAA59623E"
+    }
+  }
+}

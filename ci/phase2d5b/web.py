@@ -1,0 +1,356 @@
+"""Hosted browsers: real approved names, content heights, persistence and keyboard."""
+
+import base64, json, os, sys, traceback, time
+from pathlib import Path
+from copy import deepcopy
+
+assert os.environ.get('GITHUB_ACTIONS') == 'true'
+r = Path.cwd()
+sys.path[:0] = [str(r / 'tools'), str(r / 'src'), str(r / 'tests')]
+source = r / 'tools/test_web_browser.py'
+prefix = source.read_text(encoding='utf-8').split(
+    '\ntry:\n    prevent_test_driver_style_injection()', 1
+)[0]
+sys.argv = [
+    str(source),
+    'build/web-ci',
+    'build/d5b_web',
+    'build/native-web-reference.json',
+]
+ns = {'__file__': str(source), '__name__': '_d5b_web'}
+exec(compile(prefix, str(source), 'exec'), ns)
+ns['prevent_test_driver_style_injection']()
+out = ns['out']
+results = []
+failure = None
+from test_2d5b_data_and_roundtrip import records, APPROVAL
+from nte_gear_optimizer_app import (
+    comparison_storage as S,
+    console_plans as C,
+    console_transfer as T,
+)
+from nte_gear_optimizer_app.inventory_codec import export_chunks
+from nte_gear_optimizer_app.inventory_store import InventoryStore
+from nte_gear_optimizer_app.legacy_reference import load_extended_catalog
+from nte_gear_optimizer_app.viewmodel import ComparisonViewModel
+from nte_gear_optimizer_app.game_names import name_pair
+from d1_prepare_fixture import prepare
+
+catalog = load_extended_catalog()
+version = ns['metadata']['app_version']
+rows, stamp = records()
+# Approved long names only; synthetic piece ownership and values.
+long_names = [
+    'Die Guten, die Schlechten und die Bitteren',
+    'Der Regen, der die Welt erschütterte',
+    'Purpur: Zwillingsschmetterlinge',
+]
+f = r / 'tests/fixtures/inventory_2c2/inventory_examples'
+for i, name in enumerate(long_names, 50):
+    n = next(
+        n
+        for n in catalog['Names']
+        if n['DisplayName'] == name and n['Language'] == 'de'
+    )
+    row = json.loads(
+        (
+            f / ('03_ark.json' if n['ObjectKind'] == 'ARK' else '02_cartridge.json')
+        ).read_bytes()
+    )['records'][0]
+    row['id'] = f'00000000-0000-4000-8000-{i:012d}'
+    row['ark_id' if n['ObjectKind'] == 'ARK' else 'set_id']['value'] = n['ObjectID']
+    row['data_stamp'] = deepcopy(stamp)
+    rows.append(S.seal(row))
+gallery = out / 'native_gallery'
+native = InventoryStore(gallery, catalog, version)
+plan = native.plan_import(export_chunks(rows, stamp, version)[0])
+assert not plan['rejected'] and not plan['deferred'], plan
+native.apply_import(plan, {})
+exports = native.export()
+vm = ComparisonViewModel(catalog)
+vm.choose_character('AKANE')
+vm.choose_ark('ARK_RAVENOUS_BLADE')
+comp = S.make_record(vm, 'Synthetic comparison', stamp)
+comparison = S.canonical(S.envelope([comp], stamp, version))
+plans = [C.new_plan('AKANE', 'Synthetic plan')]
+plan_payload = T.encode(plans).decode()
+many = out / 'native2000'
+prepare(many)
+bulk = InventoryStore(many, catalog, version).load()
+bulk_payloads = bulk.export()
+bulk_ids = [row['id'] for row in bulk.records]
+
+
+def rpc(page, **msg):
+    return page.evaluate('async m=>await window.__nte_rpc(m)', msg)['payload']
+
+
+def imp(page, payload):
+    return rpc(
+        page,
+        op='store_import',
+        type='inventory',
+        payload_b64=base64.b64encode(payload).decode(),
+    )
+
+
+def files(page):
+    return page.evaluate(
+        "async()=>{await window.__nte_idle();const m=await import('./database.js');const db=await m.openDatabase();const f=await m.readFiles(db);db.close();return f;}"
+    )
+
+
+def check_cards(page, selector):
+    return page.locator(selector).evaluate_all(
+        "es=>es.map(e=>{const b=e.getBoundingClientRect();return {height:b.height,scroll:e.scrollHeight,client:e.clientHeight,text:e.textContent,children:[...e.querySelectorAll('strong,small,.inventory-card-main')].map(c=>{const a=c.getBoundingClientRect();return a.left>=b.left-1&&a.right<=b.right+1&&a.top>=b.top-1&&a.bottom<=b.bottom+1;})};})"
+    )
+
+
+try:
+    with ns['sync_playwright']() as pw:
+        for browser_name in ('chromium', 'webkit'):
+            browser = getattr(pw, browser_name).launch()
+            context = browser.new_context(
+                viewport={'width': 412, 'height': 860}, has_touch=True
+            )
+            errors = []
+            ns['listen'](context, browser_name, errors)
+            page = context.new_page()
+            page.goto(ns['origin'] + '/')
+            ns['ready'](page)
+            for payload in exports:
+                imp(page, payload)
+            rpc(
+                page,
+                op='store_import',
+                type='comparisons',
+                payload_b64=base64.b64encode(comparison).decode(),
+            )
+            rpc(page, op='store_console_import', text=plan_payload)
+            language_exports = []
+            for language in ('de', 'en'):
+                rpc(page, op='store_game_names', language=language)
+                inv = rpc(page, op='store_export', type='inventory')['files']
+                language_exports.append(inv)
+                for data in inv:
+                    checked = InventoryStore(
+                        out / f'return_{browser_name}_{language}', catalog, version
+                    )
+                    preview = checked.plan_import(data)
+                    assert not preview['rejected'] and not preview['deferred']
+                    checked.apply_import(preview, {})
+                    assert checked.export() == [p.encode() for p in inv]
+                assert inv == [p.decode() for p in exports]
+                before = files(page)
+                for payload in exports:
+                    imp(page, payload)
+                assert files(page) == before, (
+                    'Repeated identical inventory import wrote files'
+                )
+                before = files(page)
+                rpc(page, op='store_console_import', text=plan_payload)
+                assert files(page) == before, (
+                    'Repeated identical plan import wrote files'
+                )
+                assert (
+                    json.loads(rpc(page, op='store_console_export')['files'][0])[
+                        'plans'
+                    ]
+                    == plans
+                )
+            assert language_exports[0] == language_exports[1]
+            exported = rpc(page, op='store_export', type='comparisons')['files'][0]
+            rpc(
+                page,
+                op='store_import',
+                type='comparisons',
+                payload_b64=base64.b64encode(comparison).decode(),
+            )
+            after = json.loads(
+                rpc(page, op='store_export', type='comparisons')['files'][0]
+            )['records']
+            assert (
+                after[0]['state'] == comp['state']
+                and after[1]['state'] == comp['state']
+            )
+            assert after[1]['name'] == 'Synthetic comparison (2)'
+            page.reload()
+            ns['ready'](page)
+            assert (
+                len(
+                    json.loads(
+                        rpc(page, op='store_export', type='comparisons')['files'][0]
+                    )['records']
+                )
+                == 2
+            )
+            rpc(page, op='store_game_names', language='de')
+            for width, height in ((412, 860), (1280, 800)):
+                for large in (False, True):
+                    page.set_viewport_size({'width': width, 'height': height})
+                    page.evaluate(
+                        '(v)=>document.documentElement.classList.toggle("font-large",v)',
+                        large,
+                    )
+                    page.locator('#library').click()
+                    dialog = page.locator('#library-dialog')
+                    dialog.get_by_role('button', name='Inventar', exact=True).click()
+                    for kind, label in [('ARK', 'Arks'), ('CARTRIDGE', 'Kassetten')]:
+                        dialog.get_by_role('button', name=label, exact=True).click()
+                        ns['until'](
+                            page,
+                            'document.querySelector("#inventory-list button.inventory-card")!==null',
+                        )
+                        page.wait_for_timeout(150)
+                        cards = check_cards(
+                            page, '#inventory-list button.inventory-card'
+                        )
+                        assert all(
+                            c['scroll'] <= c['client'] + 2 and all(c['children'])
+                            for c in cards
+                        ), cards
+                        text = ' '.join(c['text'] for c in cards)
+                        for name in long_names:
+                            n = next(
+                                n for n in catalog['Names'] if n['DisplayName'] == name
+                            )
+                            if (kind == 'ARK') == (n['ObjectKind'] == 'ARK'):
+                                # Keyboard finds any row outside the first viewport, including full title.
+                                index = rpc(
+                                    page,
+                                    op='store_inventory_index',
+                                    kind=kind,
+                                    archived=False,
+                                )['rows']
+                                target = next(
+                                    row for row in index if name in row['label']
+                                )
+                                page.locator('#inventory-list').evaluate(
+                                    '(e,id)=>e.virtualFocus(id)', target['id']
+                                )
+                                page.wait_for_timeout(100)
+                                assert (
+                                    name in page.locator('#inventory-list').inner_text()
+                                )
+                                cards = check_cards(
+                                    page, '#inventory-list button.inventory-card'
+                                )
+                                assert all(
+                                    c['scroll'] <= c['client'] + 2
+                                    and all(c['children'])
+                                    for c in cards
+                                ), cards
+                        page.screenshot(
+                            path=str(
+                                out / f'{browser_name}_{width}_{large}_{kind}.png'
+                            ),
+                            full_page=True,
+                        )
+                    page.locator('#close-library').click()
+            # Bulk modules use the real typed index, pool and keyboard; names stay sourced.
+            for payload in bulk_payloads:
+                imp(page, payload)
+            for width, height, large, target in (
+                (412, 860, False, 2),
+                (412, 860, True, 1),
+                (1280, 800, False, 3),
+                (1280, 800, True, 2),
+            ):
+                page.set_viewport_size({'width': width, 'height': height})
+                page.evaluate(
+                    '(v)=>document.documentElement.classList.toggle("font-large",v)',
+                    large,
+                )
+                page.locator('#library').click()
+                page.get_by_role('button', name='Konsole', exact=True).click()
+                page.wait_for_timeout(200)
+                listing = page.locator('#console-list')
+                listing.focus()
+                listing.press('Home')
+                page.wait_for_timeout(100)
+                metrics = listing.evaluate(
+                    "e=>{const b=e.getBoundingClientRect();return {list:b.toJSON(),viewport:innerHeight,cards:[...e.querySelectorAll('button.inventory-card')].map(c=>c.getBoundingClientRect().toJSON())};}"
+                )
+                complete = [
+                    c
+                    for c in metrics['cards']
+                    if c['top'] >= metrics['list']['top'] - 1
+                    and c['bottom'] <= min(metrics['list']['bottom'], height) + 1
+                ]
+                assert len(complete) >= target, (
+                    browser_name,
+                    width,
+                    large,
+                    target,
+                    metrics,
+                )
+                checks = check_cards(page, '#console-list button.inventory-card')
+                assert all(
+                    c['scroll'] <= c['client'] + 2 and all(c['children'])
+                    for c in checks
+                ), checks
+                assert listing.locator('button').count() < 30
+                started = time.perf_counter()
+                for _ in range(999):
+                    listing.press('ArrowDown')
+                ns['until'](
+                    page,
+                    'document.querySelector("#console-list").dataset.activeId==='
+                    + json.dumps(bulk_ids[999]),
+                )
+                page.screenshot(
+                    path=str(out / f'{browser_name}_{width}_{large}_CONSOLE.png'),
+                    full_page=True,
+                )
+                results.append(
+                    {
+                        'case': 'CONSOLE_CONTENT_HEIGHT_AND_1000TH_KEYBOARD',
+                        'browser': browser_name,
+                        'width': width,
+                        'large': large,
+                        'complete_modules': len(complete),
+                        'heights': [c['height'] for c in metrics['cards']],
+                        'keyboard_999_ms': (time.perf_counter() - started) * 1000,
+                        'status': 'PASS',
+                    }
+                )
+                page.locator('#close-library').click()
+            assert not errors, errors
+            results.append(
+                {
+                    'case': 'SYNTHETIC_OLD_STAMP_ROUNDTRIPS_DE_EN',
+                    'browser': browser_name,
+                    'inventory_export_byte_equal': True,
+                    'plan_reimport_no_write': True,
+                    'comparison_copy_preserved': True,
+                    'status': 'PASS',
+                }
+            )
+            context.close()
+            browser.close()
+except Exception:
+    failure = traceback.format_exc()
+    try:
+        page.screenshot(path=str(out / 'failure.png'), full_page=True)
+    except Exception:
+        pass
+finally:
+    (out / 'RESULT.json').write_text(
+        json.dumps(
+            {
+                'status': 'FAIL' if failure else 'PASS',
+                'results': results,
+                'failure': failure,
+            },
+            ensure_ascii=False,
+            indent=2,
+        )
+        + '\n',
+        encoding='utf-8',
+        newline='\n',
+    )
+    (out / 'NETWORK.json').write_text(
+        json.dumps(ns['network'], indent=2) + '\n', encoding='utf-8', newline='\n'
+    )
+    ns['server'].shutdown()
+assert failure is None, failure

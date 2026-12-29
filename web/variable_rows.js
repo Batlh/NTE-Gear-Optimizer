@@ -1,0 +1,29 @@
+// Content-sized recycled rows. Measurements are presentation only, never item data.
+import {virtualKeyboard} from './virtual_keyboard.js';
+export function variableRows(container,rows,{render,activate,rowClass='inventory-row'}){
+ const table=document.createElement('table'),body=document.createElement('tbody');table.className='virtual-table';table.append(body);container.append(table);
+ const gap=()=>{const tr=document.createElement('tr'),td=document.createElement('td');td.className='virtual-gap';tr.append(td);return {tr,td};};
+ const top=gap(),bottom=gap(),pool=[],heights=rows.map(()=>128);let prefix=[],scheduled=false,painting=false;
+ function offsets(){prefix=[0];for(const h of heights)prefix.push(prefix.at(-1)+h);}
+ function bounds(i){return [prefix[i],prefix[i+1]];}
+ function at(y){let lo=0,hi=rows.length;while(lo<hi){const mid=(lo+hi)>>1;if(prefix[mid+1]<=y)lo=mid+1;else hi=mid;}return Math.min(lo,Math.max(0,rows.length-1));}
+ offsets();
+ const keyboard=virtualKeyboard(container,rows,{height:128,bounds,paint:()=>paint(),activate});
+ function schedule(){if(scheduled)return;scheduled=true;requestAnimationFrame(()=>{scheduled=false;paint();});}
+ function paint(){if(painting)return;painting=true;keyboard.beforePaint();
+  try{for(let pass=0;pass<4;pass++){
+   const anchor=at(container.scrollTop),anchorOffset=container.scrollTop-prefix[anchor];
+   const first=Math.max(0,anchor-2),last=Math.min(rows.length,at(container.scrollTop+container.clientHeight)+4),size=last-first;
+   while(pool.length<size){const tr=document.createElement('tr'),td=document.createElement('td'),button=document.createElement('button');tr.className=rowClass;td.append(button);tr.append(td);pool.push({tr,button});}
+   for(let i=0;i<size;i++){const entry=pool[i],row=rows[first+i];if(entry.button.dataset.id!==row.id){entry.button.dataset.id=row.id;render(entry.button,row);}}
+   top.td.setAttribute('height',String(prefix[first]));bottom.td.setAttribute('height',String(prefix.at(-1)-prefix[last]));
+   body.replaceChildren(top.tr,...pool.slice(0,size).map(p=>p.tr),bottom.tr);
+   let changed=false;for(let i=0;i<size;i++){const measured=Math.ceil(pool[i].tr.getBoundingClientRect().height);if(measured>0&&measured!==heights[first+i]){heights[first+i]=measured;changed=true;}}
+   if(!changed)break;offsets();container.scrollTop=prefix[anchor]+anchorOffset;if(pass===3)schedule();
+  }}finally{painting=false;keyboard.afterPaint();}
+ }
+ container.onscroll=schedule;paint();
+ let width=container.clientWidth;
+ const observer=new ResizeObserver(()=>{if(!container.isConnected){observer.disconnect();return;}if(width!==container.clientWidth){width=container.clientWidth;heights.fill(128);offsets();}schedule();});observer.observe(container);
+ return {paint,bounds};
+}

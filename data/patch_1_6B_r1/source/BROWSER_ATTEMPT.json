@@ -1,0 +1,9 @@
+{
+  "RecordedAtUTC": "2026-12-29T16:19:05.940115+00:00",
+  "RequestedURL": "https://www.ntebuild.com/arcs",
+  "Intent": "Find Far Side of the Moon and inspect Mixing1–5 once",
+  "Result": "BROWSER_UNAVAILABLE_BEFORE_NAVIGATION",
+  "ObservedMixingTabs": false,
+  "NewValues": [],
+  "Disposition": "LEAVE_MIXING2_TO5_UNVERIFIED_NO_BYPASS"
+}

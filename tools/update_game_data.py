@@ -765,8 +765,10 @@ def compile_data(base, source, approval):
         name_rows = []
         name_keys = {}
         objects = {
-            'ARK': {r['ArkID'] for r in current_arks},
-            'SET': {r['SetID'] for r in current_sets},
+            'ARK': {r['ArkID'] for r in current_arks}
+            | {r['ArkID'] for r in evidence.get('legacy_arks', [])},
+            'SET': {r['SetID'] for r in current_sets}
+            | {r['SetID'] for r in evidence.get('legacy_sets', [])},
             'CHARACTER': characters,
         }
         languages = {'de', 'en', 'fr', 'es', 'ru', 'ja', 'ko', 'zh-Hans', 'zh-Hant'}

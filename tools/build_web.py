@@ -57,6 +57,7 @@ def build(destination, runtime_archive, *, ci=False):
         'library.js',
         'console.js',
         'virtual_keyboard.js',
+        'variable_rows.js',
     ):
         shutil.copyfile(ROOT / 'web' / name, destination / name)
     commit = subprocess.check_output(

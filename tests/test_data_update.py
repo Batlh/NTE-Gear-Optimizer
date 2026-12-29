@@ -531,7 +531,7 @@ def test_2d5_rebuild_matches_delivered_bytes(current):
     for key, name in M.FILES.items():
         assert (
             M.encoded(current[key])
-            == (ROOT / 'src/nte_gear_optimizer_app/assets' / name).read_bytes()
+            == (ROOT / 'tests/fixtures/data_update_2d5_assets' / name).read_bytes()
         )
 
 

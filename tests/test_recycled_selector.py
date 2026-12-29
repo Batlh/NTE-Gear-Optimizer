@@ -187,14 +187,21 @@ def test_current_app_constructor_and_selection_use_approved_unfiltered_catalog()
         namespace,
     )
     instance = namespace['ComparisonApp']()
-    assert len(instance.vm.catalog['Arks']) == 52
+    import json
+    from pathlib import Path
+
+    approval = json.loads(
+        (Path(__file__).parents[1] / 'data/patch_1_6B_r1/approval.json').read_bytes()
+    )
+    expected_arks = approval['kontrollwerte']['arks_gesamt_in_der_app']
+    assert len(instance.vm.catalog['Arks']) == expected_arks
     for character in [None] + [
         r['CharacterID'] for r in instance.vm.catalog['Characters']
     ]:
         rows, status = filter_arks(
             instance.vm.catalog['Arks'], character, instance.character_ark_type_mappings
         )
-        assert rows and (status == 'SOURCED_TYPE_FILTER' or len(rows) == 52)
+        assert rows and (status == 'SOURCED_TYPE_FILTER' or len(rows) == expected_arks)
         for row in rows:
             shown = ark_display_name(row)
             from nte_gear_optimizer_app.ark_types import canonical_type

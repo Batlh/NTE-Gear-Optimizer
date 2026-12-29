@@ -1,4 +1,4 @@
-import {virtualKeyboard} from './virtual_keyboard.js';
+import {variableRows} from './variable_rows.js';
 // Presentation and pointer transport only. Python layout() authorizes every placement.
 export class ConsolePlanner {
  constructor(library){this.l=library;this.data=null;this.drag=null;this.generation=0;this.renderGeneration=0;this.skipClick=false;
@@ -46,14 +46,7 @@ export class ConsolePlanner {
   this.button('Zur Übersicht',async()=>{await this.command('leave');this.data=null;l.body.classList.remove('console-page');l.menu();},l.body);
   this.restoreView(view);
  }
- virtualRows(container,rows){const table=this.node('table','',container,'virtual-table'),body=this.node('tbody','',table),top=this.node('tr','',body),topCell=this.node('td','',top,'virtual-gap'),bottom=this.node('tr','',body),bottomCell=this.node('td','',bottom,'virtual-gap');const height=parseFloat(getComputedStyle(container).getPropertyValue('--console-row-height'))||96;let first=-1;const pool=[];
-  const keyboard=virtualKeyboard(container,rows,{height,paint:()=>{first=-1;paint();},activate:row=>this.run('select',{id:row.id})});
-  const paint=()=>{const begin=Math.max(0,Math.floor(container.scrollTop/height)-2),size=Math.max(0,Math.min(rows.length-begin,Math.ceil(container.clientHeight/height)+5));if(first===begin)return;keyboard.beforePaint();first=begin;
-   while(pool.length<size){const tr=document.createElement('tr'),td=document.createElement('td'),button=document.createElement('button');tr.className='console-module-row';td.append(button);tr.append(td);pool.push({tr,button});}
-   for(let i=0;i<size;i++){const entry=pool[i],row=rows[begin+i];if(entry.button.dataset.id!==row.id){entry.button.dataset.id=row.id;entry.button.replaceChildren();if(row.card){this.l.cardContents(entry.button,row.card);}else{this.shape(entry.button,row.shape_id);this.node('span',row.label,entry.button);}entry.button.onclick=e=>{if(e.pointerType==='mouse'&&performance.now()<(this.suppressListClickUntil||0))return;this.run('select',{id:row.id});};entry.button.onpointerdown=e=>{if(e.pointerType==='mouse')this.down(e,null,entry.button,row.id);};entry.button.onpointermove=e=>this.move(e);entry.button.onpointerup=e=>this.up(e);entry.button.onpointercancel=()=>this.cancel();entry.button.onlostpointercapture=()=>{if(this.drag&&!this.drag.finishing)this.cancel();};}}
-   topCell.setAttribute('height',String(begin*height));bottomCell.setAttribute('height',String(Math.max(0,rows.length-begin-size)*height));body.replaceChildren(top,...pool.slice(0,size).map(p=>p.tr),bottom);keyboard.afterPaint();
-  };let scheduled=false;container.onscroll=()=>{if(!scheduled){scheduled=true;requestAnimationFrame(()=>{scheduled=false;paint();});}};paint();
- }
+ virtualRows(container,rows){return variableRows(container,rows,{rowClass:'console-module-row',activate:row=>this.run('select',{id:row.id}),render:(button,row)=>{button.replaceChildren();if(row.card){this.l.cardContents(button,row.card);}else{button.className='';this.shape(button,row.shape_id);this.node('span',row.label,button);}button.onclick=e=>{if(e.pointerType==='mouse'&&performance.now()<(this.suppressListClickUntil||0))return;this.run('select',{id:row.id});};button.onpointerdown=e=>{if(e.pointerType==='mouse')this.down(e,null,button,row.id);};button.onpointermove=e=>this.move(e);button.onpointerup=e=>this.up(e);button.onpointercancel=()=>this.cancel();button.onlostpointercapture=()=>{if(this.drag&&!this.drag.finishing)this.cancel();};}});}
  shape(parent,id){const source=this.data.shapes.find(s=>s.id===id);if(!source)return;const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 5 5');svg.setAttribute('class','console-shape');svg.setAttribute('aria-hidden','true');for(const [r,c]of source.cells){const rect=document.createElementNS(ns,'rect');rect.setAttribute('x',c-1);rect.setAttribute('y',r-1);rect.setAttribute('width','.9');rect.setAttribute('height','.9');svg.append(rect);}parent.append(svg);}
  async down(e,placed,target,listID=null){if(e.button!==0&&e.pointerType==='mouse')return;if(this.drag){this.cancel();return;}const id=listID||placed?.item_id||this.data.selected;if(!id)return;
   const generation=++this.generation,rect=this.board.getBoundingClientRect(),unit=rect.width/5;

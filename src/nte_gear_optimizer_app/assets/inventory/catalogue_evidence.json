@@ -939,6 +939,24 @@
   },
   "current_arks": [
     {
+      "ArkID": "ARK_CRIME_AND_PUNISHMENT",
+      "ArkName": "Crime and Punishment",
+      "ArkType": "Gas",
+      "BaseATK": "570",
+      "DataStatus": "COMMUNITY_SOURCE_OBSERVATION",
+      "EvidenceClass": "COMMUNITY_GUIDE_DATA",
+      "Level": "80",
+      "LevelContext": "SOURCE_MAX_LEVEL_80_ASCENSION_UNSPECIFIED",
+      "Rarity": "S",
+      "ReleaseStatus": "IN_GAME_1_6_CONFIRMED",
+      "RetrievedAtUTC": "2026-12-29T15:37:40Z",
+      "SecondaryStatID": "STAT_CRIT_RATE",
+      "SecondaryValue": "24",
+      "SourceID": "N16_IV_1",
+      "SourcePatch": "SOURCE_PATCH_NOT_STATED",
+      "Unit": "PERCENT_POINTS"
+    },
+    {
       "ArkID": "ARK_DOTTED_HORIZON",
       "ArkName": "Dotted Horizon",
       "ArkType": "Plasma",
@@ -991,6 +1009,24 @@
       "SecondaryValue": "24",
       "SourceID": "PW_ARCS",
       "SourcePatch": "UNVERIFIED",
+      "Unit": "PERCENT_POINTS"
+    },
+    {
+      "ArkID": "ARK_FAR_SIDE_OF_THE_MOON",
+      "ArkName": "Far Side of the Moon",
+      "ArkType": "Liquid",
+      "BaseATK": "570",
+      "DataStatus": "COMMUNITY_SOURCE_OBSERVATION",
+      "EvidenceClass": "COMMUNITY_GUIDE_DATA",
+      "Level": "80",
+      "LevelContext": "SOURCE_MAX_LEVEL_80_ASCENSION_UNSPECIFIED",
+      "Rarity": "S",
+      "ReleaseStatus": "IN_GAME_1_6_CONFIRMED",
+      "RetrievedAtUTC": "2026-12-29T15:37:40Z",
+      "SecondaryStatID": "STAT_CRIT_DMG",
+      "SecondaryValue": "48",
+      "SourceID": "N16_IV_0",
+      "SourcePatch": "SOURCE_PATCH_NOT_STATED",
       "Unit": "PERCENT_POINTS"
     }
   ],
@@ -1604,7 +1640,7 @@
     "STAT_UNIVERSAL_DMG"
   ],
   "package_patch": "1.6",
-  "package_payload_sha256": "a06be25d00147c776ebde63fc6a531f267f99032cf013cb015afabee01c1270a",
+  "package_payload_sha256": "203a599532202a5e158a6041651aecb12e9c8a956a683a7194495d1dd21548b5",
   "patch15_arks": [
     {
       "ArkID": "ARK_ECHOES_ON_HOLD",
@@ -1737,6 +1773,13 @@
       "Status": "ACTIVE"
     },
     {
+      "CanonicalID": "ARK_CRIME_AND_PUNISHMENT",
+      "Definition": "Review-approved identity",
+      "IDType": "ARK",
+      "SourceArtifact": "MANIFEST.tsv",
+      "Status": "ACTIVE"
+    },
+    {
       "CanonicalID": "ARK_DANGEROUS_GAME",
       "Definition": "Canonical ark identifier",
       "IDType": "ARK",
@@ -1790,6 +1833,13 @@
       "Definition": "Canonical ark identifier",
       "IDType": "ARK",
       "SourceArtifact": "ark_effect_classification_working.tsv",
+      "Status": "ACTIVE"
+    },
+    {
+      "CanonicalID": "ARK_FAR_SIDE_OF_THE_MOON",
+      "Definition": "Review-approved identity",
+      "IDType": "ARK",
+      "SourceArtifact": "MANIFEST.tsv",
       "Status": "ACTIVE"
     },
     {

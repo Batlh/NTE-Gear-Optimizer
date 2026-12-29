@@ -1,0 +1,1447 @@
+{
+  "characters": [
+    {
+      "character_id": "ADLER",
+      "evidence": {
+        "BlockedCellsOneBased": "(1,3);(4,1);(4,5);(5,1);(5,5)",
+        "CharacterID": "ADLER",
+        "CharacterName": "Adler",
+        "CountercheckSourceID": "P16_PW_ADLER",
+        "CountercheckType": "1",
+        "CountercheckURL": "https://www.prydwen.gg/neverness-to-everness/characters/adler",
+        "CountercheckUTC": "2026-12-25T21:28:35.071011+00:00",
+        "EmptyReason": "Review-Beleg übernommen; unabhängige erneute Einzelprüfung im zugänglichen Quellenweg nicht abgeschlossen. Keine neue Spielbestätigung.",
+        "EvidenceStatus": "GUIDE_X2_NOT_CONFIRMED_IN_GAME",
+        "IdentityStatus": "EXISTING_ID",
+        "IndependentBlockedCellsStatus": "UNVERIFIED_NOT_RECHECKED",
+        "IndependentConsoleTypeStatus": "FRESH_SAME_PUBLISHER_MATCH",
+        "MaskID": "CONSOLE_MASK_TYPE_1",
+        "Note": "unveraendert gegen Research 2026-09-10; Icy Veins von Review neu gelesen",
+        "RecordedAtUTC": "2026-12-25T21:22:54Z",
+        "ResearchCharacterID": "CHAR_ADLER",
+        "SourceCells": "https://www.icy-veins.com/neverness-to-everness/console-tool",
+        "SourceCellsRead": "2026-12-22",
+        "SourceID": "P16_CONSOLE_REVIEW26",
+        "SourcePatch": "UNVERIFIED_FOR_1_6",
+        "SourceType": "https://www.prydwen.gg/neverness-to-everness/characters/adler",
+        "SourceTypeRead": "2026-09-10 (Research)",
+        "UsableCellCount": "20"
+      },
+      "mask_id": "CONSOLE_MASK_TYPE_1",
+      "name": "Adler",
+      "research_id": "CHAR_ADLER",
+      "source_file": "console_masks.tsv",
+      "source_sha256": "d787d56184e851a46ddb2f785a85e0b8b4d0d9b6c30ffbc838d2c97d1b74fdcf"
+    },
+    {
+      "character_id": "AKANE",
+      "evidence": {
+        "BlockedCellsOneBased": "(1,1);(1,2);(1,3);(1,4);(1,5)",
+        "CharacterID": "AKANE",
+        "CharacterName": "Akane Rin",
+        "CountercheckSourceID": "P16_PW_AKANE",
+        "CountercheckType": "2",
+        "CountercheckURL": "https://www.prydwen.gg/neverness-to-everness/characters/akane-rin",
+        "CountercheckUTC": "2026-12-25T21:24:34.155842+00:00",
+        "EmptyReason": "Review-Beleg übernommen; unabhängige erneute Einzelprüfung im zugänglichen Quellenweg nicht abgeschlossen. Keine neue Spielbestätigung.",
+        "EvidenceStatus": "GUIDE_X2_NOT_CONFIRMED_IN_GAME",
+        "IdentityStatus": "EXISTING_ID",
+        "IndependentBlockedCellsStatus": "UNVERIFIED_NOT_RECHECKED",
+        "IndependentConsoleTypeStatus": "FRESH_SAME_PUBLISHER_MATCH",
+        "MaskID": "CONSOLE_MASK_TYPE_2",
+        "Note": "NEU, beide Quellen von Review gelesen",
+        "RecordedAtUTC": "2026-12-25T21:22:54Z",
+        "ResearchCharacterID": "CHAR_AKANE_RIN",
+        "SourceCells": "https://www.icy-veins.com/neverness-to-everness/console-tool",
+        "SourceCellsRead": "2026-12-22",
+        "SourceID": "P16_CONSOLE_REVIEW26",
+        "SourcePatch": "UNVERIFIED_FOR_1_6",
+        "SourceType": "https://www.prydwen.gg/neverness-to-everness/characters/akane-rin",
+        "SourceTypeRead": "2026-12-22",
+        "UsableCellCount": "20"
+      },
+      "mask_id": "CONSOLE_MASK_TYPE_2",
+      "name": "Akane Rin",
+      "research_id": "CHAR_AKANE_RIN",
+      "source_file": "console_masks.tsv",
+      "source_sha256": "d787d56184e851a46ddb2f785a85e0b8b4d0d9b6c30ffbc838d2c97d1b74fdcf"
+    },
+    {
+      "character_id": "AURELIA",
+      "evidence": {
+        "BlockedCellsOneBased": "(1,5);(2,5);(3,3);(4,1);(5,1)",
+        "CharacterID": "AURELIA",
+        "CharacterName": "Aurelia",
+        "CountercheckSourceID": "P16_PW_AURELIA",
+        "CountercheckType": "4",
+        "CountercheckURL": "https://www.prydwen.gg/neverness-to-everness/characters/aurelia",
+        "CountercheckUTC": "2026-12-25T21:28:35.071011+00:00",
+        "EmptyReason": "Review-Beleg übernommen; unabhängige erneute Einzelprüfung im zugänglichen Quellenweg nicht abgeschlossen. Keine neue Spielbestätigung.",
+        "EvidenceStatus": "GUIDE_X2_NOT_CONFIRMED_IN_GAME",
+        "IdentityStatus": "EXISTING_ID",
+        "IndependentBlockedCellsStatus": "UNVERIFIED_NOT_RECHECKED",
+        "IndependentConsoleTypeStatus": "FRESH_SAME_PUBLISHER_MATCH",
+        "MaskID": "CONSOLE_MASK_TYPE_4",
+        "Note": "unveraendert gegen Research 2026-09-10; Icy Veins von Review neu gelesen",
+        "RecordedAtUTC": "2026-12-25T21:22:54Z",
+        "ResearchCharacterID": "CHAR_AURELIA",
+        "SourceCells": "https://www.icy-veins.com/neverness-to-everness/console-tool",
+        "SourceCellsRead": "2026-12-22",
+        "SourceID": "P16_CONSOLE_REVIEW26",
+        "SourcePatch": "UNVERIFIED_FOR_1_6",
+        "SourceType": "https://www.prydwen.gg/neverness-to-everness/characters/aurelia",
+        "SourceTypeRead": "2026-09-10 (Research)",
+        "UsableCellCount": "20"
+      },
+      "mask_id": "CONSOLE_MASK_TYPE_4",
+      "name": "Aurelia",
+      "research_id": "CHAR_AURELIA",
+      "source_file": "console_masks.tsv",
+      "source_sha256": "d787d56184e851a46ddb2f785a85e0b8b4d0d9b6c30ffbc838d2c97d1b74fdcf"
+    },
+    {
+      "character_id": "BAICANG",
+      "evidence": {
+        "BlockedCellsOneBased": "(1,1);(3,4);(4,3);(4,4);(5,5)",
+        "CharacterID": "BAICANG",
+        "CharacterName": "Baicang",
+        "CountercheckSourceID": "P16_PW_BAICANG",
+        "CountercheckType": "3",
+        "CountercheckURL": "https://www.prydwen.gg/neverness-to-everness/characters/baicang",
+        "CountercheckUTC": "2026-12-25T21:28:35.071011+00:00",
+        "EmptyReason": "Review-Beleg übernommen; unabhängige erneute Einzelprüfung im zugänglichen Quellenweg nicht abgeschlossen. Keine neue Spielbestätigung.",
+        "EvidenceStatus": "GUIDE_X2_NOT_CONFIRMED_IN_GAME",
+        "IdentityStatus": "EXISTING_ID",
+        "IndependentBlockedCellsStatus": "UNVERIFIED_NOT_RECHECKED",
+        "IndependentConsoleTypeStatus": "FRESH_SAME_PUBLISHER_MATCH",
+        "MaskID": "CONSOLE_MASK_TYPE_3",
+        "Note": "unveraendert gegen Research 2026-09-10; Icy Veins von Review neu gelesen",
+        "RecordedAtUTC": "2026-12-25T21:22:54Z",
+        "ResearchCharacterID": "CHAR_BAICANG",
+        "SourceCells": "https://www.icy-veins.com/neverness-to-everness/console-tool",
+        "SourceCellsRead": "2026-12-22",
+        "SourceID": "P16_CONSOLE_REVIEW26",
+        "SourcePatch": "UNVERIFIED_FOR_1_6",
+        "SourceType": "https://www.prydwen.gg/neverness-to-everness/characters/baicang",
+        "SourceTypeRead": "2026-09-10 (Research)",
+        "UsableCellCount": "20"
+      },
+      "mask_id": "CONSOLE_MASK_TYPE_3",
+      "name": "Baicang",
+      "research_id": "CHAR_BAICANG",
+      "source_file": "console_masks.tsv",
+      "source_sha256": "d787d56184e851a46ddb2f785a85e0b8b4d0d9b6c30ffbc838d2c97d1b74fdcf"
+    },
+    {
+      "character_id": "BLACKBIRD",
+      "evidence": {
+        "BlockedCellsOneBased": "(1,5);(2,5);(3,3);(4,1);(5,1)",
+        "CharacterID": "BLACKBIRD",
+        "CharacterName": "Blackbird",
+        "CountercheckSourceID": "P16_PW_BLACKBIRD",
+        "CountercheckType": "4",
+        "CountercheckURL": "https://www.prydwen.gg/neverness-to-everness/characters/blackbird",
+        "CountercheckUTC": "2026-12-25T21:24:34.155842+00:00",
+        "EmptyReason": "Review-Beleg übernommen; unabhängige erneute Einzelprüfung im zugänglichen Quellenweg nicht abgeschlossen. Keine neue Spielbestätigung.",
+        "EvidenceStatus": "GUIDE_X2_NOT_CONFIRMED_IN_GAME",
+        "IdentityStatus": "EXISTING_ID",
+        "IndependentBlockedCellsStatus": "UNVERIFIED_NOT_RECHECKED",
+        "IndependentConsoleTypeStatus": "FRESH_SAME_PUBLISHER_MATCH",
+        "MaskID": "CONSOLE_MASK_TYPE_4",
+        "Note": "NEU, beide Quellen von Review gelesen",
+        "RecordedAtUTC": "2026-12-25T21:22:54Z",
+        "ResearchCharacterID": "CHAR_BLACKBIRD",
+        "SourceCells": "https://www.icy-veins.com/neverness-to-everness/console-tool",
+        "SourceCellsRead": "2026-12-22",
+        "SourceID": "P16_CONSOLE_REVIEW26",
+        "SourcePatch": "UNVERIFIED_FOR_1_6",
+        "SourceType": "https://www.prydwen.gg/neverness-to-everness/characters/blackbird",
+        "SourceTypeRead": "2026-12-22",
+        "UsableCellCount": "20"
+      },
+      "mask_id": "CONSOLE_MASK_TYPE_4",
+      "name": "Blackbird",
+      "research_id": "CHAR_BLACKBIRD",
+      "source_file": "console_masks.tsv",
+      "source_sha256": "d787d56184e851a46ddb2f785a85e0b8b4d0d9b6c30ffbc838d2c97d1b74fdcf"
+    },
+    {
+      "character_id": "CHAOS",
+      "evidence": {
+        "BlockedCellsOneBased": "(1,1);(3,4);(4,3);(4,4);(5,5)",
+        "CharacterID": "CHAOS",
+        "CharacterName": "Chaos",
+        "CountercheckSourceID": "P16_PW_CHAOS",
+        "CountercheckType": "3",
+        "CountercheckURL": "https://www.prydwen.gg/neverness-to-everness/characters/chaos",
+        "CountercheckUTC": "2026-12-25T21:28:35.071011+00:00",
+        "EmptyReason": "Review-Beleg übernommen; unabhängige erneute Einzelprüfung im zugänglichen Quellenweg nicht abgeschlossen. Keine neue Spielbestätigung.",
+        "EvidenceStatus": "GUIDE_X2_NOT_CONFIRMED_IN_GAME",
+        "IdentityStatus": "EXISTING_ID",
+        "IndependentBlockedCellsStatus": "UNVERIFIED_NOT_RECHECKED",
+        "IndependentConsoleTypeStatus": "FRESH_SAME_PUBLISHER_MATCH",
+        "MaskID": "CONSOLE_MASK_TYPE_3",
+        "Note": "unveraendert gegen Research 2026-09-10; Icy Veins von Review neu gelesen",
+        "RecordedAtUTC": "2026-12-25T21:22:54Z",
+        "ResearchCharacterID": "CHAR_CHAOS",
+        "SourceCells": "https://www.icy-veins.com/neverness-to-everness/console-tool",
+        "SourceCellsRead": "2026-12-22",
+        "SourceID": "P16_CONSOLE_REVIEW26",
+        "SourcePatch": "UNVERIFIED_FOR_1_6",
+        "SourceType": "https://www.prydwen.gg/neverness-to-everness/characters/chaos",
+        "SourceTypeRead": "2026-09-10 (Research)",
+        "UsableCellCount": "20"
+      },
+      "mask_id": "CONSOLE_MASK_TYPE_3",
+      "name": "Chaos",
+      "research_id": "CHAR_CHAOS",
+      "source_file": "console_masks.tsv",
+      "source_sha256": "d787d56184e851a46ddb2f785a85e0b8b4d0d9b6c30ffbc838d2c97d1b74fdcf"
+    },
+    {
+      "character_id": "CHIZ",
+      "evidence": {
+        "BlockedCellsOneBased": "(1,1);(3,4);(4,3);(4,4);(5,5)",
+        "CharacterID": "CHIZ",
+        "CharacterName": "Chiz",
+        "CountercheckSourceID": "P16_PW_CHIZ",
+        "CountercheckType": "3",
+        "CountercheckURL": "https://www.prydwen.gg/neverness-to-everness/characters/chiz",
+        "CountercheckUTC": "2026-12-25T21:28:35.071011+00:00",
+        "EmptyReason": "Review-Beleg übernommen; unabhängige erneute Einzelprüfung im zugänglichen Quellenweg nicht abgeschlossen. Keine neue Spielbestätigung.",
+        "EvidenceStatus": "GUIDE_X2_NOT_CONFIRMED_IN_GAME",
+        "IdentityStatus": "EXISTING_ID",
+        "IndependentBlockedCellsStatus": "UNVERIFIED_NOT_RECHECKED",
+        "IndependentConsoleTypeStatus": "FRESH_SAME_PUBLISHER_MATCH",
+        "MaskID": "CONSOLE_MASK_TYPE_3",
+        "Note": "unveraendert gegen Research 2026-09-10; Icy Veins von Review neu gelesen",
+        "RecordedAtUTC": "2026-12-25T21:22:54Z",
+        "ResearchCharacterID": "CHAR_CHIZ",
+        "SourceCells": "https://www.icy-veins.com/neverness-to-everness/console-tool",
+        "SourceCellsRead": "2026-12-22",
+        "SourceID": "P16_CONSOLE_REVIEW26",
+        "SourcePatch": "UNVERIFIED_FOR_1_6",
+        "SourceType": "https://www.prydwen.gg/neverness-to-everness/characters/chiz",
+        "SourceTypeRead": "2026-09-10 (Research)",
+        "UsableCellCount": "20"
+      },
+      "mask_id": "CONSOLE_MASK_TYPE_3",
+      "name": "Chiz",
+      "research_id": "CHAR_CHIZ",
+      "source_file": "console_masks.tsv",
+      "source_sha256": "d787d56184e851a46ddb2f785a85e0b8b4d0d9b6c30ffbc838d2c97d1b74fdcf"
+    },
+    {
+      "character_id": "DAFFODILL",
+      "evidence": {
+        "BlockedCellsOneBased": "(1,5);(2,5);(3,3);(4,1);(5,1)",
+        "CharacterID": "DAFFODILL",
+        "CharacterName": "Daffodill",
+        "CountercheckSourceID": "P16_PW_DAFFODILL",
+        "CountercheckType": "4",
+        "CountercheckURL": "https://www.prydwen.gg/neverness-to-everness/characters/daffodil",
+        "CountercheckUTC": "2026-12-25T21:28:35.071011+00:00",
+        "EmptyReason": "Review-Beleg übernommen; unabhängige erneute Einzelprüfung im zugänglichen Quellenweg nicht abgeschlossen. Keine neue Spielbestätigung.",
+        "EvidenceStatus": "GUIDE_X2_NOT_CONFIRMED_IN_GAME",
+        "IdentityStatus": "EXISTING_ID",
+        "IndependentBlockedCellsStatus": "UNVERIFIED_NOT_RECHECKED",
+        "IndependentConsoleTypeStatus": "FRESH_SAME_PUBLISHER_MATCH",
+        "MaskID": "CONSOLE_MASK_TYPE_4",
+        "Note": "unveraendert gegen Research 2026-09-10; Icy Veins von Review neu gelesen",
+        "RecordedAtUTC": "2026-12-25T21:22:54Z",
+        "ResearchCharacterID": "CHAR_DAFFODILL",
+        "SourceCells": "https://www.icy-veins.com/neverness-to-everness/console-tool",
+        "SourceCellsRead": "2026-12-22",
+        "SourceID": "P16_CONSOLE_REVIEW26",
+        "SourcePatch": "UNVERIFIED_FOR_1_6",
+        "SourceType": "https://www.prydwen.gg/neverness-to-everness/characters/daffodil",
+        "SourceTypeRead": "2026-09-10 (Research)",
+        "UsableCellCount": "20"
+      },
+      "mask_id": "CONSOLE_MASK_TYPE_4",
+      "name": "Daffodill",
+      "research_id": "CHAR_DAFFODILL",
+      "source_file": "console_masks.tsv",
+      "source_sha256": "d787d56184e851a46ddb2f785a85e0b8b4d0d9b6c30ffbc838d2c97d1b74fdcf"
+    },
+    {
+      "character_id": "EDGAR",
+      "evidence": {
+        "BlockedCellsOneBased": "(1,1);(1,2);(1,3);(1,4);(1,5)",
+        "CharacterID": "EDGAR",
+        "CharacterName": "Edgar",
+        "CountercheckSourceID": "P16_PW_EDGAR",
+        "CountercheckType": "2",
+        "CountercheckURL": "https://www.prydwen.gg/neverness-to-everness/characters/edgar",
+        "CountercheckUTC": "2026-12-25T21:28:35.071011+00:00",
+        "EmptyReason": "Review-Beleg übernommen; unabhängige erneute Einzelprüfung im zugänglichen Quellenweg nicht abgeschlossen. Keine neue Spielbestätigung.",
+        "EvidenceStatus": "GUIDE_X2_NOT_CONFIRMED_IN_GAME",
+        "IdentityStatus": "EXISTING_ID",
+        "IndependentBlockedCellsStatus": "UNVERIFIED_NOT_RECHECKED",
+        "IndependentConsoleTypeStatus": "FRESH_SAME_PUBLISHER_MATCH",
+        "MaskID": "CONSOLE_MASK_TYPE_2",
+        "Note": "unveraendert gegen Research 2026-09-10; Icy Veins von Review neu gelesen",
+        "RecordedAtUTC": "2026-12-25T21:22:54Z",
+        "ResearchCharacterID": "CHAR_EDGAR",
+        "SourceCells": "https://www.icy-veins.com/neverness-to-everness/console-tool",
+        "SourceCellsRead": "2026-12-22",
+        "SourceID": "P16_CONSOLE_REVIEW26",
+        "SourcePatch": "UNVERIFIED_FOR_1_6",
+        "SourceType": "https://www.prydwen.gg/neverness-to-everness/characters/edgar",
+        "SourceTypeRead": "2026-09-10 (Research)",
+        "UsableCellCount": "20"
+      },
+      "mask_id": "CONSOLE_MASK_TYPE_2",
+      "name": "Edgar",
+      "research_id": "CHAR_EDGAR",
+      "source_file": "console_masks.tsv",
+      "source_sha256": "d787d56184e851a46ddb2f785a85e0b8b4d0d9b6c30ffbc838d2c97d1b74fdcf"
+    },
+    {
+      "character_id": "ELYMS",
+      "evidence": {
+        "BlockedCellsOneBased": "(1,5);(2,5);(3,3);(4,1);(5,1)",
+        "CharacterID": "ELYMS",
+        "CharacterName": "Elyms",
+        "CountercheckSourceID": "P16_PW_ELYMS",
+        "CountercheckType": "4",
+        "CountercheckURL": "https://www.prydwen.gg/neverness-to-everness/characters/elyms",
+        "CountercheckUTC": "2026-12-25T21:24:34.155842+00:00",
+        "EmptyReason": "Review-Beleg übernommen; unabhängige erneute Einzelprüfung im zugänglichen Quellenweg nicht abgeschlossen. Keine neue Spielbestätigung.",
+        "EvidenceStatus": "GUIDE_X2_NOT_CONFIRMED_IN_GAME",
+        "IdentityStatus": "EXISTING_ID",
+        "IndependentBlockedCellsStatus": "UNVERIFIED_NOT_RECHECKED",
+        "IndependentConsoleTypeStatus": "FRESH_SAME_PUBLISHER_MATCH",
+        "MaskID": "CONSOLE_MASK_TYPE_4",
+        "Note": "NEU, beide Quellen von Review gelesen",
+        "RecordedAtUTC": "2026-12-25T21:22:54Z",
+        "ResearchCharacterID": null,
+        "SourceCells": "https://www.icy-veins.com/neverness-to-everness/console-tool",
+        "SourceCellsRead": "2026-12-22",
+        "SourceID": "P16_CONSOLE_REVIEW26",
+        "SourcePatch": "UNVERIFIED_FOR_1_6",
+        "SourceType": "https://www.prydwen.gg/neverness-to-everness/characters/elyms",
+        "SourceTypeRead": "2026-12-22",
+        "UsableCellCount": "20"
+      },
+      "mask_id": "CONSOLE_MASK_TYPE_4",
+      "name": "Elyms",
+      "research_id": null,
+      "source_file": "console_masks.tsv",
+      "source_sha256": "d787d56184e851a46ddb2f785a85e0b8b4d0d9b6c30ffbc838d2c97d1b74fdcf"
+    },
+    {
+      "character_id": "EXE",
+      "evidence": {
+        "BlockedCellsOneBased": "(1,3);(4,1);(4,5);(5,1);(5,5)",
+        "CharacterID": "EXE",
+        "CharacterName": "Exe",
+        "CountercheckSourceID": "P16_PW_EXE",
+        "CountercheckType": "1",
+        "CountercheckURL": "https://www.prydwen.gg/neverness-to-everness/characters/exe",
+        "CountercheckUTC": "2026-12-25T21:24:34.155842+00:00",
+        "EmptyReason": "Review-Beleg übernommen; unabhängige erneute Einzelprüfung im zugänglichen Quellenweg nicht abgeschlossen. Keine neue Spielbestätigung.",
+        "EvidenceStatus": "GUIDE_X2_NOT_CONFIRMED_IN_GAME",
+        "IdentityStatus": "EXISTING_ID",
+        "IndependentBlockedCellsStatus": "UNVERIFIED_NOT_RECHECKED",
+        "IndependentConsoleTypeStatus": "FRESH_SAME_PUBLISHER_MATCH",
+        "MaskID": "CONSOLE_MASK_TYPE_1",
+        "Note": "NEU, beide Quellen von Review gelesen",
+        "RecordedAtUTC": "2026-12-25T21:22:54Z",
+        "ResearchCharacterID": null,
+        "SourceCells": "https://www.icy-veins.com/neverness-to-everness/console-tool",
+        "SourceCellsRead": "2026-12-22",
+        "SourceID": "P16_CONSOLE_REVIEW26",
+        "SourcePatch": "UNVERIFIED_FOR_1_6",
+        "SourceType": "https://www.prydwen.gg/neverness-to-everness/characters/exe",
+        "SourceTypeRead": "2026-12-22",
+        "UsableCellCount": "20"
+      },
+      "mask_id": "CONSOLE_MASK_TYPE_1",
+      "name": "Exe",
+      "research_id": null,
+      "source_file": "console_masks.tsv",
+      "source_sha256": "d787d56184e851a46ddb2f785a85e0b8b4d0d9b6c30ffbc838d2c97d1b74fdcf"
+    },
+    {
+      "character_id": "FADIA",
+      "evidence": {
+        "BlockedCellsOneBased": "(1,5);(2,5);(3,3);(4,1);(5,1)",
+        "CharacterID": "FADIA",
+        "CharacterName": "Fadia",
+        "CountercheckSourceID": "P16_PW_FADIA",
+        "CountercheckType": "4",
+        "CountercheckURL": "https://www.prydwen.gg/neverness-to-everness/characters/fadia",
+        "CountercheckUTC": "2026-12-25T21:28:35.071011+00:00",
+        "EmptyReason": "Review-Beleg übernommen; unabhängige erneute Einzelprüfung im zugänglichen Quellenweg nicht abgeschlossen. Keine neue Spielbestätigung.",
+        "EvidenceStatus": "GUIDE_X2_NOT_CONFIRMED_IN_GAME",
+        "IdentityStatus": "EXISTING_ID",
+        "IndependentBlockedCellsStatus": "UNVERIFIED_NOT_RECHECKED",
+        "IndependentConsoleTypeStatus": "FRESH_SAME_PUBLISHER_MATCH",
+        "MaskID": "CONSOLE_MASK_TYPE_4",
+        "Note": "unveraendert gegen Research 2026-09-10; Icy Veins von Review neu gelesen",
+        "RecordedAtUTC": "2026-12-25T21:22:54Z",
+        "ResearchCharacterID": "CHAR_FADIA",
+        "SourceCells": "https://www.icy-veins.com/neverness-to-everness/console-tool",
+        "SourceCellsRead": "2026-12-22",
+        "SourceID": "P16_CONSOLE_REVIEW26",
+        "SourcePatch": "UNVERIFIED_FOR_1_6",
+        "SourceType": "https://www.prydwen.gg/neverness-to-everness/characters/fadia",
+        "SourceTypeRead": "2026-09-10 (Research)",
+        "UsableCellCount": "20"
+      },
+      "mask_id": "CONSOLE_MASK_TYPE_4",
+      "name": "Fadia",
+      "research_id": "CHAR_FADIA",
+      "source_file": "console_masks.tsv",
+      "source_sha256": "d787d56184e851a46ddb2f785a85e0b8b4d0d9b6c30ffbc838d2c97d1b74fdcf"
+    },
+    {
+      "character_id": "HANIEL",
+      "evidence": {
+        "BlockedCellsOneBased": "(1,3);(4,1);(4,5);(5,1);(5,5)",
+        "CharacterID": "HANIEL",
+        "CharacterName": "Haniel",
+        "CountercheckSourceID": "P16_PW_HANIEL",
+        "CountercheckType": "1",
+        "CountercheckURL": "https://www.prydwen.gg/neverness-to-everness/characters/haniel",
+        "CountercheckUTC": "2026-12-25T21:28:35.071011+00:00",
+        "EmptyReason": "Review-Beleg übernommen; unabhängige erneute Einzelprüfung im zugänglichen Quellenweg nicht abgeschlossen. Keine neue Spielbestätigung.",
+        "EvidenceStatus": "GUIDE_X2_NOT_CONFIRMED_IN_GAME",
+        "IdentityStatus": "EXISTING_ID",
+        "IndependentBlockedCellsStatus": "UNVERIFIED_NOT_RECHECKED",
+        "IndependentConsoleTypeStatus": "FRESH_SAME_PUBLISHER_MATCH",
+        "MaskID": "CONSOLE_MASK_TYPE_1",
+        "Note": "unveraendert gegen Research 2026-09-10; Icy Veins von Review neu gelesen",
+        "RecordedAtUTC": "2026-12-25T21:22:54Z",
+        "ResearchCharacterID": "CHAR_HANIEL",
+        "SourceCells": "https://www.icy-veins.com/neverness-to-everness/console-tool",
+        "SourceCellsRead": "2026-12-22",
+        "SourceID": "P16_CONSOLE_REVIEW26",
+        "SourcePatch": "UNVERIFIED_FOR_1_6",
+        "SourceType": "https://www.prydwen.gg/neverness-to-everness/characters/haniel",
+        "SourceTypeRead": "2026-09-10 (Research)",
+        "UsableCellCount": "20"
+      },
+      "mask_id": "CONSOLE_MASK_TYPE_1",
+      "name": "Haniel",
+      "research_id": "CHAR_HANIEL",
+      "source_file": "console_masks.tsv",
+      "source_sha256": "d787d56184e851a46ddb2f785a85e0b8b4d0d9b6c30ffbc838d2c97d1b74fdcf"
+    },
+    {
+      "character_id": "HATHOR",
+      "evidence": {
+        "BlockedCellsOneBased": "(1,5);(2,5);(3,3);(4,1);(5,1)",
+        "CharacterID": "HATHOR",
+        "CharacterName": "Hathor",
+        "CountercheckSourceID": "P16_PW_HATHOR",
+        "CountercheckType": "4",
+        "CountercheckURL": "https://www.prydwen.gg/neverness-to-everness/characters/hathor",
+        "CountercheckUTC": "2026-12-25T21:28:35.071011+00:00",
+        "EmptyReason": "Review-Beleg übernommen; unabhängige erneute Einzelprüfung im zugänglichen Quellenweg nicht abgeschlossen. Keine neue Spielbestätigung.",
+        "EvidenceStatus": "GUIDE_X2_NOT_CONFIRMED_IN_GAME",
+        "IdentityStatus": "EXISTING_ID",
+        "IndependentBlockedCellsStatus": "UNVERIFIED_NOT_RECHECKED",
+        "IndependentConsoleTypeStatus": "FRESH_SAME_PUBLISHER_MATCH",
+        "MaskID": "CONSOLE_MASK_TYPE_4",
+        "Note": "unveraendert gegen Research 2026-09-10; Icy Veins von Review neu gelesen",
+        "RecordedAtUTC": "2026-12-25T21:22:54Z",
+        "ResearchCharacterID": "CHAR_HATHOR",
+        "SourceCells": "https://www.icy-veins.com/neverness-to-everness/console-tool",
+        "SourceCellsRead": "2026-12-22",
+        "SourceID": "P16_CONSOLE_REVIEW26",
+        "SourcePatch": "UNVERIFIED_FOR_1_6",
+        "SourceType": "https://www.prydwen.gg/neverness-to-everness/characters/hathor",
+        "SourceTypeRead": "2026-09-10 (Research)",
+        "UsableCellCount": "20"
+      },
+      "mask_id": "CONSOLE_MASK_TYPE_4",
+      "name": "Hathor",
+      "research_id": "CHAR_HATHOR",
+      "source_file": "console_masks.tsv",
+      "source_sha256": "d787d56184e851a46ddb2f785a85e0b8b4d0d9b6c30ffbc838d2c97d1b74fdcf"
+    },
+    {
+      "character_id": "HOTORI",
+      "evidence": {
+        "BlockedCellsOneBased": "(1,3);(4,1);(4,5);(5,1);(5,5)",
+        "CharacterID": "HOTORI",
+        "CharacterName": "Hotori",
+        "CountercheckSourceID": "P16_PW_HOTORI",
+        "CountercheckType": "1",
+        "CountercheckURL": "https://www.prydwen.gg/neverness-to-everness/characters/hotori",
+        "CountercheckUTC": "2026-12-25T21:28:35.071011+00:00",
+        "EmptyReason": "Review-Beleg übernommen; unabhängige erneute Einzelprüfung im zugänglichen Quellenweg nicht abgeschlossen. Keine neue Spielbestätigung.",
+        "EvidenceStatus": "GUIDE_X2_NOT_CONFIRMED_IN_GAME",
+        "IdentityStatus": "EXISTING_ID",
+        "IndependentBlockedCellsStatus": "UNVERIFIED_NOT_RECHECKED",
+        "IndependentConsoleTypeStatus": "FRESH_SAME_PUBLISHER_MATCH",
+        "MaskID": "CONSOLE_MASK_TYPE_1",
+        "Note": "unveraendert gegen Research 2026-09-10; Icy Veins von Review neu gelesen",
+        "RecordedAtUTC": "2026-12-25T21:22:54Z",
+        "ResearchCharacterID": "CHAR_HOTORI",
+        "SourceCells": "https://www.icy-veins.com/neverness-to-everness/console-tool",
+        "SourceCellsRead": "2026-12-22",
+        "SourceID": "P16_CONSOLE_REVIEW26",
+        "SourcePatch": "UNVERIFIED_FOR_1_6",
+        "SourceType": "https://www.prydwen.gg/neverness-to-everness/characters/hotori",
+        "SourceTypeRead": "2026-09-10 (Research)",
+        "UsableCellCount": "20"
+      },
+      "mask_id": "CONSOLE_MASK_TYPE_1",
+      "name": "Hotori",
+      "research_id": "CHAR_HOTORI",
+      "source_file": "console_masks.tsv",
+      "source_sha256": "d787d56184e851a46ddb2f785a85e0b8b4d0d9b6c30ffbc838d2c97d1b74fdcf"
+    },
+    {
+      "character_id": "IROI",
+      "evidence": {
+        "BlockedCellsOneBased": "(1,3);(4,1);(4,5);(5,1);(5,5)",
+        "CharacterID": "IROI",
+        "CharacterName": "Iroi",
+        "CountercheckSourceID": "P16_PW_IROI",
+        "CountercheckType": "1",
+        "CountercheckURL": "https://www.prydwen.gg/neverness-to-everness/characters/iroi",
+        "CountercheckUTC": "2026-12-25T21:28:35.071011+00:00",
+        "EmptyReason": "Review-Beleg übernommen; unabhängige erneute Einzelprüfung im zugänglichen Quellenweg nicht abgeschlossen. Keine neue Spielbestätigung.",
+        "EvidenceStatus": "GUIDE_X2_NOT_CONFIRMED_IN_GAME",
+        "IdentityStatus": "EXISTING_ID",
+        "IndependentBlockedCellsStatus": "UNVERIFIED_NOT_RECHECKED",
+        "IndependentConsoleTypeStatus": "FRESH_SAME_PUBLISHER_MATCH",
+        "MaskID": "CONSOLE_MASK_TYPE_1",
+        "Note": "unveraendert gegen Research 2026-09-10; Icy Veins von Review neu gelesen",
+        "RecordedAtUTC": "2026-12-25T21:22:54Z",
+        "ResearchCharacterID": "CHAR_IROI",
+        "SourceCells": "https://www.icy-veins.com/neverness-to-everness/console-tool",
+        "SourceCellsRead": "2026-12-22",
+        "SourceID": "P16_CONSOLE_REVIEW26",
+        "SourcePatch": "UNVERIFIED_FOR_1_6",
+        "SourceType": "https://www.prydwen.gg/neverness-to-everness/characters/iroi",
+        "SourceTypeRead": "2026-09-10 (Research)",
+        "UsableCellCount": "20"
+      },
+      "mask_id": "CONSOLE_MASK_TYPE_1",
+      "name": "Iroi",
+      "research_id": "CHAR_IROI",
+      "source_file": "console_masks.tsv",
+      "source_sha256": "d787d56184e851a46ddb2f785a85e0b8b4d0d9b6c30ffbc838d2c97d1b74fdcf"
+    },
+    {
+      "character_id": "JIUYUAN",
+      "evidence": {
+        "BlockedCellsOneBased": "(1,1);(1,2);(1,3);(1,4);(1,5)",
+        "CharacterID": "JIUYUAN",
+        "CharacterName": "Jiuyuan",
+        "CountercheckSourceID": "P16_PW_JIUYUAN",
+        "CountercheckType": "2",
+        "CountercheckURL": "https://www.prydwen.gg/neverness-to-everness/characters/jiuyuan",
+        "CountercheckUTC": "2026-12-25T21:28:35.071011+00:00",
+        "EmptyReason": "Review-Beleg übernommen; unabhängige erneute Einzelprüfung im zugänglichen Quellenweg nicht abgeschlossen. Keine neue Spielbestätigung.",
+        "EvidenceStatus": "GUIDE_X2_NOT_CONFIRMED_IN_GAME",
+        "IdentityStatus": "EXISTING_ID",
+        "IndependentBlockedCellsStatus": "UNVERIFIED_NOT_RECHECKED",
+        "IndependentConsoleTypeStatus": "FRESH_SAME_PUBLISHER_MATCH",
+        "MaskID": "CONSOLE_MASK_TYPE_2",
+        "Note": "unveraendert gegen Research 2026-09-10; Icy Veins von Review neu gelesen",
+        "RecordedAtUTC": "2026-12-25T21:22:54Z",
+        "ResearchCharacterID": "CHAR_JIUYUAN",
+        "SourceCells": "https://www.icy-veins.com/neverness-to-everness/console-tool",
+        "SourceCellsRead": "2026-12-22",
+        "SourceID": "P16_CONSOLE_REVIEW26",
+        "SourcePatch": "UNVERIFIED_FOR_1_6",
+        "SourceType": "https://www.prydwen.gg/neverness-to-everness/characters/jiuyuan",
+        "SourceTypeRead": "2026-09-10 (Research)",
+        "UsableCellCount": "20"
+      },
+      "mask_id": "CONSOLE_MASK_TYPE_2",
+      "name": "Jiuyuan",
+      "research_id": "CHAR_JIUYUAN",
+      "source_file": "console_masks.tsv",
+      "source_sha256": "d787d56184e851a46ddb2f785a85e0b8b4d0d9b6c30ffbc838d2c97d1b74fdcf"
+    },
+    {
+      "character_id": "LACRIMOSA",
+      "evidence": {
+        "BlockedCellsOneBased": "(1,1);(1,2);(1,3);(1,4);(1,5)",
+        "CharacterID": "LACRIMOSA",
+        "CharacterName": "Lacrimosa",
+        "CountercheckSourceID": "P16_PW_LACRIMOSA",
+        "CountercheckType": "2",
+        "CountercheckURL": "https://www.prydwen.gg/neverness-to-everness/characters/lacrimosa",
+        "CountercheckUTC": "2026-12-25T21:28:35.071011+00:00",
+        "EmptyReason": "Review-Beleg übernommen; unabhängige erneute Einzelprüfung im zugänglichen Quellenweg nicht abgeschlossen. Keine neue Spielbestätigung.",
+        "EvidenceStatus": "GUIDE_X2_NOT_CONFIRMED_IN_GAME",
+        "IdentityStatus": "EXISTING_ID",
+        "IndependentBlockedCellsStatus": "UNVERIFIED_NOT_RECHECKED",
+        "IndependentConsoleTypeStatus": "FRESH_SAME_PUBLISHER_MATCH",
+        "MaskID": "CONSOLE_MASK_TYPE_2",
+        "Note": "unveraendert gegen Research 2026-09-10; Icy Veins von Review neu gelesen",
+        "RecordedAtUTC": "2026-12-25T21:22:54Z",
+        "ResearchCharacterID": "CHAR_LACRIMOSA",
+        "SourceCells": "https://www.icy-veins.com/neverness-to-everness/console-tool",
+        "SourceCellsRead": "2026-12-22",
+        "SourceID": "P16_CONSOLE_REVIEW26",
+        "SourcePatch": "UNVERIFIED_FOR_1_6",
+        "SourceType": "https://www.prydwen.gg/neverness-to-everness/characters/lacrimosa",
+        "SourceTypeRead": "2026-09-10 (Research)",
+        "UsableCellCount": "20"
+      },
+      "mask_id": "CONSOLE_MASK_TYPE_2",
+      "name": "Lacrimosa",
+      "research_id": "CHAR_LACRIMOSA",
+      "source_file": "console_masks.tsv",
+      "source_sha256": "d787d56184e851a46ddb2f785a85e0b8b4d0d9b6c30ffbc838d2c97d1b74fdcf"
+    },
+    {
+      "character_id": "LINKO",
+      "evidence": {
+        "BlockedCellsOneBased": "(1,1);(3,4);(4,3);(4,4);(5,5)",
+        "CharacterID": "LINKO",
+        "CharacterName": "Linko",
+        "CountercheckSourceID": "P16_PW_LINKO",
+        "CountercheckType": "3",
+        "CountercheckURL": "https://www.prydwen.gg/neverness-to-everness/characters/linko",
+        "CountercheckUTC": "2026-12-25T21:28:35.071011+00:00",
+        "EmptyReason": "Review-Beleg übernommen; unabhängige erneute Einzelprüfung im zugänglichen Quellenweg nicht abgeschlossen. Keine neue Spielbestätigung.",
+        "EvidenceStatus": "GUIDE_X2_NOT_CONFIRMED_IN_GAME",
+        "IdentityStatus": "EXISTING_ID",
+        "IndependentBlockedCellsStatus": "UNVERIFIED_NOT_RECHECKED",
+        "IndependentConsoleTypeStatus": "FRESH_SAME_PUBLISHER_MATCH",
+        "MaskID": "CONSOLE_MASK_TYPE_3",
+        "Note": "unveraendert gegen Research 2026-09-10; Icy Veins von Review neu gelesen",
+        "RecordedAtUTC": "2026-12-25T21:22:54Z",
+        "ResearchCharacterID": "CHAR_LINKO",
+        "SourceCells": "https://www.icy-veins.com/neverness-to-everness/console-tool",
+        "SourceCellsRead": "2026-12-22",
+        "SourceID": "P16_CONSOLE_REVIEW26",
+        "SourcePatch": "UNVERIFIED_FOR_1_6",
+        "SourceType": "https://www.prydwen.gg/neverness-to-everness/characters/linko",
+        "SourceTypeRead": "2026-09-10 (Research)",
+        "UsableCellCount": "20"
+      },
+      "mask_id": "CONSOLE_MASK_TYPE_3",
+      "name": "Linko",
+      "research_id": "CHAR_LINKO",
+      "source_file": "console_masks.tsv",
+      "source_sha256": "d787d56184e851a46ddb2f785a85e0b8b4d0d9b6c30ffbc838d2c97d1b74fdcf"
+    },
+    {
+      "character_id": "MINT",
+      "evidence": {
+        "BlockedCellsOneBased": "(1,1);(3,4);(4,3);(4,4);(5,5)",
+        "CharacterID": "MINT",
+        "CharacterName": "Mint",
+        "CountercheckSourceID": "P16_PW_MINT",
+        "CountercheckType": "3",
+        "CountercheckURL": "https://www.prydwen.gg/neverness-to-everness/characters/mint",
+        "CountercheckUTC": "2026-12-25T21:28:35.071011+00:00",
+        "EmptyReason": "Review-Beleg übernommen; unabhängige erneute Einzelprüfung im zugänglichen Quellenweg nicht abgeschlossen. Keine neue Spielbestätigung.",
+        "EvidenceStatus": "CONFIRMED_IN_GAME_AND_GUIDE_TOOL",
+        "IdentityStatus": "EXISTING_ID",
+        "IndependentBlockedCellsStatus": "UNVERIFIED_NOT_RECHECKED",
+        "IndependentConsoleTypeStatus": "FRESH_SAME_PUBLISHER_MATCH",
+        "MaskID": "CONSOLE_MASK_TYPE_3",
+        "Note": "unveraendert gegen Research 2026-09-10; Icy Veins von Review neu gelesen",
+        "RecordedAtUTC": "2026-12-25T21:22:54Z",
+        "ResearchCharacterID": "CHAR_MINT",
+        "SourceCells": "https://www.icy-veins.com/neverness-to-everness/console-tool",
+        "SourceCellsRead": "2026-12-22",
+        "SourceID": "P16_CONSOLE_REVIEW26",
+        "SourcePatch": "UNVERIFIED_FOR_1_6",
+        "SourceType": "https://www.prydwen.gg/neverness-to-everness/characters/mint",
+        "SourceTypeRead": "2026-12-22",
+        "UsableCellCount": "20"
+      },
+      "mask_id": "CONSOLE_MASK_TYPE_3",
+      "name": "Mint",
+      "research_id": "CHAR_MINT",
+      "source_file": "console_masks.tsv",
+      "source_sha256": "d787d56184e851a46ddb2f785a85e0b8b4d0d9b6c30ffbc838d2c97d1b74fdcf"
+    },
+    {
+      "character_id": "NANALLY",
+      "evidence": {
+        "BlockedCellsOneBased": "(1,1);(1,2);(1,3);(1,4);(1,5)",
+        "CharacterID": "NANALLY",
+        "CharacterName": "Nanally",
+        "CountercheckSourceID": "P16_PW_NANALLY",
+        "CountercheckType": "2",
+        "CountercheckURL": "https://www.prydwen.gg/neverness-to-everness/characters/nanally",
+        "CountercheckUTC": "2026-12-25T21:28:35.071011+00:00",
+        "EmptyReason": "Review-Beleg übernommen; unabhängige erneute Einzelprüfung im zugänglichen Quellenweg nicht abgeschlossen. Keine neue Spielbestätigung.",
+        "EvidenceStatus": "GUIDE_X2_NOT_CONFIRMED_IN_GAME",
+        "IdentityStatus": "EXISTING_ID",
+        "IndependentBlockedCellsStatus": "UNVERIFIED_NOT_RECHECKED",
+        "IndependentConsoleTypeStatus": "FRESH_SAME_PUBLISHER_MATCH",
+        "MaskID": "CONSOLE_MASK_TYPE_2",
+        "Note": "unveraendert gegen Research 2026-09-10; Icy Veins von Review neu gelesen",
+        "RecordedAtUTC": "2026-12-25T21:22:54Z",
+        "ResearchCharacterID": "CHAR_NANALLY",
+        "SourceCells": "https://www.icy-veins.com/neverness-to-everness/console-tool",
+        "SourceCellsRead": "2026-12-22",
+        "SourceID": "P16_CONSOLE_REVIEW26",
+        "SourcePatch": "UNVERIFIED_FOR_1_6",
+        "SourceType": "https://www.prydwen.gg/neverness-to-everness/characters/nanally",
+        "SourceTypeRead": "2026-09-10 (Research)",
+        "UsableCellCount": "20"
+      },
+      "mask_id": "CONSOLE_MASK_TYPE_2",
+      "name": "Nanally",
+      "research_id": "CHAR_NANALLY",
+      "source_file": "console_masks.tsv",
+      "source_sha256": "d787d56184e851a46ddb2f785a85e0b8b4d0d9b6c30ffbc838d2c97d1b74fdcf"
+    },
+    {
+      "character_id": "NITSA",
+      "evidence": {
+        "BlockedCellsOneBased": "(1,1);(3,4);(4,3);(4,4);(5,5)",
+        "CharacterID": "NITSA",
+        "CharacterName": "Nitsa",
+        "CountercheckSourceID": "P16R_REVIEW",
+        "CountercheckType": "REVIEW_MATCH_NOT_GAME",
+        "CountercheckURL": "D:\\NTE Research Audit Claude\\review\\R9_KERNPFAD\\REVIEW_RESEARCH_PATCH16_v029-1.md",
+        "CountercheckUTC": "2026-12-25T22:10:38.277672+00:00",
+        "EmptyReason": null,
+        "EvidenceStatus": "DIRECT_GUIDE_BROWSER_NOT_IN_GAME",
+        "IdentityStatus": "PROPOSED_NEW_CHARACTER_ID",
+        "IndependentBlockedCellsStatus": "DIRECT_BROWSER_OBSERVED_REVIEW_MATCH",
+        "IndependentConsoleTypeStatus": "DIRECT_GUIDE_OBSERVED",
+        "MaskID": "CONSOLE_MASK_TYPE_3",
+        "Note": "Nitsa über sichtbare UI ausgewählt; fünf gesperrte Zellen im gerenderten DOM und Rasterbild beobachtet. Stimmt mit Review M03 überein. Typ 3 separat bei Prydwen beobachtet.",
+        "RecordedAtUTC": "2026-12-25T22:07:35Z",
+        "ResearchCharacterID": "CHAR_NITSA",
+        "SourceCells": "https://www.icy-veins.com/neverness-to-everness/console-tool?b=9,m,--,",
+        "SourceCellsRead": "2026-12-25T22:07:35Z",
+        "SourceID": "P16R_ICY_CONSOLE",
+        "SourcePatch": "1.6",
+        "SourceType": "https://www.prydwen.gg/neverness-to-everness/characters/nitsa",
+        "SourceTypeRead": "2026-12-25",
+        "UsableCellCount": "20"
+      },
+      "mask_id": "CONSOLE_MASK_TYPE_3",
+      "name": "Nitsa",
+      "research_id": "CHAR_NITSA",
+      "source_file": "console_masks.tsv",
+      "source_sha256": "d787d56184e851a46ddb2f785a85e0b8b4d0d9b6c30ffbc838d2c97d1b74fdcf"
+    },
+    {
+      "character_id": "SAKIRI",
+      "evidence": {
+        "BlockedCellsOneBased": "(1,3);(4,1);(4,5);(5,1);(5,5)",
+        "CharacterID": "SAKIRI",
+        "CharacterName": "Sakiri",
+        "CountercheckSourceID": "P16_PW_SAKIRI",
+        "CountercheckType": "1",
+        "CountercheckURL": "https://www.prydwen.gg/neverness-to-everness/characters/sakiri",
+        "CountercheckUTC": "2026-12-25T21:28:35.071011+00:00",
+        "EmptyReason": "Review-Beleg übernommen; unabhängige erneute Einzelprüfung im zugänglichen Quellenweg nicht abgeschlossen. Keine neue Spielbestätigung.",
+        "EvidenceStatus": "GUIDE_X2_NOT_CONFIRMED_IN_GAME",
+        "IdentityStatus": "EXISTING_ID",
+        "IndependentBlockedCellsStatus": "UNVERIFIED_NOT_RECHECKED",
+        "IndependentConsoleTypeStatus": "FRESH_SAME_PUBLISHER_MATCH",
+        "MaskID": "CONSOLE_MASK_TYPE_1",
+        "Note": "unveraendert gegen Research 2026-09-10; Icy Veins von Review neu gelesen",
+        "RecordedAtUTC": "2026-12-25T21:22:54Z",
+        "ResearchCharacterID": "CHAR_SAKIRI",
+        "SourceCells": "https://www.icy-veins.com/neverness-to-everness/console-tool",
+        "SourceCellsRead": "2026-12-22",
+        "SourceID": "P16_CONSOLE_REVIEW26",
+        "SourcePatch": "UNVERIFIED_FOR_1_6",
+        "SourceType": "https://www.prydwen.gg/neverness-to-everness/characters/sakiri",
+        "SourceTypeRead": "2026-09-10 (Research)",
+        "UsableCellCount": "20"
+      },
+      "mask_id": "CONSOLE_MASK_TYPE_1",
+      "name": "Sakiri",
+      "research_id": "CHAR_SAKIRI",
+      "source_file": "console_masks.tsv",
+      "source_sha256": "d787d56184e851a46ddb2f785a85e0b8b4d0d9b6c30ffbc838d2c97d1b74fdcf"
+    },
+    {
+      "character_id": "SHINKU",
+      "evidence": {
+        "BlockedCellsOneBased": "(1,1);(1,2);(1,3);(1,4);(1,5)",
+        "CharacterID": "SHINKU",
+        "CharacterName": "Shinku",
+        "CountercheckSourceID": "P16_PW_SHINKU",
+        "CountercheckType": "2",
+        "CountercheckURL": "https://www.prydwen.gg/neverness-to-everness/characters/shinku",
+        "CountercheckUTC": "2026-12-25T21:28:35.071011+00:00",
+        "EmptyReason": "Review-Beleg übernommen; unabhängige erneute Einzelprüfung im zugänglichen Quellenweg nicht abgeschlossen. Keine neue Spielbestätigung.",
+        "EvidenceStatus": "GUIDE_X2_NOT_CONFIRMED_IN_GAME",
+        "IdentityStatus": "EXISTING_ID",
+        "IndependentBlockedCellsStatus": "UNVERIFIED_NOT_RECHECKED",
+        "IndependentConsoleTypeStatus": "FRESH_SAME_PUBLISHER_MATCH",
+        "MaskID": "CONSOLE_MASK_TYPE_2",
+        "Note": "unveraendert gegen Research 2026-09-10; Icy Veins von Review neu gelesen",
+        "RecordedAtUTC": "2026-12-25T21:22:54Z",
+        "ResearchCharacterID": "CHAR_SHINKU",
+        "SourceCells": "https://www.icy-veins.com/neverness-to-everness/console-tool",
+        "SourceCellsRead": "2026-12-22",
+        "SourceID": "P16_CONSOLE_REVIEW26",
+        "SourcePatch": "UNVERIFIED_FOR_1_6",
+        "SourceType": "https://www.prydwen.gg/neverness-to-everness/characters/shinku",
+        "SourceTypeRead": "2026-09-10 (Research)",
+        "UsableCellCount": "20"
+      },
+      "mask_id": "CONSOLE_MASK_TYPE_2",
+      "name": "Shinku",
+      "research_id": "CHAR_SHINKU",
+      "source_file": "console_masks.tsv",
+      "source_sha256": "d787d56184e851a46ddb2f785a85e0b8b4d0d9b6c30ffbc838d2c97d1b74fdcf"
+    },
+    {
+      "character_id": "SKIA",
+      "evidence": {
+        "BlockedCellsOneBased": "(1,1);(3,4);(4,3);(4,4);(5,5)",
+        "CharacterID": "SKIA",
+        "CharacterName": "Skia",
+        "CountercheckSourceID": "P16_PW_SKIA",
+        "CountercheckType": "3",
+        "CountercheckURL": "https://www.prydwen.gg/neverness-to-everness/characters/skia",
+        "CountercheckUTC": "2026-12-25T21:28:35.071011+00:00",
+        "EmptyReason": "Review-Beleg übernommen; unabhängige erneute Einzelprüfung im zugänglichen Quellenweg nicht abgeschlossen. Keine neue Spielbestätigung.",
+        "EvidenceStatus": "GUIDE_X2_NOT_CONFIRMED_IN_GAME",
+        "IdentityStatus": "EXISTING_ID",
+        "IndependentBlockedCellsStatus": "UNVERIFIED_NOT_RECHECKED",
+        "IndependentConsoleTypeStatus": "FRESH_SAME_PUBLISHER_MATCH",
+        "MaskID": "CONSOLE_MASK_TYPE_3",
+        "Note": "unveraendert gegen Research 2026-09-10; Icy Veins von Review neu gelesen",
+        "RecordedAtUTC": "2026-12-25T21:22:54Z",
+        "ResearchCharacterID": "CHAR_SKIA",
+        "SourceCells": "https://www.icy-veins.com/neverness-to-everness/console-tool",
+        "SourceCellsRead": "2026-12-22",
+        "SourceID": "P16_CONSOLE_REVIEW26",
+        "SourcePatch": "UNVERIFIED_FOR_1_6",
+        "SourceType": "https://www.prydwen.gg/neverness-to-everness/characters/skia",
+        "SourceTypeRead": "2026-09-10 (Research)",
+        "UsableCellCount": "20"
+      },
+      "mask_id": "CONSOLE_MASK_TYPE_3",
+      "name": "Skia",
+      "research_id": "CHAR_SKIA",
+      "source_file": "console_masks.tsv",
+      "source_sha256": "d787d56184e851a46ddb2f785a85e0b8b4d0d9b6c30ffbc838d2c97d1b74fdcf"
+    },
+    {
+      "character_id": "ZANKOU",
+      "evidence": {
+        "BlockedCellsOneBased": "(1,1);(3,4);(4,3);(4,4);(5,5)",
+        "CharacterID": "ZANKOU",
+        "CharacterName": "Zankou",
+        "CountercheckSourceID": "P16_PW_ZANKOU",
+        "CountercheckType": "3",
+        "CountercheckURL": "https://www.prydwen.gg/neverness-to-everness/characters/zankou",
+        "CountercheckUTC": "2026-12-25T21:28:35.071011+00:00",
+        "EmptyReason": "Review-Beleg übernommen; unabhängige erneute Einzelprüfung im zugänglichen Quellenweg nicht abgeschlossen. Keine neue Spielbestätigung.",
+        "EvidenceStatus": "GUIDE_X2_NOT_CONFIRMED_IN_GAME",
+        "IdentityStatus": "EXISTING_ID",
+        "IndependentBlockedCellsStatus": "UNVERIFIED_NOT_RECHECKED",
+        "IndependentConsoleTypeStatus": "FRESH_SAME_PUBLISHER_MATCH",
+        "MaskID": "CONSOLE_MASK_TYPE_3",
+        "Note": "unveraendert gegen Research 2026-09-10; Icy Veins von Review neu gelesen",
+        "RecordedAtUTC": "2026-12-25T21:22:54Z",
+        "ResearchCharacterID": "CHAR_ZANKOU",
+        "SourceCells": "https://www.icy-veins.com/neverness-to-everness/console-tool",
+        "SourceCellsRead": "2026-12-22",
+        "SourceID": "P16_CONSOLE_REVIEW26",
+        "SourcePatch": "UNVERIFIED_FOR_1_6",
+        "SourceType": "https://www.prydwen.gg/neverness-to-everness/characters/zankou",
+        "SourceTypeRead": "2026-09-10 (Research)",
+        "UsableCellCount": "20"
+      },
+      "mask_id": "CONSOLE_MASK_TYPE_3",
+      "name": "Zankou",
+      "research_id": "CHAR_ZANKOU",
+      "source_file": "console_masks.tsv",
+      "source_sha256": "d787d56184e851a46ddb2f785a85e0b8b4d0d9b6c30ffbc838d2c97d1b74fdcf"
+    },
+    {
+      "character_id": "ZERO",
+      "evidence": {
+        "BlockedCellsOneBased": "(1,5);(2,5);(3,3);(4,1);(5,1)",
+        "CharacterID": "ZERO",
+        "CharacterName": "Zero",
+        "CountercheckSourceID": "P16_PW_ZERO",
+        "CountercheckType": "4",
+        "CountercheckURL": "https://www.prydwen.gg/neverness-to-everness/characters/zero",
+        "CountercheckUTC": "2026-12-25T21:28:35.071011+00:00",
+        "EmptyReason": "Review-Beleg übernommen; unabhängige erneute Einzelprüfung im zugänglichen Quellenweg nicht abgeschlossen. Keine neue Spielbestätigung.",
+        "EvidenceStatus": "GUIDE_X2_NOT_CONFIRMED_IN_GAME",
+        "IdentityStatus": "EXISTING_ID",
+        "IndependentBlockedCellsStatus": "UNVERIFIED_NOT_RECHECKED",
+        "IndependentConsoleTypeStatus": "FRESH_SAME_PUBLISHER_MATCH",
+        "MaskID": "CONSOLE_MASK_TYPE_4",
+        "Note": "unveraendert gegen Research 2026-09-10; Icy Veins von Review neu gelesen",
+        "RecordedAtUTC": "2026-12-25T21:22:54Z",
+        "ResearchCharacterID": "CHAR_ZERO",
+        "SourceCells": "https://www.icy-veins.com/neverness-to-everness/console-tool",
+        "SourceCellsRead": "2026-12-22",
+        "SourceID": "P16_CONSOLE_REVIEW26",
+        "SourcePatch": "UNVERIFIED_FOR_1_6",
+        "SourceType": "https://www.prydwen.gg/neverness-to-everness/characters/zero",
+        "SourceTypeRead": "2026-09-10 (Research)",
+        "UsableCellCount": "20"
+      },
+      "mask_id": "CONSOLE_MASK_TYPE_4",
+      "name": "Zero",
+      "research_id": "CHAR_ZERO",
+      "source_file": "console_masks.tsv",
+      "source_sha256": "d787d56184e851a46ddb2f785a85e0b8b4d0d9b6c30ffbc838d2c97d1b74fdcf"
+    }
+  ],
+  "coordinate_convention": "ROW_COLUMN_ONE_BASED",
+  "format_version": 1,
+  "masks": {
+    "CONSOLE_MASK_TYPE_1": {
+      "blocked": [
+        [
+          1,
+          3
+        ],
+        [
+          4,
+          1
+        ],
+        [
+          4,
+          5
+        ],
+        [
+          5,
+          1
+        ],
+        [
+          5,
+          5
+        ]
+      ],
+      "columns": 5,
+      "evidence": {
+        "AsymmetricOracle": "(1,3)=BLOCKED;(3,1)=USABLE",
+        "AxisOrder": "ROW_COLUMN",
+        "BlockedCellsOneBased": "(1,3);(4,1);(4,5);(5,1);(5,5)",
+        "CoordinateBase": "1",
+        "CoordinateSpaceColumns": "5",
+        "CoordinateSpaceRows": "5",
+        "EvidenceStatus": "GUIDE_TOOL_RENDERED",
+        "MaskID": "CONSOLE_MASK_TYPE_1",
+        "R4ContinuationStatus": "CONTINUED_OPERATIVE_R4",
+        "RectangleStatus": "IRREGULAR_NO_FALLBACK;RAW_5_BY_5_COORDINATES_NO_ROW_SHIFT",
+        "SourceFamilyIDs": "SF_ICY_VEINS",
+        "SupersedesArtifact": "baseline_r3/console_coordinate_contract_v028_R3.tsv",
+        "UsableCellCount": "20"
+      },
+      "rows": 5,
+      "usable_count": 20
+    },
+    "CONSOLE_MASK_TYPE_2": {
+      "blocked": [
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          1,
+          4
+        ],
+        [
+          1,
+          5
+        ]
+      ],
+      "columns": 5,
+      "evidence": {
+        "AsymmetricOracle": "(1,5)=BLOCKED;(5,1)=USABLE",
+        "AxisOrder": "ROW_COLUMN",
+        "BlockedCellsOneBased": "(1,1);(1,2);(1,3);(1,4);(1,5)",
+        "CoordinateBase": "1",
+        "CoordinateSpaceColumns": "5",
+        "CoordinateSpaceRows": "5",
+        "EvidenceStatus": "GUIDE_TOOL_RENDERED",
+        "MaskID": "CONSOLE_MASK_TYPE_2",
+        "R4ContinuationStatus": "CONTINUED_OPERATIVE_R4",
+        "RectangleStatus": "RAW_5_BY_5_TOP_ROW_BLOCKED_NO_NORMALIZATION;RAW_5_BY_5_COORDINATES_NO_ROW_SHIFT",
+        "SourceFamilyIDs": "SF_ICY_VEINS",
+        "SupersedesArtifact": "baseline_r3/console_coordinate_contract_v028_R3.tsv",
+        "UsableCellCount": "20"
+      },
+      "rows": 5,
+      "usable_count": 20
+    },
+    "CONSOLE_MASK_TYPE_3": {
+      "blocked": [
+        [
+          1,
+          1
+        ],
+        [
+          3,
+          4
+        ],
+        [
+          4,
+          3
+        ],
+        [
+          4,
+          4
+        ],
+        [
+          5,
+          5
+        ]
+      ],
+      "columns": 5,
+      "evidence": {
+        "AsymmetricOracle": "TRANSPOSE_SYMMETRIC_NOT_AXIS_ORACLE",
+        "AxisOrder": "ROW_COLUMN",
+        "BlockedCellsOneBased": "(1,1);(3,4);(4,3);(4,4);(5,5)",
+        "CoordinateBase": "1",
+        "CoordinateSpaceColumns": "5",
+        "CoordinateSpaceRows": "5",
+        "EvidenceStatus": "GUIDE_TOOL_RENDERED;FIELD_SCOPED_INGAME_MATCH",
+        "MaskID": "CONSOLE_MASK_TYPE_3",
+        "R4ContinuationStatus": "CONTINUED_OPERATIVE_R4",
+        "RectangleStatus": "IRREGULAR_NO_FALLBACK;RAW_5_BY_5_COORDINATES_NO_ROW_SHIFT",
+        "SourceFamilyIDs": "SF_ICY_VEINS",
+        "SupersedesArtifact": "baseline_r3/console_coordinate_contract_v028_R3.tsv",
+        "UsableCellCount": "20"
+      },
+      "rows": 5,
+      "usable_count": 20
+    },
+    "CONSOLE_MASK_TYPE_4": {
+      "blocked": [
+        [
+          1,
+          5
+        ],
+        [
+          2,
+          5
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          4,
+          1
+        ],
+        [
+          5,
+          1
+        ]
+      ],
+      "columns": 5,
+      "evidence": {
+        "AsymmetricOracle": "(2,5)=BLOCKED;(5,2)=USABLE",
+        "AxisOrder": "ROW_COLUMN",
+        "BlockedCellsOneBased": "(1,5);(2,5);(3,3);(4,1);(5,1)",
+        "CoordinateBase": "1",
+        "CoordinateSpaceColumns": "5",
+        "CoordinateSpaceRows": "5",
+        "EvidenceStatus": "GUIDE_TOOL_RENDERED",
+        "MaskID": "CONSOLE_MASK_TYPE_4",
+        "R4ContinuationStatus": "CONTINUED_OPERATIVE_R4",
+        "RectangleStatus": "IRREGULAR_NO_FALLBACK;RAW_5_BY_5_COORDINATES_NO_ROW_SHIFT",
+        "SourceFamilyIDs": "SF_ICY_VEINS",
+        "SupersedesArtifact": "baseline_r3/console_coordinate_contract_v028_R3.tsv",
+        "UsableCellCount": "20"
+      },
+      "rows": 5,
+      "usable_count": 20
+    }
+  },
+  "n5d_members": {
+    "baseline_r3/character_console_geometry_working.tsv": "1cde184f88a87bae9dd0931e811498a042f2db3a434a93ccb9f85e9e974a538b",
+    "baseline_r3/historical_RESEARCH_CHECKPOINT_v028_sha_d9b9ae23.md": "d9b9ae23e72557ad533811989d49630d2594acc62e5e8fefe6b47e4f6bbd83bd",
+    "console_coordinate_contract_v028_R4.tsv": "d345286a602dbef5aa0a1ffe4cb432eaa52c35534b0c1bdb225d461bd0a4f18a"
+  },
+  "n5d_zip_sha256": "f85bfc95c13259da2962259b454e5396ffdb165128a632967d32fc94bb60eba3",
+  "shapes": {
+    "SHAPE_CORNER_1": {
+      "cells": [
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          1
+        ],
+        [
+          2,
+          2
+        ]
+      ],
+      "evidence": {
+        "EvidenceStatus": "DOMAIN_CONFIRMED_IN_GAME;CELLS_TWO_SOURCES",
+        "ModuleType": "III",
+        "NativeShapeID": "SHAPE_CORNER_1",
+        "OccupiedCellsOneBased": "(1,1);(2,1);(2,2)",
+        "ResearchSource": "N5D baseline_r3/historical_RESEARCH_CHECKPOINT_v028_sha_d9b9ae23.md §21.1 (neverness.app)",
+        "RotationAllowed": "FALSE",
+        "SecondSource": "https://www.icy-veins.com/neverness-to-everness/console-tool",
+        "SecondSourceRead": "2026-12-22 Zellen gesetzt und ausgelesen"
+      },
+      "module_type": "III",
+      "name": "Ecke, Lücke oben rechts",
+      "source_file": "review/R9_KERNPFAD/BELEG_MODULFORMEN_v029.tsv",
+      "source_sha256": "fb68012fa8c911afd2ff456d2127a2d8568d181b467f328268f1a8ab30a1aa60"
+    },
+    "SHAPE_CORNER_2": {
+      "cells": [
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          1
+        ]
+      ],
+      "evidence": {
+        "EvidenceStatus": "DOMAIN_CONFIRMED_IN_GAME;CELLS_TWO_SOURCES",
+        "ModuleType": "III",
+        "NativeShapeID": "SHAPE_CORNER_2",
+        "OccupiedCellsOneBased": "(1,1);(1,2);(2,1)",
+        "ResearchSource": "N5D baseline_r3/historical_RESEARCH_CHECKPOINT_v028_sha_d9b9ae23.md §21.1 (neverness.app)",
+        "RotationAllowed": "FALSE",
+        "SecondSource": "https://www.icy-veins.com/neverness-to-everness/console-tool",
+        "SecondSourceRead": "2026-12-22 Zellen gesetzt und ausgelesen"
+      },
+      "module_type": "III",
+      "name": "Ecke, Lücke unten rechts",
+      "source_file": "review/R9_KERNPFAD/BELEG_MODULFORMEN_v029.tsv",
+      "source_sha256": "fb68012fa8c911afd2ff456d2127a2d8568d181b467f328268f1a8ab30a1aa60"
+    },
+    "SHAPE_CORNER_3": {
+      "cells": [
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          2
+        ]
+      ],
+      "evidence": {
+        "EvidenceStatus": "DOMAIN_CONFIRMED_IN_GAME;CELLS_TWO_SOURCES",
+        "ModuleType": "III",
+        "NativeShapeID": "SHAPE_CORNER_3",
+        "OccupiedCellsOneBased": "(1,1);(1,2);(2,2)",
+        "ResearchSource": "N5D baseline_r3/historical_RESEARCH_CHECKPOINT_v028_sha_d9b9ae23.md §21.1 (neverness.app)",
+        "RotationAllowed": "FALSE",
+        "SecondSource": "https://www.icy-veins.com/neverness-to-everness/console-tool",
+        "SecondSourceRead": "2026-12-22 Zellen gesetzt und ausgelesen"
+      },
+      "module_type": "III",
+      "name": "Ecke, Lücke unten links",
+      "source_file": "review/R9_KERNPFAD/BELEG_MODULFORMEN_v029.tsv",
+      "source_sha256": "fb68012fa8c911afd2ff456d2127a2d8568d181b467f328268f1a8ab30a1aa60"
+    },
+    "SHAPE_CORNER_4": {
+      "cells": [
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          1
+        ],
+        [
+          2,
+          2
+        ]
+      ],
+      "evidence": {
+        "EvidenceStatus": "DOMAIN_CONFIRMED_IN_GAME;CELLS_TWO_SOURCES",
+        "ModuleType": "III",
+        "NativeShapeID": "SHAPE_CORNER_4",
+        "OccupiedCellsOneBased": "(1,2);(2,1);(2,2)",
+        "ResearchSource": "N5D baseline_r3/historical_RESEARCH_CHECKPOINT_v028_sha_d9b9ae23.md §21.1 (neverness.app)",
+        "RotationAllowed": "FALSE",
+        "SecondSource": "https://www.icy-veins.com/neverness-to-everness/console-tool",
+        "SecondSourceRead": "2026-12-22 Zellen gesetzt und ausgelesen"
+      },
+      "module_type": "III",
+      "name": "Ecke, Lücke oben links",
+      "source_file": "review/R9_KERNPFAD/BELEG_MODULFORMEN_v029.tsv",
+      "source_sha256": "fb68012fa8c911afd2ff456d2127a2d8568d181b467f328268f1a8ab30a1aa60"
+    },
+    "SHAPE_HORIZONTAL_2": {
+      "cells": [
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          2
+        ]
+      ],
+      "evidence": {
+        "EvidenceStatus": "DOMAIN_CONFIRMED_IN_GAME;CELLS_TWO_SOURCES",
+        "ModuleType": "II",
+        "NativeShapeID": "SHAPE_HORIZONTAL_2",
+        "OccupiedCellsOneBased": "(1,1);(1,2)",
+        "ResearchSource": "N5D baseline_r3/historical_RESEARCH_CHECKPOINT_v028_sha_d9b9ae23.md §21.1 (neverness.app)",
+        "RotationAllowed": "FALSE",
+        "SecondSource": "https://www.icy-veins.com/neverness-to-everness/console-tool",
+        "SecondSourceRead": "2026-12-22 Beschriftung der Form gelesen"
+      },
+      "module_type": "II",
+      "name": "Waagerecht 2",
+      "source_file": "review/R9_KERNPFAD/BELEG_MODULFORMEN_v029.tsv",
+      "source_sha256": "fb68012fa8c911afd2ff456d2127a2d8568d181b467f328268f1a8ab30a1aa60"
+    },
+    "SHAPE_HORIZONTAL_3": {
+      "cells": [
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          3
+        ]
+      ],
+      "evidence": {
+        "EvidenceStatus": "DOMAIN_CONFIRMED_IN_GAME;CELLS_TWO_SOURCES",
+        "ModuleType": "III",
+        "NativeShapeID": "SHAPE_HORIZONTAL_3",
+        "OccupiedCellsOneBased": "(1,1);(1,2);(1,3)",
+        "ResearchSource": "N5D baseline_r3/historical_RESEARCH_CHECKPOINT_v028_sha_d9b9ae23.md §21.1 (neverness.app)",
+        "RotationAllowed": "FALSE",
+        "SecondSource": "https://www.icy-veins.com/neverness-to-everness/console-tool",
+        "SecondSourceRead": "2026-12-22 Beschriftung der Form gelesen"
+      },
+      "module_type": "III",
+      "name": "Waagerecht 3",
+      "source_file": "review/R9_KERNPFAD/BELEG_MODULFORMEN_v029.tsv",
+      "source_sha256": "fb68012fa8c911afd2ff456d2127a2d8568d181b467f328268f1a8ab30a1aa60"
+    },
+    "SHAPE_HORIZONTAL_4": {
+      "cells": [
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          1,
+          4
+        ]
+      ],
+      "evidence": {
+        "EvidenceStatus": "DOMAIN_CONFIRMED_IN_GAME;CELLS_TWO_SOURCES",
+        "ModuleType": "IV",
+        "NativeShapeID": "SHAPE_HORIZONTAL_4",
+        "OccupiedCellsOneBased": "(1,1);(1,2);(1,3);(1,4)",
+        "ResearchSource": "N5D baseline_r3/historical_RESEARCH_CHECKPOINT_v028_sha_d9b9ae23.md §21.1 (neverness.app)",
+        "RotationAllowed": "FALSE",
+        "SecondSource": "https://www.icy-veins.com/neverness-to-everness/console-tool",
+        "SecondSourceRead": "2026-12-22 Beschriftung der Form gelesen"
+      },
+      "module_type": "IV",
+      "name": "Waagerecht 4",
+      "source_file": "review/R9_KERNPFAD/BELEG_MODULFORMEN_v029.tsv",
+      "source_sha256": "fb68012fa8c911afd2ff456d2127a2d8568d181b467f328268f1a8ab30a1aa60"
+    },
+    "SHAPE_VERTICAL_2": {
+      "cells": [
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          1
+        ]
+      ],
+      "evidence": {
+        "EvidenceStatus": "DOMAIN_CONFIRMED_IN_GAME;CELLS_TWO_SOURCES",
+        "ModuleType": "II",
+        "NativeShapeID": "SHAPE_VERTICAL_2",
+        "OccupiedCellsOneBased": "(1,1);(2,1)",
+        "ResearchSource": "N5D baseline_r3/historical_RESEARCH_CHECKPOINT_v028_sha_d9b9ae23.md §21.1 (neverness.app)",
+        "RotationAllowed": "FALSE",
+        "SecondSource": "https://www.icy-veins.com/neverness-to-everness/console-tool",
+        "SecondSourceRead": "2026-12-22 Beschriftung der Form gelesen"
+      },
+      "module_type": "II",
+      "name": "Senkrecht 2",
+      "source_file": "review/R9_KERNPFAD/BELEG_MODULFORMEN_v029.tsv",
+      "source_sha256": "fb68012fa8c911afd2ff456d2127a2d8568d181b467f328268f1a8ab30a1aa60"
+    },
+    "SHAPE_VERTICAL_3": {
+      "cells": [
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          1
+        ],
+        [
+          3,
+          1
+        ]
+      ],
+      "evidence": {
+        "EvidenceStatus": "DOMAIN_CONFIRMED_IN_GAME;CELLS_TWO_SOURCES",
+        "ModuleType": "III",
+        "NativeShapeID": "SHAPE_VERTICAL_3",
+        "OccupiedCellsOneBased": "(1,1);(2,1);(3,1)",
+        "ResearchSource": "N5D baseline_r3/historical_RESEARCH_CHECKPOINT_v028_sha_d9b9ae23.md §21.1 (neverness.app)",
+        "RotationAllowed": "FALSE",
+        "SecondSource": "https://www.icy-veins.com/neverness-to-everness/console-tool",
+        "SecondSourceRead": "2026-12-22 Beschriftung der Form gelesen"
+      },
+      "module_type": "III",
+      "name": "Senkrecht 3",
+      "source_file": "review/R9_KERNPFAD/BELEG_MODULFORMEN_v029.tsv",
+      "source_sha256": "fb68012fa8c911afd2ff456d2127a2d8568d181b467f328268f1a8ab30a1aa60"
+    },
+    "SHAPE_VERTICAL_4": {
+      "cells": [
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          1
+        ],
+        [
+          3,
+          1
+        ],
+        [
+          4,
+          1
+        ]
+      ],
+      "evidence": {
+        "EvidenceStatus": "DOMAIN_CONFIRMED_IN_GAME;CELLS_TWO_SOURCES",
+        "ModuleType": "IV",
+        "NativeShapeID": "SHAPE_VERTICAL_4",
+        "OccupiedCellsOneBased": "(1,1);(2,1);(3,1);(4,1)",
+        "ResearchSource": "N5D baseline_r3/historical_RESEARCH_CHECKPOINT_v028_sha_d9b9ae23.md §21.1 (neverness.app)",
+        "RotationAllowed": "FALSE",
+        "SecondSource": "https://www.icy-veins.com/neverness-to-everness/console-tool",
+        "SecondSourceRead": "2026-12-22 Beschriftung der Form gelesen"
+      },
+      "module_type": "IV",
+      "name": "Senkrecht 4",
+      "source_file": "review/R9_KERNPFAD/BELEG_MODULFORMEN_v029.tsv",
+      "source_sha256": "fb68012fa8c911afd2ff456d2127a2d8568d181b467f328268f1a8ab30a1aa60"
+    },
+    "SHAPE_ZIGZAG_1": {
+      "cells": [
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          2,
+          1
+        ],
+        [
+          2,
+          2
+        ]
+      ],
+      "evidence": {
+        "EvidenceStatus": "DOMAIN_CONFIRMED_IN_GAME;CELLS_TWO_SOURCES",
+        "ModuleType": "IV",
+        "NativeShapeID": "SHAPE_ZIGZAG_1",
+        "OccupiedCellsOneBased": "(1,2);(1,3);(2,1);(2,2)",
+        "ResearchSource": "N5D baseline_r3/historical_RESEARCH_CHECKPOINT_v028_sha_d9b9ae23.md §21.1 (neverness.app)",
+        "RotationAllowed": "FALSE",
+        "SecondSource": "https://www.icy-veins.com/neverness-to-everness/console-tool",
+        "SecondSourceRead": "2026-12-22 Zellen gesetzt und ausgelesen"
+      },
+      "module_type": "IV",
+      "name": "Zickzack, breit",
+      "source_file": "review/R9_KERNPFAD/BELEG_MODULFORMEN_v029.tsv",
+      "source_sha256": "fb68012fa8c911afd2ff456d2127a2d8568d181b467f328268f1a8ab30a1aa60"
+    },
+    "SHAPE_ZIGZAG_2": {
+      "cells": [
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          1
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          1
+        ]
+      ],
+      "evidence": {
+        "EvidenceStatus": "DOMAIN_CONFIRMED_IN_GAME;CELLS_TWO_SOURCES",
+        "ModuleType": "IV",
+        "NativeShapeID": "SHAPE_ZIGZAG_2",
+        "OccupiedCellsOneBased": "(1,2);(2,1);(2,2);(3,1)",
+        "ResearchSource": "N5D baseline_r3/historical_RESEARCH_CHECKPOINT_v028_sha_d9b9ae23.md §21.1 (neverness.app)",
+        "RotationAllowed": "FALSE",
+        "SecondSource": "https://www.icy-veins.com/neverness-to-everness/console-tool",
+        "SecondSourceRead": "2026-12-22 Zellen gesetzt und ausgelesen"
+      },
+      "module_type": "IV",
+      "name": "Zickzack, hoch",
+      "source_file": "review/R9_KERNPFAD/BELEG_MODULFORMEN_v029.tsv",
+      "source_sha256": "fb68012fa8c911afd2ff456d2127a2d8568d181b467f328268f1a8ab30a1aa60"
+    }
+  },
+  "source_files": {
+    "review/R9_KERNPFAD/BELEG_KONSOLENFORMEN_v029.tsv": "3b7c19653e541efa51a34c98deb5c805c656272eaa0210bc17394d8bcf8627fa",
+    "review/R9_KERNPFAD/BELEG_MODULFORMEN_v029.tsv": "fb68012fa8c911afd2ff456d2127a2d8568d181b467f328268f1a8ab30a1aa60"
+  }
+}

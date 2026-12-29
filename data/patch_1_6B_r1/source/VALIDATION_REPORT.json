@@ -1,0 +1,121 @@
+{
+  "pass_": true,
+  "errors": [],
+  "tests": [
+    {
+      "Name": "obsolete_akane_id",
+      "Expected": "UNKNOWN_CANONICAL_ID",
+      "Detected": true,
+      "Errors": [
+        "UNKNOWN_CANONICAL_ID"
+      ]
+    },
+    {
+      "Name": "unknown_character_id",
+      "Expected": "UNKNOWN_CANONICAL_ID",
+      "Detected": true,
+      "Errors": [
+        "UNKNOWN_CANONICAL_ID"
+      ]
+    },
+    {
+      "Name": "unknown_ark_id",
+      "Expected": "UNKNOWN_CANONICAL_ID",
+      "Detected": true,
+      "Errors": [
+        "UNKNOWN_CANONICAL_ID"
+      ]
+    },
+    {
+      "Name": "unknown_set_id",
+      "Expected": "UNKNOWN_CANONICAL_ID",
+      "Detected": true,
+      "Errors": [
+        "UNKNOWN_CANONICAL_ID"
+      ]
+    },
+    {
+      "Name": "wrong_name",
+      "Expected": "NAME_COUNTERCHECK",
+      "Detected": true,
+      "Errors": [
+        "NAME_COUNTERCHECK"
+      ]
+    },
+    {
+      "Name": "wrong_puka_sum",
+      "Expected": "PUKA_SUM",
+      "Detected": true,
+      "Errors": [
+        "PUKA_CORROBORATION",
+        "PUKA_SUM"
+      ]
+    },
+    {
+      "Name": "wrong_puka_scope",
+      "Expected": "PUKA_SCOPE",
+      "Detected": true,
+      "Errors": [
+        "PUKA_SCOPE"
+      ]
+    },
+    {
+      "Name": "unknown_source",
+      "Expected": "SOURCE",
+      "Detected": true,
+      "Errors": [
+        "SOURCE"
+      ]
+    },
+    {
+      "Name": "conflicting_identity",
+      "Expected": "DUPLICATE_CONFLICT",
+      "Detected": true,
+      "Errors": [
+        "DUPLICATE_CONFLICT"
+      ]
+    },
+    {
+      "Name": "wrong_e8",
+      "Expected": "EXACT_E8",
+      "Detected": true,
+      "Errors": [
+        "EXACT_E8"
+      ]
+    },
+    {
+      "Name": "invented_bond_scope",
+      "Expected": "BOND_UNPROVEN_SCOPE",
+      "Detected": true,
+      "Errors": [
+        "BOND_UNPROVEN_SCOPE"
+      ]
+    },
+    {
+      "Name": "future_object",
+      "Expected": "FUTURE_OBJECT",
+      "Detected": true,
+      "Errors": [
+        "FUTURE_OBJECT",
+        "UNKNOWN_CANONICAL_ID"
+      ]
+    }
+  ],
+  "table_rows": {
+    "arks.tsv": 2,
+    "ark_level_observations.tsv": 16,
+    "ark_mixing.tsv": 48,
+    "ark_name_bindings.tsv": 2,
+    "bond_bonus.tsv": 27,
+    "catalogue_coverage.tsv": 68,
+    "conflicts.tsv": 8,
+    "ID_VORSCHLAE.tsv": 2,
+    "INPUT_HASHES.tsv": 90,
+    "names.tsv": 132,
+    "name_bindings.tsv": 132,
+    "puka_counterchecks.tsv": 7,
+    "puka_levels.tsv": 60,
+    "sources.tsv": 15,
+    "unverified_gaps.tsv": 7
+  }
+}

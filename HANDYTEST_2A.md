@@ -671,3 +671,14 @@ Nur den angenommenen Teststand über die vorhandene App installieren, nicht dein
 7. Browser nach gesonderter Nutzerfreigabe: dieselben Karten und Filter; nur per Tastatur das1000.Modul erreichen, danach einen Filter benutzen; dezent dargestellte englische Zweitnamen, falls ein gelieferter anderer Name vorhanden ist. Kein Hoster und keine Veröffentlichung durch diesen Build.
 
 Gerätestatus: **PENDING_DEVICE – nach Review durch den Nutzer.** Keine Ergebnisse vorwegnehmen.
+
+
+## Phase 2D-5b – nur nach Review und eigener Gerätefreigabe
+
+Status: PENDING_DEVICE. Der Builder installiert und prüft nicht am Samsung.
+
+1. Update über den bisherigen Stand; vorher künstliche Testbestände exportieren. Vorherigen Stand öffnen: keine neue Datenstandmeldung, Kennungen und Werte unverändert. Ein erneuerter interner Prüf-Cache ist erlaubt.
+2. Spielnamen zwischen Deutsch und Englisch umstellen. Beide neuen Arks bei Akane Rin beziehungsweise Blackbird wählen, im Inventar speichern und erneut öffnen. Werte nur für Stufe 80 erwarten. e8=Q# unverändert; Real Music und Echte Musik ohne Anführungszeichen.
+3. Lange Namen von Arks und Kassetten bei 411 dp sowie Schrift 1,0/1,1/1,3 vollständig lesen; auch aus dem Vergleich und der Konsole wählen.
+4. Web erst gesondert freigeben: Karten folgen ihrem Inhalt; mindestens zwei beziehungsweise drei vollständige Module bei normaler Schrift in 412×860 beziehungsweise 1280×800. Bei großer Schrift mindestens eines beziehungsweise zwei. 2.000 Stücke scrollen und das tausendste per Tastatur erreichen.
+5. Künstliches Inventar, Vergleiche und Pläne exportieren/importieren, Sprachen umstellen und neu öffnen. Identisches Inventar/identische Pläne erneut importieren: keine Änderung. Vergleichsimport erzeugt wie bisher eine Kopie Name (2); Original bleibt erhalten.

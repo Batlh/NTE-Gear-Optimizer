@@ -42,3 +42,10 @@ Unbekannte Zusatztabellen werden unverändert mitkopiert und als noch nicht verw
 ### Änderungsliste Revision 0 → 1
 
 Tabellenübergreifende Schutzregeln, explizite Leerungsfreigabe, geprüfte gleichwertige Datenstände, Namenstabelle und kurzer Bericht dokumentiert. Keine Änderung an öffentlichen gespeicherten Nutzdatenformaten.
+
+
+## Angenommene Lieferung 1.6B
+
+Der Quellordner data/patch_1_6B_r1/source enthält die freigegebenen öffentlichen Dateien und das originale Manifest. Das private Research-CHANGELOG wird nicht ausgeliefert. Der vollständige Bau erfolgt gegen alle 24 Originaldateien und die unveränderte Freigabe; CI erzeugt für die 23 öffentlichen Dateien ein eigenes Manifest. Nur die beiden manifestabhängigen Payload-Kennungen werden beim CI-Vergleich getrennt gegen die Freigabe geprüft. Alle übrigen Asset-Inhalte müssen identisch sein. Die 2D-5-Testbasis bleibt unverändert erhalten. Ältere gültige Ark- und Set-Kennungen sind auch für Namen zugelassen; unbekannte Kennungen und eine falsche Objektart bleiben Rückfragen.
+
+132 angenommene Namen (Deutsch/Englisch), zwei zusätzliche Arks mit Werten ausschließlich für die gelieferte Stufe 80. Keine Hochrechnung. Bestehende Spielwerte und die 192 Ziele bleiben unverändert. Der vorherige Datenstand ist ausdrücklich gleichwertig: keine erneute Übernahme und keine Änderung gespeicherter Nutzdaten. Der bestehende abgeleitete Prüf-Cache darf nach vollständiger Prüfung erneuert werden (Nutzerentscheidung zu 2D-5b); seine Zeigerdatei ist keine Nutzdatenänderung.

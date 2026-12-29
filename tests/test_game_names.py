@@ -56,7 +56,20 @@ def test_languages_require_font_coverage():
 
 def test_real_table_contains_only_sourced_english_names():
     rows = bundled_names()
-    assert rows and {r['Language'] for r in rows} == {'en'}
+    from pathlib import Path
+    import csv
+
+    source = Path(__file__).parents[1] / 'data/patch_1_6B_r1/source/names.tsv'
+    expected = list(
+        csv.DictReader(source.read_text(encoding='utf-8').splitlines(), delimiter='\t')
+    )
+
+    def key(r):
+        return (r['ObjectKind'], r['ObjectID'], r['Language'])
+
+    expected = [{k: (None if v == '' else v) for k, v in r.items()} for r in expected]
+    assert sorted(rows, key=key) == sorted(expected, key=key)
+    assert {r['Language'] for r in rows} == {'de', 'en'}
     assert all(r['SourceID'] and r['EvidenceClass'] for r in rows)
     assert len({(r['ObjectKind'], r['ObjectID'], r['Language']) for r in rows}) == len(
         rows
@@ -69,7 +82,10 @@ def test_actual_bundled_font_coverage():
     assert len(bundled_codepoints()) > 1000
     assert bundled_supports('Änderung – Weiß ü ß Test')
     assert not bundled_supports('日本語')
-    assert available_languages(bundled_names(), bundled_supports) == ['en']
+    assert all(bundled_supports(r['DisplayName']) for r in bundled_names())
+    assert available_languages(bundled_names(), bundled_supports) == sorted(
+        {r['Language'] for r in bundled_names()}
+    )
 
 
 def test_bound_coverage_file_matches_actual_font_intersection():

@@ -383,6 +383,50 @@ class Probe(Base):
             encoding='utf-8',
             newline='\n',
         )
+        if size == '411x860' and font == '1.1':
+            self.inventory_menu.module_filter = None
+            self.inventory_menu.slot_menu('x')
+            yield 0.3
+            button = self.active_debug[1]['Modul wählen']
+            self.nudge(button)
+            yield 0.05
+            self.click(button)
+            yield from self.wait_click(
+                lambda: self.active_selector is not None,
+                'actual take-from-inventory list',
+            )
+            self.active_selector[1].export_to_png(str(out / 'take_from_inventory.png'))
+            assert self.active_selector[2].cards
+            widget = self.selector_rows[0][2]
+            self.nudge(widget)
+            yield 0.05
+            self.click(widget)
+            yield from self.wait_click(
+                lambda: (
+                    self.active_debug is not None
+                    and 'Teilwerte übernehmen' in self.active_debug[1]
+                ),
+                'actual item preview through inventory adapter',
+            )
+            self.active_debug[0].export_to_png(
+                str(out / 'take_from_inventory_preview.png')
+            )
+            button = self.active_debug[1]['Abbrechen']
+            self.nudge(button)
+            yield 0.05
+            self.click(button)
+            yield from self.wait_click(
+                lambda: (
+                    self.active_debug is not None
+                    and 'Modul wählen' in self.active_debug[1]
+                ),
+                'cancel preview keeps slot values',
+            )
+            button = self.active_debug[1]['Abbrechen']
+            self.nudge(button)
+            yield 0.05
+            self.click(button)
+            yield 0.2
         self.inventory_menu.console.enter()
         yield 0.6
         console = self.inventory_menu.console

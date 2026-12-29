@@ -619,3 +619,23 @@ jobs:
 # Fractional font correction; typed filter persistence and adoption proof.
 
 # Fixed CI desktop position and common old/new post-commit adoption endpoint.
+
+  phase2d5-final-take-path:
+    if: github.event.head_commit.message == 'Complete Phase 2D-5 inventory presentation and full regression'
+    runs-on: windows-2025
+    timeout-minutes: 25
+    env:
+      KIVY_GL_BACKEND: angle_sdl2
+      KIVY_NO_ARGS: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.14.10'
+      - run: python -m pip install -r requirements-app.txt -r requirements-dev.txt
+      - run: python ci/phase2d4/d5_display_windows.py 411x860 1.1
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: d5-final-take-path-${{ github.run_attempt }}
+          path: build/d5_display_matrix

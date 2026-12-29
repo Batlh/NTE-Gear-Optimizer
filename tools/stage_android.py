@@ -1,4 +1,4 @@
-"""Stage only application inputs; no build-tree edits or imported user data."""
+"""Stage Phase 2D-5 application inputs, never build trees or user data."""
 
 from pathlib import Path
 import shutil

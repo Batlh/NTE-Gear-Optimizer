@@ -1,1 +1,1 @@
-Phase 2D-4 final verified product and complete regression round; include required inventory galleries, all existing native/browser suites unchanged.
+Phase 2D-5 complete final regression; every existing native, Android, browser and core suite remains enabled. No publication.

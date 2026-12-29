@@ -672,3 +672,5 @@ jobs:
             build/d3_current_web
             build/web
             build/web_headers.txt
+
+# Targeted same-rule Web console geometry regression after full-round evidence.

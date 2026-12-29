@@ -580,3 +580,5 @@ jobs:
             driver/build/d5_performance
             before4/build/d5_performance
             before3/build/d5_performance
+
+# Paired same-runner performance, ABBA; no local UI.

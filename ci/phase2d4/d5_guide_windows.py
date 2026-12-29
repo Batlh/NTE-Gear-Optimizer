@@ -124,6 +124,18 @@ class Probe(Base):
         assert button.texture_size[0] <= button.width + 1
         assert button.texture_size[1] <= button.height + 1
         self.root.export_to_png(str(out / 'actionable_old_stamp.png'))
+        # A new SDL process may start with mouse_pos=(0,0) while the OS cursor
+        # still sits at the previous process's identical button centre. A real
+        # preparatory move ensures WM_MOUSEMOVE exists before the sole click.
+        from types import SimpleNamespace
+
+        probe = SimpleNamespace(
+            center_x=button.center_x + 12,
+            center_y=button.center_y,
+            to_window=button.to_window,
+        )
+        namespace['ns']['native_button'](probe, None)
+        yield 0.1
         self.click(button)
         yield from self.wait_click(
             lambda: bool(

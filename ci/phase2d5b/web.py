@@ -136,7 +136,7 @@ try:
                     checked = InventoryStore(
                         out / f'return_{browser_name}_{language}', catalog, version
                     )
-                    preview = checked.plan_import(data)
+                    preview = checked.plan_import(data.encode('utf-8'))
                     assert not preview['rejected'] and not preview['deferred']
                     checked.apply_import(preview, {})
                     assert checked.export() == [p.encode() for p in inv]

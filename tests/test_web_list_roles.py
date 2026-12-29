@@ -19,8 +19,10 @@ class Element {
  removeAttribute(name){delete this.attrs[name];}
  contains(node){return node===this||this.children.some(c=>c.contains?.(node));}
  querySelectorAll(selector){const all=[];const walk=e=>{if(e.tagName==='BUTTON'&&e.dataset.id)all.push(e);for(const c of e.children)walk(c);};walk(this);return all;}
+ getBoundingClientRect(){return {height:128};}
  focus(){document.activeElement=this;}
 }
+globalThis.ResizeObserver=class {observe(){} disconnect(){}};
 globalThis.document={createElement:tag=>new Element(tag),documentElement:{classList:{contains:()=>false}},activeElement:null};
 const {Library}=await import(pathToFileURL(process.cwd()+'/web/library.js').href);
 const library=Object.create(Library.prototype);

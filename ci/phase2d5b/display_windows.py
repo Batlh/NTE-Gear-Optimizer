@@ -7,7 +7,7 @@ import os, sys, json, uuid, subprocess
 
 assert os.environ.get('GITHUB_ACTIONS') == 'true' and sys.platform == 'win32'
 r = Path.cwd()
-sys.path[:0] = [str(r / 'tools'), str(r)]
+sys.path[:0] = [str(r / 'ci/phase2d4'), str(r / 'tools'), str(r)]
 if len(sys.argv) == 1:
     for size in ('411x860', '320x640', '900x700'):
         for font in ('1', '1.1', '1.15', '1.3'):

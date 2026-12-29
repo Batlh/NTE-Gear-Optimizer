@@ -617,3 +617,5 @@ jobs:
 # Changed name dependencies, full display matrix and remaining adoption pair.
 
 # Fractional font correction; typed filter persistence and adoption proof.
+
+# Fixed CI desktop position and common old/new post-commit adoption endpoint.

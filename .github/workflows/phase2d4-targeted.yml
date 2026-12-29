@@ -443,3 +443,5 @@ jobs:
         with:
           name: d5-native-cards-${{ github.run_attempt }}
           path: build/d5_cards_windows
+
+# Targeted 2D-5 native card containment on the saved WIP source.

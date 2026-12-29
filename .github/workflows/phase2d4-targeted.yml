@@ -588,3 +588,5 @@ jobs:
 # Paired same-runner performance, ABBA; no local UI.
 
 # Cause-only list profile; browser continuation awaits real filtered rows.
+
+# Paired after-fix performance and changed-cache browser continuation.

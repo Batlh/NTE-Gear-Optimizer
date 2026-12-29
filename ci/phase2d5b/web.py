@@ -264,19 +264,38 @@ try:
                 page.locator('#library').click()
                 page.get_by_role('button', name='Konsole', exact=True).click()
                 page.wait_for_timeout(200)
+                if not page.locator('#console-list').count():
+                    page.get_by_role('combobox', name='Plan', exact=True).select_option(
+                        plans[0]['id']
+                    )
+                ns['until'](page, 'document.querySelector("#console-list")!==null')
                 listing = page.locator('#console-list')
-                listing.focus()
-                listing.press('Home')
                 page.wait_for_timeout(100)
                 metrics = listing.evaluate(
-                    "e=>{const b=e.getBoundingClientRect();return {list:b.toJSON(),viewport:innerHeight,cards:[...e.querySelectorAll('button.inventory-card')].map(c=>c.getBoundingClientRect().toJSON())};}"
+                    "e=>{const b=e.getBoundingClientRect(),body=document.getElementById('library-body').getBoundingClientRect(),board=document.getElementById('console-grid').getBoundingClientRect();return {list:b.toJSON(),body:body.toJSON(),board:board.toJSON(),viewport:innerHeight,cards:[...e.querySelectorAll('button.inventory-card')].map(c=>c.getBoundingClientRect().toJSON())};}"
                 )
                 complete = [
                     c
                     for c in metrics['cards']
-                    if c['top'] >= metrics['list']['top'] - 1
-                    and c['bottom'] <= min(metrics['list']['bottom'], height) + 1
+                    if c['top']
+                    >= max(metrics['list']['top'], metrics['body']['top'], 0) - 1
+                    and c['bottom']
+                    <= min(metrics['list']['bottom'], metrics['body']['bottom'], height)
+                    + 1
                 ]
+                print(
+                    'GEOMETRY',
+                    browser_name,
+                    width,
+                    large,
+                    json.dumps(metrics),
+                    flush=True,
+                )
+                assert (
+                    metrics['board']['top'] >= max(0, metrics['body']['top']) - 1
+                    and metrics['board']['bottom']
+                    <= min(height, metrics['body']['bottom']) + 1
+                ), metrics
                 assert len(complete) >= target, (
                     browser_name,
                     width,
@@ -290,6 +309,8 @@ try:
                     for c in checks
                 ), checks
                 assert listing.locator('button').count() < 30
+                listing.focus()
+                listing.press('Home')
                 started = time.perf_counter()
                 for _ in range(999):
                     listing.press('ArrowDown')

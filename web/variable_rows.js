@@ -10,6 +10,9 @@ export function variableRows(container,rows,{render,activate,rowClass='inventory
  function bounds(i){return [prefix[i],prefix[i+1]];}
  function at(y){let lo=0,hi=rows.length;while(lo<hi){const mid=(lo+hi)>>1;if(prefix[mid+1]<=y)lo=mid+1;else hi=mid;}return Math.min(lo,Math.max(0,rows.length-1));}
  offsets();
+ function anchor(){const index=at(container.scrollTop);return {id:rows[index]?.id,offset:container.scrollTop-prefix[index]};}
+ function restoreAnchor(value){const index=rows.findIndex(row=>row.id===value?.id);if(index>=0){container.scrollTop=prefix[index]+value.offset;paint();}}
+ container.virtualAnchor=anchor;container.virtualRestoreAnchor=restoreAnchor;
  const keyboard=keyboardEnabled?virtualKeyboard(container,rows,{height:128,bounds,paint:()=>paint(),activate}):null;
  function schedule(){if(scheduled||disposed)return;scheduled=true;requestAnimationFrame(()=>{scheduled=false;paint();});}
  function paint(){if(painting||disposed)return;painting=true;keyboard?.beforePaint();
@@ -26,7 +29,7 @@ export function variableRows(container,rows,{render,activate,rowClass='inventory
  }
  container.onscroll=schedule;paint();
  let width=container.clientWidth;
- const observer=new ResizeObserver(()=>{if(!container.isConnected){observer.disconnect();return;}if(width!==container.clientWidth){width=container.clientWidth;heights.fill(128);offsets();}schedule();});observer.observe(container);
+ const observer=new ResizeObserver(()=>{if(!container.isConnected){observer.disconnect();return;}if(width!==container.clientWidth){const saved=anchor();width=container.clientWidth;heights.fill(128);offsets();restoreAnchor(saved);}schedule();});observer.observe(container);
  container.__nteVirtualDispose=()=>{disposed=true;observer.disconnect();};
- return {paint,bounds};
+ return {paint,bounds,anchor,restoreAnchor};
 }

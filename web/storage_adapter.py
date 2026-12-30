@@ -216,6 +216,14 @@ class WebStorage:
         op = message['op']
         if op.startswith('store_console_'):
             return self.console.operation(message)
+        if op == 'store_new_check':
+            from nte_gear_optimizer_app.comparison_actions import has_unsaved
+
+            return {'needs_confirmation': has_unsaved(self.vm, self.comparisons)}
+        if op == 'store_new_comparison':
+            from nte_gear_optimizer_app.comparison_actions import start_new
+
+            return start_new(self.vm, self.comparisons)
         if op == 'store_import':
             self.import_control = WebProgress(self.emit)
             import base64

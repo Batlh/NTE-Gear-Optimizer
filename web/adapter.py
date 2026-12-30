@@ -2,6 +2,7 @@
 
 import json
 from nte_gear_optimizer_app.game_names import display_name
+from nte_gear_optimizer_app.ark_values_display import ark_values
 from nte_gear_optimizer_app.viewmodel import (
     ComparisonViewModel,
     numeric_hint,
@@ -66,6 +67,7 @@ def state():
         'arks': vm.catalog['Arks'],
         'ark_labels': {r['ArkID']: ark_display_name(r) for r in vm.catalog['Arks']},
         'ark_summary': vm.ark_summary(),
+        'ark_values': ark_values(vm.catalog, vm.ark_id, vm.ark_level),
         'needs_white_base': vm.needs_white_base(),
         'compact': compact,
         'guide_table': table_model(vm.catalog, vm.character_id, vm.profile_id),

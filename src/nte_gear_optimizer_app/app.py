@@ -662,6 +662,18 @@ class ComparisonApp(App):
             return
         self.vm._storage_unknown_level = False
         self.vm.ark_level = value
+        self.update_ark_values()
+
+    def update_ark_values(self):
+        from .ark_values_display import ark_values
+
+        label = getattr(self, 'ark_values_label', None)
+        if label is not None:
+            label.text = ark_values(self.vm.catalog, self.vm.ark_id, self.vm.ark_level)
+            label.height = (
+                max(dp(32), label.texture_size[1] + dp(8)) if label.text else 0
+            )
+            label.opacity = 1 if label.text else 0
 
     def input_changed(self, group, field, value):
         if getattr(self, 'syncing_input_values', False):
@@ -1573,6 +1585,18 @@ class ComparisonApp(App):
                     cache_key='legacy:library',
                 )
             )
+        from .ark_values_display import ark_values
+
+        self.ark_values_label = self.label(
+            ark_values(self.vm.catalog, self.vm.ark_id, self.vm.ark_level), 14
+        )
+        self.body.add_widget(self.ark_values_label)
+        self.ark_values_label.bind(
+            texture_size=lambda w, size: setattr(
+                w, 'height', max(dp(32), size[1] + dp(8)) if w.text else 0
+            )
+        )
+        self.update_ark_values()
         self.body.add_widget(self.label(T.UI['ark_level']))
         self.body.add_widget(self.text_input('level', 'ArkLevel', self.vm.ark_level))
         self.spinner(

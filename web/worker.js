@@ -52,7 +52,7 @@ def web_dispatch(raw):
         storage.ack(message['token']);return 'true'
     if op.startswith('store_'):
         payload=storage.operation(message)
-        readonly={'store_export','store_inventory_index','store_draft','store_draft_field','store_delete_preview','store_take_preview','store_console_state','store_console_select','store_console_filter','store_console_leave','store_console_export'}
+        readonly={'store_new_check','store_export','store_inventory_index','store_draft','store_draft_field','store_delete_preview','store_take_preview','store_console_state','store_console_select','store_console_filter','store_console_leave','store_console_export'}
         if op not in readonly:changes=storage.stage(scope='comparisons' if op.startswith('store_console_') else 'all')
     else:
         adapter.dispatch(raw)

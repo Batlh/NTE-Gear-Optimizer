@@ -82,6 +82,8 @@ def build(destination, runtime_archive, *, ci=False):
             for name in (
                 '__init__.py',
                 'viewmodel.py',
+                'ark_values_display.py',
+                'comparison_actions.py',
                 'catalog.py',
                 'texts.py',
                 'numeric_domains.py',

@@ -198,6 +198,7 @@ class SettingsMenu:
         actions += [
             ('Spielnamen', self.game_names_menu),
             ('Inventar', self.app.inventory_menu.menu),
+            ('Neuer Vergleich', self.new_comparison),
             ('Vergleich speichern unter …', self.save_as),
             ('Gespeicherte Vergleiche', self.saved),
             ('Alle Vergleiche exportieren', lambda: self.export(None)),
@@ -304,15 +305,58 @@ class SettingsMenu:
         if getattr(self.app, 'debug', None) is not None:
             self.app.debug.trace.attach_tree(popup)
 
+    def new_comparison(self):
+        from .comparison_actions import has_unsaved
+
+        if not has_unsaved(self.app.vm, self.p.store):
+            self._start_new()
+            return
+        self.popup(
+            'Neuer Vergleich? Deine bisherigen Eingaben sind noch nicht gespeichert.',
+            [
+                ('Speichern und neu starten', self._save_before_new),
+                ('Ohne Speichern neu starten', self._start_new),
+                ('Abbrechen', self.menu),
+            ],
+        )
+
+    def _save_before_new(self):
+        self.prompt(
+            'Vergleich speichern – Name (max. 40 Zeichen)',
+            '',
+            lambda raw: self._save_name(raw, on_saved=self._start_new),
+        )
+
+    def _start_new(self):
+        from .comparison_actions import start_new
+        from .comparison_storage import restore
+        from .viewmodel import ComparisonViewModel
+
+        self.p.flush()
+        fresh = ComparisonViewModel(self.app.vm.catalog)
+
+        def saved(record):
+            restore(self.app.vm, record['state'])
+            self.p.edited = False
+            self.p.last_state = snapshot(self.app.vm)
+            self.p.pending = None
+            self.notice('')
+            self.app.render()
+
+        self.p.submit(lambda: start_new(fresh, self.p.store), saved)
+
     def save_as(self):
         self.prompt('Vergleich speichern – Name (max. 40 Zeichen)', '', self._save_name)
 
-    def _save_name(self, raw):
+    def _save_name(self, raw, on_saved=None):
         try:
             name = clean_name(raw)
         except StorageError as error:
             self.notice(str(error))
-            self.save_as()
+            if on_saved is None:
+                self.save_as()
+            else:
+                self._save_before_new()
             return
         self.p.flush()
         exists = any(r['name'] == name for r in self.p.store.records)
@@ -321,7 +365,11 @@ class SettingsMenu:
             self.p.save_named(
                 name,
                 overwrite,
-                lambda _: (self.notice('Vergleich gespeichert: ' + name), self.saved()),
+                lambda _: (
+                    on_saved()
+                    if on_saved is not None
+                    else (self.notice('Vergleich gespeichert: ' + name), self.saved())
+                ),
             )
 
         if exists:

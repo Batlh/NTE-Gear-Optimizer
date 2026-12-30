@@ -1,0 +1,1 @@
+Hosted browser proof, independent of the pending three-revision Windows baseline.

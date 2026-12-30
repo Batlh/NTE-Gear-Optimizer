@@ -328,11 +328,22 @@ try:
                     page.locator('#search').fill(name)
                     option = page.locator('#options button').filter(has_text=name)
                     assert option.count() == 1
+                    option.wait_for(state='visible')
+                    page.evaluate(
+                        '() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))'
+                    )
+                    option.wait_for(state='visible')
                     metrics = option.evaluate(
-                        'e=>({height:e.clientHeight,width:e.clientWidth,scroll:e.scrollWidth,text:e.textContent})'
+                        'e=>({connected:e.isConnected,selectorOpen:document.getElementById("selector").open,height:e.clientHeight,width:e.clientWidth,scroll:e.scrollWidth,text:e.textContent})'
+                    )
+                    page.screenshot(
+                        path=str(out / f'{browser_name}_{kind}_LONG_CHOOSER.png'),
+                        full_page=True,
                     )
                     assert (
-                        metrics['height'] >= 44
+                        metrics['connected']
+                        and metrics['selectorOpen']
+                        and metrics['height'] >= 44
                         and metrics['scroll'] <= metrics['width'] + 1
                     ), metrics
                     english = next(
@@ -450,6 +461,12 @@ try:
                     for c in checks
                 ), checks
                 assert listing.locator('button').count() < 30
+                page.screenshot(
+                    path=str(
+                        out / f'{browser_name}_{width}_{large}_CONSOLE_INITIAL.png'
+                    ),
+                    full_page=True,
+                )
                 listing.hover()
                 scroll_started = time.perf_counter()
                 page.mouse.wheel(0, 320)

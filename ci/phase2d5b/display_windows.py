@@ -417,11 +417,11 @@ class Probe(Base):
             yield 0.05
             self.click(button)
             yield from self.wait_click(
-                lambda: self.active_selector is not None,
-                'actual take-from-inventory list',
+                lambda: bool(self.selector_rows),
+                'actual take-from-inventory rows after first flip',
             )
             self.active_selector[1].export_to_png(str(out / 'take_from_inventory.png'))
-            assert self.active_selector[2].cards
+            assert self.selector_rows
             widget = self.selector_rows[0][2]
             self.nudge(widget)
             yield 0.05

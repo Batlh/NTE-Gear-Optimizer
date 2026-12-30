@@ -239,3 +239,5 @@ jobs:
             build/a7_variants_android
 
 # Phase 2D-5B: complete same-commit regression; no suite reduced.
+
+# Phase 2D-5B replacement full round: corrected probes, all suites unchanged.

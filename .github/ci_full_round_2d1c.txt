@@ -1,1 +1,1 @@
-Phase 2D-5B final same-commit regression: core, native, Android, Web, approved data and content-sized cards. No publication.
+Phase 2D-5B replacement complete same-commit regression. All planned suites, native packages and Web.

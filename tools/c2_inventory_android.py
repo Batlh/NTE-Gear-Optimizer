@@ -1,6 +1,6 @@
 """CI-only actual Android touches, restart and native inventory file dialogs."""
 
-import json, os, subprocess, sys, time, traceback
+import json, os, subprocess, sys, time, traceback, uuid
 from pathlib import Path
 
 assert os.environ.get('GITHUB_ACTIONS') == 'true'
@@ -361,13 +361,29 @@ try:
     )
     pool_before = dict(s['inventory']['pool_stats'])
     measured = []
+    post_gesture_snapshots = []
     for reverse in (False, False, True):
         before_y = s['modal']['scroll_y']
         prior = {g['touch_id'] for g in s['performance_probe']['gestures']}
         ui.swipe(s['modal']['scroll'], s, reverse=reverse)
+        # Serialization is intentionally deferred during a gesture. An old idle
+        # snapshot is not proof that this OS gesture has finished.
+        nonce = uuid.uuid4().hex
+        ui.adb(
+            'shell',
+            'am',
+            'start',
+            '--activity-single-top',
+            '-n',
+            ACTIVITY,
+            '--es',
+            'nte_ci_idle_snapshot_nonce',
+            nonce,
+        )
         s = wait(
             lambda s: (
-                not s['performance_probe']['scroll_active']
+                s['performance_probe'].get('idle_snapshot_nonce') == nonce
+                and not s['performance_probe']['scroll_active']
                 and s['performance_probe']['active_contacts'] == 0
             ),
             'Scroll did not settle',
@@ -380,11 +396,24 @@ try:
             g for g in s['performance_probe']['gestures'] if g['touch_id'] not in prior
         ]
         assert new, 'No new native gesture evidence'
+        post_gesture_snapshots.append(
+            {
+                'nonce': nonce,
+                'scroll_before': before_y,
+                'scroll_after': s['modal']['scroll_y'],
+                'new_touch_ids': [g['touch_id'] for g in new],
+            }
+        )
         measured.extend(new)
     assert s['inventory']['pool_stats']['constructed'] == pool_before['constructed']
     assert (
         s['inventory']['pool_stats']['geometry_updates']
         == pool_before['geometry_updates']
+    )
+    (ui.out / 'POST_GESTURE_SNAPSHOTS.json').write_text(
+        json.dumps(post_gesture_snapshots, indent=2) + '\n',
+        encoding='utf-8',
+        newline='\n',
     )
     gestures = measured
     assert gestures, 'No native scroll timing evidence'

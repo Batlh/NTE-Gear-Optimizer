@@ -236,3 +236,5 @@ jobs:
             build/a3_probe_apk.json
 
 # Phase 2D-5B: complete same-commit regression; no suite reduced.
+
+# Phase 2D-5B replacement full round: corrected probes, all suites unchanged.

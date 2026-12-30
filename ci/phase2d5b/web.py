@@ -77,6 +77,23 @@ plan_payload = T.encode(plans).decode()
 many = out / 'native2000'
 prepare(many)
 bulk = InventoryStore(many, catalog, version).load()
+# Typical complete cards, not shorter missing-value cards. All inputs are synthetic.
+complete_template = json.loads((f / '01_module.json').read_bytes())['records'][0]
+complete = []
+for row in bulk.records:
+    row = deepcopy(row)
+    row['sources'].update(deepcopy(complete_template['sources']))
+    row['substats'] = deepcopy(complete_template['substats'])
+    for sub in row['substats']:
+        sub['value']['value'] = '1'
+    complete.append(S.seal(row))
+bulk.commit(records=complete)
+from nte_gear_optimizer_app.inventory_cards import card
+
+assert all(
+    len(card(row, catalog)['substats']) == 4 and not card(row, catalog)['missing']
+    for row in bulk.records
+)
 bulk_payloads = bulk.export()
 bulk_ids = [row['id'] for row in bulk.records]
 

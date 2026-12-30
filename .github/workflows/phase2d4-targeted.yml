@@ -801,3 +801,5 @@ jobs:
 # Cause proof: record actual tap coordinates before native OS down.
 
 # Phase 2D-5B: complete same-commit regression; no suite reduced.
+
+# Phase 2D-5B replacement full round: corrected probes, all suites unchanged.

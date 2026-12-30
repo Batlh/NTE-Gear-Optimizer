@@ -66,3 +66,5 @@ jobs:
 # Phase 2D-4: source-bound consumer round after exact native packages exist.
 
 # Phase 2D-5B: complete same-commit regression; no suite reduced.
+
+# Phase 2D-5B replacement full round: corrected probes, all suites unchanged.

@@ -92,7 +92,8 @@ html.zoom-double #library-dialog:has(.console-page) #library-body{max-height:non
 html.font-large .console-list{--console-row-height:288px}
 /* A console has only module cards: reserve their measured content, not the
    taller multilingual cartridge rows. Keep a complete card with the board. */
-.console-grid{width:min(100%,max(220px,24dvh))}
+/* Five 44px targets plus four 3px gaps; legacy 220px made cells too small. */
+.console-grid{width:min(100%,max(232px,24dvh))}
 @media(min-width:760px) and (orientation:landscape){.console-grid{width:min(100%,480px)}.console-list{height:max(var(--console-row-height),calc(96dvh - 22rem))}}
 .console-module-row button.inventory-card{height:var(--console-row-height);min-height:var(--console-row-height);align-items:stretch}
 

@@ -52,3 +52,5 @@ jobs:
         with:
           name: d3-current-windows-${{ github.run_attempt }}
           path: build/d3_current_windows
+
+# Phase 2D-5B: complete same-commit regression; no suite reduced.

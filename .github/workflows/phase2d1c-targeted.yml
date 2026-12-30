@@ -234,3 +234,5 @@ jobs:
             build/d1c_fixed_android
             build/a10_emulator_install
             build/a3_probe_apk.json
+
+# Phase 2D-5B: complete same-commit regression; no suite reduced.

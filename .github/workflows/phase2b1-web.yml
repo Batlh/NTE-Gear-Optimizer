@@ -42,3 +42,5 @@ jobs:
             build/native-storage-reference.json
             build/web_headers.txt
             build/web-ci_headers.txt
+
+# Phase 2D-5B: complete same-commit regression; no suite reduced.

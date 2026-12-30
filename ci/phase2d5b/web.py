@@ -302,6 +302,16 @@ try:
                             full_page=True,
                         )
                     # Same real card path used by the swap picker, without changing any input.
+                    results.append(
+                        {
+                            'case': 'LONG_NAME_INVENTORY',
+                            'browser': browser_name,
+                            'width': width,
+                            'large': large,
+                            'cards': cards,
+                            'status': 'PASS',
+                        }
+                    )
                     page.locator('#close-library').click()
             page.locator('#library').click()
             page.get_by_role('button', name='Inventar', exact=True).click()
@@ -352,6 +362,16 @@ try:
                         if n['ObjectID'] == obj['ObjectID'] and n['Language'] == 'en'
                     )
                     assert name in metrics['text'] and english in metrics['text']
+                    results.append(
+                        {
+                            'case': 'LONG_NAME_REAL_CHOOSER',
+                            'browser': browser_name,
+                            'kind': kind,
+                            'name': name,
+                            'measurements': metrics,
+                            'status': 'PASS',
+                        }
+                    )
                 page.locator('#close-selector').click()
                 page.get_by_role('button', name='Zur Liste', exact=True).click()
             page.locator('#close-library').click()
@@ -393,6 +413,15 @@ try:
                 page.screenshot(
                     path=str(out / f'{browser_name}_{large}_TAKE_LONG_SET.png'),
                     full_page=True,
+                )
+                results.append(
+                    {
+                        'case': 'LONG_NAME_FROM_INVENTORY',
+                        'browser': browser_name,
+                        'large': large,
+                        'cards': cards,
+                        'status': 'PASS',
+                    }
                 )
                 page.locator('#close-library').click()
             # Bulk modules use the real typed index, pool and keyboard; names stay sourced.

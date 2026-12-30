@@ -63,3 +63,5 @@ jobs:
 
 # Targeted first pass; a full same-commit end round follows.
 # Retry scoped probes after correcting harness bytes and import path.
+
+# Phase 2D-5B: complete same-commit regression; no suite reduced.

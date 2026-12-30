@@ -72,3 +72,5 @@ jobs:
         with:
           name: web-${{ matrix.pyodide }}
           path: web-results.json
+
+# Phase 2D-5B: complete same-commit regression; no suite reduced.

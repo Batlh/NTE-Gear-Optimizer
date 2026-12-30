@@ -63,3 +63,5 @@ jobs:
         with:
           name: a3-windows-export-diagnosis-${{ github.run_attempt }}
           path: build/a3_export_diagnosis
+
+# Phase 2D-5B: complete same-commit regression; no suite reduced.

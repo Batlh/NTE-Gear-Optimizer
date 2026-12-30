@@ -318,7 +318,9 @@ try:
                 page.get_by_role('button', name='Bearbeiten', exact=True).click()
                 import re
 
-                page.get_by_role('button', name=re.compile('^' + prefix + ':')).click()
+                page.locator('#library-body').get_by_role(
+                    'button', name=re.compile('^' + prefix + ':')
+                ).click()
                 for name in long_names:
                     obj = next(n for n in catalog['Names'] if n['DisplayName'] == name)
                     if (kind == 'ARK') != (obj['ObjectKind'] == 'ARK'):

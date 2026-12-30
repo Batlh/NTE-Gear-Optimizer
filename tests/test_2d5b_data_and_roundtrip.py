@@ -72,6 +72,26 @@ def test_unknown_and_wrong_kind_still_require_review(tmp_path, kind, identifier)
     approval['lieferung'] = manifest(source)
     questions, _ = M.compile_data(BASE, source, approval)
     assert any(q['code'] == 'NAME_OBJECT' for q in questions)
+    ap = tmp_path / 'approval.json'
+    ap.write_bytes(M.encoded(approval))
+    destination = tmp_path / 'must_not_exist'
+    assert (
+        M.main(
+            [
+                'build',
+                '--base',
+                str(BASE),
+                '--source',
+                str(source),
+                '--approval',
+                str(ap),
+                '--output',
+                str(destination),
+            ]
+        )
+        == 2
+    )
+    assert not destination.exists()
 
 
 def records():

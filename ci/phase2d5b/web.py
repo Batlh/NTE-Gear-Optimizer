@@ -301,10 +301,92 @@ try:
                             ),
                             full_page=True,
                         )
+                    # Same real card path used by the swap picker, without changing any input.
                     page.locator('#close-library').click()
+            page.locator('#library').click()
+            page.get_by_role('button', name='Inventar', exact=True).click()
+            for kind, label, prefix in [
+                ('ARK', 'Arks', 'Ark'),
+                ('CARTRIDGE', 'Kassetten', 'Set'),
+            ]:
+                page.get_by_role('button', name=label, exact=True).click()
+                ns['until'](
+                    page,
+                    'document.querySelector("#inventory-list button.inventory-card")!==null',
+                )
+                page.locator('#inventory-list button.inventory-card').first.click()
+                page.get_by_role('button', name='Bearbeiten', exact=True).click()
+                import re
+
+                page.get_by_role('button', name=re.compile('^' + prefix + ':')).click()
+                for name in long_names:
+                    obj = next(n for n in catalog['Names'] if n['DisplayName'] == name)
+                    if (kind == 'ARK') != (obj['ObjectKind'] == 'ARK'):
+                        continue
+                    page.locator('#search').fill(name)
+                    option = page.locator('#options button').filter(has_text=name)
+                    assert option.count() == 1
+                    metrics = option.evaluate(
+                        'e=>({height:e.clientHeight,width:e.clientWidth,scroll:e.scrollWidth,text:e.textContent})'
+                    )
+                    assert (
+                        metrics['height'] >= 44
+                        and metrics['scroll'] <= metrics['width'] + 1
+                    ), metrics
+                    english = next(
+                        n['DisplayName']
+                        for n in catalog['Names']
+                        if n['ObjectID'] == obj['ObjectID'] and n['Language'] == 'en'
+                    )
+                    assert name in metrics['text'] and english in metrics['text']
+                page.locator('#close-selector').click()
+                page.get_by_role('button', name='Zur Liste', exact=True).click()
+            page.locator('#close-library').click()
+            page.set_viewport_size({'width': 412, 'height': 860})
+            page.evaluate('document.documentElement.classList.remove("font-large")')
+            ns['select'](page, 'Charakter', 'Akane Rin')
+            while page.evaluate('window.__nte_state().step') < 2:
+                previous = page.evaluate('window.__nte_state().step')
+                page.locator('#next').click()
+                ns['until'](page, f'window.__nte_state().step==={previous + 1}')
+            for large in (False, True):
+                page.evaluate(
+                    '(v)=>document.documentElement.classList.toggle("font-large",v)',
+                    large,
+                )
+                page.get_by_role(
+                    'button', name='Aktuelles Teil – aus Inventar', exact=True
+                ).click()
+                page.get_by_role('button', name='Kassetten', exact=True).click()
+                target = next(
+                    row
+                    for row in rpc(
+                        page,
+                        op='store_inventory_index',
+                        kind='CARTRIDGE',
+                        archived=False,
+                    )['rows']
+                    if long_names[2] in row['label']
+                )
+                page.locator('#inventory-list').evaluate(
+                    '(e,id)=>e.virtualFocus(id)', target['id']
+                )
+                page.wait_for_timeout(100)
+                cards = check_cards(page, '#inventory-list button.inventory-card')
+                assert any(long_names[2] in c['text'] for c in cards)
+                assert all(
+                    c['scroll'] <= c['client'] + 2 and all(c['children']) for c in cards
+                ), cards
+                page.screenshot(
+                    path=str(out / f'{browser_name}_{large}_TAKE_LONG_SET.png'),
+                    full_page=True,
+                )
+                page.locator('#close-library').click()
             # Bulk modules use the real typed index, pool and keyboard; names stay sourced.
+            bulk_started = time.perf_counter()
             for payload in bulk_payloads:
                 imp(page, payload)
+            bulk_import_ms = (time.perf_counter() - bulk_started) * 1000
             for width, height, large, target in (
                 (412, 860, False, 2),
                 (412, 860, True, 1),
@@ -316,6 +398,7 @@ try:
                     '(v)=>document.documentElement.classList.toggle("font-large",v)',
                     large,
                 )
+                open_started = time.perf_counter()
                 page.locator('#library').click()
                 page.get_by_role('button', name='Konsole', exact=True).click()
                 page.wait_for_timeout(200)
@@ -324,6 +407,7 @@ try:
                         plans[0]['id']
                     )
                 ns['until'](page, 'document.querySelector("#console-list")!==null')
+                open_ms = (time.perf_counter() - open_started) * 1000
                 listing = page.locator('#console-list')
                 page.wait_for_timeout(100)
                 metrics = listing.evaluate(
@@ -364,6 +448,11 @@ try:
                     for c in checks
                 ), checks
                 assert listing.locator('button').count() < 30
+                listing.hover()
+                scroll_started = time.perf_counter()
+                page.mouse.wheel(0, 320)
+                ns['until'](page, 'document.querySelector("#console-list").scrollTop>0')
+                scroll_ms = (time.perf_counter() - scroll_started) * 1000
                 listing.focus()
                 listing.press('Home')
                 started = time.perf_counter()
@@ -387,6 +476,9 @@ try:
                         'complete_modules': len(complete),
                         'heights': [c['height'] for c in metrics['cards']],
                         'keyboard_999_ms': (time.perf_counter() - started) * 1000,
+                        'bulk_import_ms': bulk_import_ms,
+                        'open_ms': open_ms,
+                        'scroll_to_visible_ms': scroll_ms,
                         'status': 'PASS',
                     }
                 )
@@ -429,4 +521,19 @@ finally:
         json.dumps(ns['network'], indent=2) + '\n', encoding='utf-8', newline='\n'
     )
     ns['server'].shutdown()
+    import hashlib
+
+    fix = json.loads((out / 'PLAYWRIGHT_OBSERVER_FIX.json').read_bytes())
+    original = (out / 'PLAYWRIGHT_DRIVER_ORIGINAL.js').read_bytes()
+    driver = Path(ns['playwright'].__file__).parent / 'driver/package'
+    target = (driver / fix['file']).resolve()
+    assert driver.resolve() in target.parents
+    assert hashlib.sha256(target.read_bytes()).hexdigest() == fix['sha256_after']
+    assert hashlib.sha256(original).hexdigest() == fix['sha256_before']
+    target.write_bytes(original)
+    (out / 'PLAYWRIGHT_DRIVER_RESTORED.json').write_text(
+        json.dumps({'status': 'PASS', 'sha256': fix['sha256_before']}) + '\n',
+        encoding='utf-8',
+        newline='\n',
+    )
 assert failure is None, failure

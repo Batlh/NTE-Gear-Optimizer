@@ -8,6 +8,8 @@ import sys
 
 assert os.environ.get('GITHUB_ACTIONS') == 'true' and sys.platform == 'win32'
 source = Path('tools/d1_console_windows.py').resolve()
+# Match direct execution from tools/ without importing or altering its helpers.
+sys.path.insert(0, str(source.parent))
 before = source.read_bytes()
 text = before.decode('utf-8')
 old = '        Clock.schedule_once(lambda _: super(ConsoleProbe, self).click(widget), 0.2)'

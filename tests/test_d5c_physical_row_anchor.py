@@ -44,6 +44,10 @@ for(let i=0;i<5;i++){
  container.virtualRestoreAnchor(expected);observed.push(container.virtualAnchor());
  renderer.paint();observed.push(container.virtualAnchor());
 }
+// Reflow happens before ResizeObserver/paint. Its new physical geometry must
+// not replace the anchor from the last rendered width.
+height=192.25;container.clientWidth=412;renderer.paint();observed.push(container.virtualAnchor());
+height=128.25;container.clientWidth=320;renderer.paint();observed.push(container.virtualAnchor());
 console.log(JSON.stringify({expected,observed}));
 """
     result = json.loads(
@@ -54,4 +58,4 @@ console.log(JSON.stringify({expected,observed}));
             encoding='utf-8',
         )
     )
-    assert result['observed'] == [result['expected']] * 10
+    assert result['observed'] == [result['expected']] * 12

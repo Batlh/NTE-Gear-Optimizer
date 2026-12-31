@@ -1,1 +1,1 @@
-Phase 2D-5C replacement complete same-commit regression after retained import-region and exact cache-scope corrections. All planned suites and packages, unchanged thresholds.
+Phase 2D-5C third complete same-commit regression. Exact cache scope, retained region and inner keyboard focus, rendered-state preflight. All planned suites and packages, unchanged assertions and thresholds.

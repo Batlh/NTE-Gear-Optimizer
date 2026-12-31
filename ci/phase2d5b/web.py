@@ -460,8 +460,20 @@ try:
                 open_started = time.perf_counter()
                 page.locator('#library').click()
                 page.get_by_role('button', name='Konsole', exact=True).click()
-                page.wait_for_timeout(200)
-                if not page.locator('#console-list').count():
+                # Wait for the rendered state, not an assumed 200 ms worker reply.
+                # Same 30 s ceiling as the original Plan selector; assertions below
+                # remain unchanged. The selector can disappear into Planaktionen
+                # after the asynchronous state arrives.
+                rendered = page.wait_for_function(
+                    """() => {
+                      const visible=e=>!!e&&e.getClientRects().length>0;
+                      if(visible(document.getElementById('console-list')))return 'list';
+                      if(visible(document.querySelector('select[aria-label="Plan"]')))return 'plan';
+                      return false;
+                    }""",
+                    timeout=30000,
+                ).json_value()
+                if rendered == 'plan':
                     page.get_by_role('combobox', name='Plan', exact=True).select_option(
                         plans[0]['id']
                     )

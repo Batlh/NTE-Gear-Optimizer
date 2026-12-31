@@ -1,1 +1,1 @@
-Phase 2D-5B replacement complete same-commit regression. All planned suites, native packages and Web.
+Phase 2D-5C complete same-commit regression. All planned suites, native packages, Web, three-source timing, pixel and interaction proofs.

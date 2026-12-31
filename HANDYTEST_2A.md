@@ -682,3 +682,21 @@ Status: PENDING_DEVICE. Der Builder installiert und prüft nicht am Samsung.
 3. Lange Namen von Arks und Kassetten bei 411 dp sowie Schrift 1,0/1,1/1,3 vollständig lesen; auch aus dem Vergleich und der Konsole wählen.
 4. Web erst gesondert freigeben: Karten folgen ihrem Inhalt; mindestens zwei beziehungsweise drei vollständige Module bei normaler Schrift in 412×860 beziehungsweise 1280×800. Bei großer Schrift mindestens eines beziehungsweise zwei. 2.000 Stücke scrollen und das tausendste per Tastatur erreichen.
 5. Künstliches Inventar, Vergleiche und Pläne exportieren/importieren, Sprachen umstellen und neu öffnen. Identisches Inventar/identische Pläne erneut importieren: keine Änderung. Vergleichsimport erzeugt wie bisher eine Kopie Name (2); Original bleibt erhalten.
+
+
+## Phase 2D-5c – nur nach Review und gesonderter Gerätefreigabe
+
+Status: PENDING_DEVICE. Der Builder hat nicht am Samsung geprüft und erteilt keine Release-Freigabe. Vor dem Update künstliche Testbestände sichern; nicht deinstallieren.
+
+1. Version im Debugbericht muss Phase 2D-5c und den gelieferten Commit nennen. Vorhandenes Inventar aus 2D-5b öffnen: keine neue Datenstandmeldung, Stücke und Prüfsummen unverändert. Der abgeleitete Prüf-Cache darf erneuert werden.
+2. Mit demselben künstlichen Bestand Module am Anfang und in der Mitte setzen und entfernen. Raster und Zeile müssen gemeinsam den neuen Zustand zeigen. Bericht exportieren; die neuen Fensterbild-Zeiten sind keine gemessenen Displayzeiten des Geräts.
+3. Bei langen deutschen Texten in der Mitte dasselbe Modul setzen/entfernen, dann eines darüber und darunter. Karte unter dem Finger und oberste Zeile bleiben erhalten. Bei 411 dp Schrift 1,0/1,1/1,15/1,3 prüfen; keine abgeschnittenen Texte, falschen Formen, Farben oder Reste beim Zurückscrollen.
+4. Arks und Kassetten mit langen Namen: Stück in der Mitte öffnen, zurück zur Liste, weiter- und zurückscrollen. Dieselbe Zeile bleibt sichtbar; alle Werte und Träger gehören zum richtigen Stück.
+5. Mit 2.000 künstlichen Modulen Inventar und Konsole öffnen, gleich Typ III, IV, II und Alle antippen. Listen sind sofort vollständig. Während Vorbereitung scrollen, zurückgehen, Zahlenfeld bearbeiten und App schließen/erneut öffnen. Nichts fehlt, kein Einfrieren und keine falsche alte Filteranzeige.
+6. Laden, Kartenvorbereitung und Nutzerwartezeit werden getrennt berichtet. Ziel später am Gerät: ab dem zweiten Start höchstens 600 ms Nutzerwartezeit. Gleich lange Wischer am Anfang und in der Mitte; Fingerphase und Ausrollen getrennt auswerten. Richtwert Mitte höchstens 3 % unter 2D-4. Geräteziele hier noch nicht vorwegnehmen.
+7. Ark-Anzeige direkt unter der Auswahl: geprüfte Stufe-80-Werte; unter 80 keine erfundenen Zwischenwerte; ohne Stufe entsprechender Hinweis, ohne Ark keine Zeile. Alte Arks zeigen den Prüfhinweis statt alter Werte als aktuelle. Unzulässige Stufe zeigt nur den Feldhinweis; Tastatur bleibt offen. Deutsch und Englisch für Spielnamen prüfen.
+8. Neuer Vergleich in den Einstellungen: ungespeicherte Eingaben lösen Rückfrage aus. Abbrechen behält alles, Speichern und neu starten erhält den benannten alten Vergleich, ohne Speichern startet leer. Neuer Vergleich ist auf aktuellem Datenstand, alte Vergleiche behalten ihren eigenen Hinweis. Inventar und Pläne bleiben erhalten.
+9. Web nur nach gesonderter Freigabe: Zeilen 100 und 600, mit 2.000 Modulen auch 1.000, bei 320/412 px und großer Schrift. Wählen, Setzen, Verschieben, Entfernen und Drehung dürfen die oberste Kennung nicht ändern (höchstens 2 px Abstand).
+10. Nach erstem und zweitem Import mit mindestens 20 Ergebniszeilen: Liste aktiv, dreimal Pfeil abwärts, Tab zu Schließen, Umschalt+Tab zurück zur Liste, nochmals Umschalt+Tab zu Schließen, Tab zur selben Zeile, Enter zu Einzelansicht/Zurück, Enter zurück zur selben Zeile. Der Fokus bleibt im Dialog.
+
+Messwerte und Gerätebericht erst nach tatsächlichem Test eintragen. Keine Veröffentlichung durch diesen Auftrag.

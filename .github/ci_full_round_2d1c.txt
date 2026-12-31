@@ -1,1 +1,1 @@
-Phase 2D-5C third complete same-commit regression. Exact cache scope, retained region and inner keyboard focus, rendered-state preflight. All planned suites and packages, unchanged assertions and thresholds.
+Phase 2D-5C fourth complete same-commit regression. Coherent filter layout with exact original OS inputs verified; optional observation. All planned suites and packages, unchanged assertions, thresholds and sources.

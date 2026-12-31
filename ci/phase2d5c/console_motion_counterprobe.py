@@ -34,7 +34,7 @@ def _observe_native_position(widget, stage):
     api.GetClientRect.argtypes=[wintypes.HWND,ctypes.POINTER(wintypes.RECT)]
     api.GetWindowRect.argtypes=[wintypes.HWND,ctypes.POINTER(wintypes.RECT)]
     api.ClientToScreen.argtypes=[wintypes.HWND,ctypes.POINTER(wintypes.POINT)]
-    handle=api.FindWindowW(None, ComparisonApp.title)
+    handle=api.FindWindowW(None, ns['ComparisonApp'].title)
     rect=wintypes.RECT();win=wintypes.RECT();origin=wintypes.POINT();cursor=wintypes.POINT()
     ok=[bool(api.GetClientRect(handle,ctypes.byref(rect))),bool(api.GetWindowRect(handle,ctypes.byref(win))),bool(api.ClientToScreen(handle,ctypes.byref(origin))),bool(api.GetCursorPos(ctypes.byref(cursor)))]
     x,y=widget.to_window(widget.center_x,widget.center_y)

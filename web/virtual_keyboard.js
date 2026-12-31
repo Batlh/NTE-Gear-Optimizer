@@ -13,7 +13,7 @@ export function virtualKeyboard(container,rows,{height,bounds,paint,activate}){
   else if((e.key==='Enter'||e.key===' ')&&rows[index]){e.preventDefault();activate(rows[index]);}
  };
  container.onfocusin=e=>{if(e.target!==container&&e.target.dataset?.id){const found=rows.findIndex(r=>r.id===e.target.dataset.id);if(found>=0)index=found;container.focus({preventScroll:true});}describe();};
- container.virtualFocus=id=>{const found=rows.findIndex(r=>r.id===id);if(found>=0){index=found;reveal();}container.focus({preventScroll:true});};
+ container.virtualFocus=(id,{reveal:show=true}={})=>{const found=rows.findIndex(r=>r.id===id);if(found>=0){index=found;if(show)reveal();else describe();}container.focus({preventScroll:true});};
  describe();
  return {beforePaint(){hadFocus=container.contains(document.activeElement);},afterPaint(){describe();if(hadFocus)container.focus({preventScroll:true});}};
 }

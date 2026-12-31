@@ -44,6 +44,7 @@ class InventoryMenu:
         self.module_filter = None
         self.show_archived = False
         self.selector_popup = None
+        self.list_anchors = {}
         from .console_menu import ConsoleMenu
 
         self.console = ConsoleMenu(self)
@@ -195,6 +196,7 @@ class InventoryMenu:
                     and bool(popup.parent)
                     and all(
                         button.texture is not None
+                        and button.texture.id > 0
                         and button.width > 0
                         and button.height > 0
                         for button in buttons.values()
@@ -353,6 +355,7 @@ class InventoryMenu:
         if kind == 'MODULE':
 
             def choose_filter(value):
+                self.list_anchors.clear()
                 self.module_filter = value
                 self.show_list(kind, archived, callback)
 
@@ -369,10 +372,19 @@ class InventoryMenu:
                     ('Typ IV', 'IV'),
                 ]
             ]
+        anchor_key = (kind, archived, self.module_filter if kind == 'MODULE' else None)
+
+        def open_record(identifier):
+            if self.app.active_selector is not None:
+                self.list_anchors[anchor_key] = self.app.active_selector[
+                    2
+                ].viewport_anchor()
+            self.record_menu(identifier)
+
         self.select(
             title,
             entries,
-            callback or self.record_menu,
+            callback or open_record,
             pooled=True,
             cards=cards,
             filters=filters,
@@ -381,6 +393,11 @@ class InventoryMenu:
         from kivy.core.window import Window
 
         popup = self.app.active_selector[1]
+        saved_anchor = self.list_anchors.get(anchor_key)
+        if saved_anchor is not None:
+            selector = self.app.active_selector[2]
+            selector._pending_anchor = saved_anchor
+            selector._geometry_trigger()
 
         def shown(*_):
             if (

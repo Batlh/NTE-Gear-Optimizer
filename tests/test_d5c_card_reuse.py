@@ -10,6 +10,7 @@ from nte_gear_optimizer_app import console_plans as C
 from nte_gear_optimizer_app.console_presentation import ConsolePresentation
 from nte_gear_optimizer_app.inventory_cards import (
     card,
+    card_parts,
     card_text,
     distinguish,
     equipped_index,
@@ -99,6 +100,7 @@ def test_seeded_mutation_sequence_matches_uncached_renderer_after_every_change()
         selected = shape_filter = type_filter = None
         rng = random.Random(205030)
         covered = Counter()
+        measured_versions = {}
         shapes = list(C.geometry()['shapes'])
         for i in range(512):
             operation = i % 12
@@ -156,6 +158,15 @@ def test_seeded_mutation_sequence_matches_uncached_renderer_after_every_change()
             actual = p.entries(rows, selected)
             expected, cards = uncached(rows, catalog, data, archived, plan, selected)
             assert actual == expected and p.cards == cards, (i, operation)
+            # A reused measurement token must always mean exactly the same
+            # uncached text/shape, across all twelve kinds of mutation.
+            for identifier, card_data in cards.items():
+                version = p.height_keys[identifier]
+                signature = (
+                    tuple(card_parts(card_data).items()),
+                    tuple(map(tuple, card_data['shape'])),
+                )
+                assert measured_versions.setdefault(version, signature) == signature
             assert len(p.card_cache) <= 4096 and len(p.final_cache) <= 4096
             covered[operation] += 1
         assert len(covered) == 12

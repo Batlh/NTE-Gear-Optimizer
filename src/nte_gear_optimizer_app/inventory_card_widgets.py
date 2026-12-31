@@ -137,6 +137,7 @@ class InventoryCardSelector(InventorySelector):
 
     def __init__(self, entries, current, callback, debug=None, *, cards, **kwargs):
         self.cards = cards
+        self.card_versions = {}
         self._card_geometry = None
         self._height_cache = DisplayMemo()
         self._line_cache = DisplayMemo()
@@ -209,15 +210,27 @@ class InventoryCardSelector(InventorySelector):
 
             before = self._height_cache.misses
             heights = []
-            for data in self.cards.values():
-                texts = card_parts(data)
-                height_key = (style, tuple(texts.items()), bool(data['shape']))
+            for identifier, data in self.cards.items():
+                version = self.card_versions.get(identifier)
+                if version is not None:
+                    # Supplied only by ConsolePresentation: it binds checksum,
+                    # language, catalog, carriers, duplicate title and state.
+                    # Avoid even preparing text for unchanged cards.
+                    height_key = (style, 'console_version', version)
+
+                    def calculate_height(data=data):
+                        return height_for(card_parts(data), bool(data['shape']))
+                else:
+                    texts = card_parts(data)
+                    height_key = (style, tuple(texts.items()), bool(data['shape']))
+
+                    def calculate_height(texts=texts, data=data):
+                        return height_for(texts, bool(data['shape']))
+
                 heights.append(
                     self._height_cache.get(
                         height_key,
-                        lambda texts=texts, data=data: height_for(
-                            texts, bool(data['shape'])
-                        ),
+                        calculate_height,
                     )
                 )
             measured = self._height_cache.misses - before

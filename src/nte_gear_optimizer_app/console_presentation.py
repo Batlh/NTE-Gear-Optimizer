@@ -15,6 +15,9 @@ class ConsolePresentation:
         self.card_index = card_index or CardIndex()
         self.card_cache = OrderedDict()
         self.final_cache = OrderedDict()
+        self.bases_key = None
+        self.cached_bases = []
+        self.height_keys = {}
         self.preparation_stats = {
             'base_prepared': 0,
             'cards_changed': 0,
@@ -98,44 +101,29 @@ class ConsolePresentation:
         return result
 
     def entries(self, rows, selected=None):
-        from collections import Counter
         from .inventory_cards import card_text
         from .game_names import selected_language
 
         language = selected_language()
-        bases = []
-        counts = Counter()
         stats = {'base_prepared': 0, 'cards_changed': 0, 'cards_reused': 0}
-        for row in rows:
-            record = row['record']
-            identifier = record['id']
-            key = (
-                record['checksum'],
-                tuple(self.carriers.get(identifier, [])),
-                language,
-                id(self.catalog),
-            )
-            old = self.card_cache.get(identifier)
-            if old is None or old[0] != key:
-                base = self.card_index.get(
-                    record, self.catalog, self.carriers, language=language
+        source_key = (
+            language,
+            id(self.catalog),
+            tuple(
+                (
+                    row['record']['id'],
+                    row['record']['checksum'],
+                    tuple(self.carriers.get(row['record']['id'], [])),
                 )
-                old = (key, base, card_text(base))
-                self.card_cache[identifier] = old
-                stats['base_prepared'] += 1
-            self.card_cache.move_to_end(identifier)
-            while len(self.card_cache) > 4096:
-                self.card_cache.popitem(last=False)
-            counts[old[2]] += 1
-            bases.append((row, old))
-        seen = Counter()
-        prepared, result = {}, []
-        for row, (base_key, base, base_text) in bases:
+                for row in rows
+            ),
+        )
+        if source_key != self.bases_key:
+            self.cached_bases = self.prepare_bases(rows, language, stats)
+            self.bases_key = source_key
+        prepared, result, height_keys = {}, [], {}
+        for row, (base_key, base, title) in zip(rows, self.cached_bases):
             identifier = row['record']['id']
-            title = base['title']
-            if counts[base_text] > 1:
-                seen[base_text] += 1
-                title += ' · Nr. ' + str(seen[base_text])
             state = (
                 'im Plan'
                 if identifier in self.placed_ids
@@ -162,7 +150,46 @@ class ConsolePresentation:
             while len(self.final_cache) > 4096:
                 self.final_cache.popitem(last=False)
             prepared[identifier] = cached[1]
+            height_keys[identifier] = key
             result.append((cached[2], identifier))
         self.cards = prepared
+        self.height_keys = height_keys
         self.preparation_stats = stats
         return result
+
+    def prepare_bases(self, rows, language, stats):
+        from collections import Counter
+        from .inventory_cards import card_text
+
+        bases, counts = [], Counter()
+        for row in rows:
+            record = row['record']
+            identifier = record['id']
+            key = (
+                record['checksum'],
+                tuple(self.carriers.get(identifier, [])),
+                language,
+                id(self.catalog),
+            )
+            old = self.card_cache.get(identifier)
+            if old is None or old[0] != key:
+                base = self.card_index.get(
+                    record, self.catalog, self.carriers, language=language
+                )
+                old = (key, base, card_text(base))
+                self.card_cache[identifier] = old
+                stats['base_prepared'] += 1
+            self.card_cache.move_to_end(identifier)
+            while len(self.card_cache) > 4096:
+                self.card_cache.popitem(last=False)
+            counts[old[2]] += 1
+            bases.append((row, old))
+        seen = Counter()
+        numbered = []
+        for _, (base_key, base, base_text) in bases:
+            title = base['title']
+            if counts[base_text] > 1:
+                seen[base_text] += 1
+                title += ' · Nr. ' + str(seen[base_text])
+            numbered.append((base_key, base, title))
+        return numbered

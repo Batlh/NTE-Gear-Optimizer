@@ -307,6 +307,7 @@ class ConsoleMenu:
         self.list_scroll_y = self.selector.scroll_y
         self.selector.entries = tuple(entries)
         self.selector.cards = self.presentation.cards
+        self.selector.card_versions = self.presentation.height_keys
         self.selector._pending_anchor = anchor
         self.selector._geometry_trigger()
         self.selector.scroll_y = self.list_scroll_y
@@ -415,7 +416,12 @@ class ConsoleMenu:
             if action == 'place'
             else ('passt noch', 'im Plan')
         )
-        if required not in text or excluded in text or label.texture is None:
+        if (
+            required not in text
+            or excluded in text
+            or label.texture is None
+            or not label.texture.id
+        ):
             return False
 
         def bound(canvas):

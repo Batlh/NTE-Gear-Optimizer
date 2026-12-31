@@ -1,1 +1,1 @@
-Phase 2D-5C fourth complete same-commit regression. Coherent filter layout with exact original OS inputs verified; optional observation. All planned suites and packages, unchanged assertions, thresholds and sources.
+Phase 2D-5C fifth complete same-commit regression. Original OS-input layout counterprobe and complete Android keyboard counterprobe passed. Primary Android failure evidence retained; all assertions and deadlines unchanged. All planned suites and delivered packages from this final commit.

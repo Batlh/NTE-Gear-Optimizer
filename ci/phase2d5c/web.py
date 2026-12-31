@@ -429,33 +429,48 @@ try:
                         )
                         visible_row_tap(page, target, touch=width < 760)
                         stable(page)
+                        selected_state = rpc(page, op='store_console_state')
+                        assert selected_state['selected'] == before['id'], ('select', selected_state)
                         same_anchor(before, anchor(page), 'select')
                         page.locator('#console-grid button.console-valid').first.click()
                         stable(page)
+                        placed_state = rpc(page, op='store_console_state')
+                        assert any(p['item_id'] == before['id'] for p in placed_state['placements']), ('place', placed_state)
                         same_anchor(before, anchor(page), 'place')
-                        # Select the placed module with a real board click.
-                        page.locator('#console-grid button.console-piece').first.click()
-                        stable(page)
-                        same_anchor(before, anchor(page), 'placed select')
-                        legal = page.locator('#console-grid button.console-valid')
-                        if legal.count():
-                            legal.last.click()
+                        # Select this exact placed module, not an arbitrary
+                        # occupied cell or an already selected piece.
+                        placed = next(p for p in placed_state['placements'] if p['item_id'] == before['id'])
+                        if placed_state['selected'] is not None:
+                            page.keyboard.press('Escape')
                             stable(page)
-                            same_anchor(before, anchor(page), 'move')
-                        page.locator('#console-grid button.console-piece').first.click()
+                        cell = ','.join(map(str, placed['cells'][0]))
+                        page.locator('#console-grid button[data-cell="' + cell + '"]').click()
                         stable(page)
+                        move_state = rpc(page, op='store_console_state')
+                        assert move_state['selected'] == before['id'], ('placed select', move_state)
+                        same_anchor(before, anchor(page), 'placed select')
+                        old_position = [placed['row'], placed['column']]
+                        move_cell, destination = next((key, value) for key, value in move_state['tap_places'].items() if value != old_position)
+                        page.locator('#console-grid button[data-cell="' + move_cell + '"]').click()
+                        stable(page)
+                        moved_state = rpc(page, op='store_console_state')
+                        moved = next(p for p in moved_state['placements'] if p['item_id'] == before['id'])
+                        assert [moved['row'], moved['column']] == destination and destination != old_position, ('move', moved_state)
+                        same_anchor(before, anchor(page), 'move')
+                        current_state = rpc(page, op='store_console_state')
+                        if current_state['selected'] != before['id']:
+                            visible_row_tap(page, page.locator('#console-list button[data-id="' + before['id'] + '"]'), touch=width < 760)
+                            stable(page)
+                        assert rpc(page, op='store_console_state')['selected'] == before['id'], 'Target module must actually be selected before removing'
                         remove = page.get_by_role(
                             'button',
                             name='Gewähltes Modul aus Plan entfernen',
                             exact=True,
                         )
-                        if not remove.count():
-                            page.locator(
-                                '#console-grid button.console-piece'
-                            ).first.click()
-                            stable(page)
                         remove.click()
                         stable(page)
+                        removed_state = rpc(page, op='store_console_state')
+                        assert not any(p['item_id'] == before['id'] for p in removed_state['placements']), ('remove', removed_state)
                         same_anchor(before, anchor(page), 'remove')
                         page.set_viewport_size({'width': height, 'height': width})
                         stable(page)
@@ -490,6 +505,13 @@ try:
             browser.close()
 except Exception:
     failure = traceback.format_exc()
+    try:
+        (out / 'FAILURE_STATE.json').write_text(json.dumps({
+            'state': rpc(page, op='store_console_state'),
+            'trace': page.evaluate('window.__d5c_anchor_trace||[]'),
+        }, indent=2) + '\n', encoding='utf-8', newline='\n')
+    except Exception:
+        pass
 finally:
     (out / 'RESULT.json').write_text(
         json.dumps(

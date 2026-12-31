@@ -269,6 +269,7 @@ class InventoryMenu:
         filters=None,
         private=False,
         on_cancel=None,
+        anchor=None,
     ):
         self.app.selector_specs[title] = (entries, current)
         self.app.open_selector(
@@ -278,6 +279,7 @@ class InventoryMenu:
             inventory_pool=pooled,
             inventory_cards=cards,
             inventory_filters=filters,
+            inventory_anchor=anchor,
             private=private,
             on_cancel=on_cancel,
         )
@@ -374,30 +376,28 @@ class InventoryMenu:
             ]
         anchor_key = (kind, archived, self.module_filter if kind == 'MODULE' else None)
 
-        def open_record(identifier):
-            if self.app.active_selector is not None:
-                self.list_anchors[anchor_key] = self.app.active_selector[
-                    2
-                ].viewport_anchor()
-            self.record_menu(identifier)
-
         self.select(
             title,
             entries,
-            callback or open_record,
+            callback or self.record_menu,
             pooled=True,
             cards=cards,
             filters=filters,
             private=True,
+            anchor=self.list_anchors.get(anchor_key),
         )
         from kivy.core.window import Window
 
         popup = self.app.active_selector[1]
-        saved_anchor = self.list_anchors.get(anchor_key)
-        if saved_anchor is not None:
-            selector = self.app.active_selector[2]
-            selector._pending_anchor = saved_anchor
-            selector._geometry_trigger()
+
+        def remember_anchor(*_):
+            active = self.app.active_selector
+            if active is not None and active[1] is popup:
+                selector = active[2]
+                if hasattr(selector, 'viewport_anchor'):
+                    self.list_anchors[anchor_key] = selector.viewport_anchor()
+
+        popup.bind(on_dismiss=remember_anchor)
 
         def shown(*_):
             if (

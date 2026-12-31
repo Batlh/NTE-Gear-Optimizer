@@ -172,3 +172,29 @@ def test_seeded_mutation_sequence_matches_uncached_renderer_after_every_change()
         assert len(covered) == 12
     finally:
         select_language(language)
+
+
+def test_catalog_replacement_invalidates_display_versions_without_integer_id_reuse():
+    catalog = load_extended_catalog()
+    full = stock(catalog, 'D')
+    data = full[:10] + [
+        r
+        for r in full
+        if r['record_type'] == 'ASSIGNMENT' and r['item_id'] == full[0]['id']
+    ]
+    plan = C.new_plan('AKANE')
+    p = ConsolePresentation(catalog)
+    p.entries(p.rows(plan, data))
+    before = dict(p.height_keys)
+    for iteration in range(3):
+        p.catalog = deepcopy(catalog)
+        if iteration % 2 == 0:
+            p.catalog[
+                'Characters'
+            ] = []  # Missing names must not retain an old carrier label.
+        rows = p.rows(plan, data)
+        actual = p.entries(rows)
+        expected, cards = uncached(rows, p.catalog, data, set(), plan, None)
+        assert actual == expected and p.cards == cards
+        assert all(p.height_keys[key] != before[key] for key in before)
+        before = dict(p.height_keys)

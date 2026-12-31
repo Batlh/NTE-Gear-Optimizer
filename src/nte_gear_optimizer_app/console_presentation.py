@@ -8,6 +8,8 @@ from .inventory_canonical import canonical, display_number
 class ConsolePresentation:
     def __init__(self, catalog=None, *, card_index=None):
         self.catalog = catalog or {}
+        self._display_catalog = self.catalog
+        self._catalog_generation = 1
         self.cards = {}
         from collections import OrderedDict
         from .inventory_cards import CardIndex
@@ -29,10 +31,17 @@ class ConsolePresentation:
         self.cached_rows = []
         self.cached_summary = None
 
+    def _sync_catalog(self):
+        if self.catalog is not self._display_catalog:
+            self._display_catalog = self.catalog
+            self._catalog_generation += 1
+
     def rows(self, plan, records, archived=(), shape_filter=None, type_filter=None):
         from .game_names import selected_language
 
+        self._sync_catalog()
         key = (
+            self._catalog_generation,
             selected_language(),
             canonical(plan),
             tuple((r['id'], r['checksum']) for r in records),
@@ -105,10 +114,11 @@ class ConsolePresentation:
         from .game_names import selected_language
 
         language = selected_language()
+        self._sync_catalog()
         stats = {'base_prepared': 0, 'cards_changed': 0, 'cards_reused': 0}
         source_key = (
             language,
-            id(self.catalog),
+            self._catalog_generation,
             tuple(
                 (
                     row['record']['id'],
@@ -169,7 +179,7 @@ class ConsolePresentation:
                 record['checksum'],
                 tuple(self.carriers.get(identifier, [])),
                 language,
-                id(self.catalog),
+                self._catalog_generation,
             )
             old = self.card_cache.get(identifier)
             if old is None or old[0] != key:

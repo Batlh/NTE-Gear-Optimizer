@@ -284,6 +284,7 @@ class ComparisonApp(App):
         inventory_pool=False,
         inventory_cards=None,
         inventory_filters=None,
+        inventory_anchor=None,
         close_label='Abbrechen',
         summary=None,
         private=False,
@@ -378,6 +379,8 @@ class ComparisonApp(App):
             rows = selector_class(
                 entries, self.selector_specs[title][1], select, self.debug
             )
+            if inventory_anchor is not None and hasattr(rows, 'restore_anchor'):
+                rows._pending_anchor = inventory_anchor
             rows.private_labels = private
             if private:
                 for _, _, widget in rows.rendered_rows():

@@ -31,6 +31,7 @@ from nte_gear_optimizer_app.viewmodel import ComparisonViewModel
 
 out = ns['out']
 results = []
+anchor_proofs = []
 failure = None
 catalog = load_extended_catalog()
 version = ns['metadata']['app_version']
@@ -106,6 +107,12 @@ def visible_row_tap(page, target, *, touch):
 
 
 def same_anchor(before, after, context):
+    anchor_proofs.append({
+        'operation': context, 'before': before, 'after': after,
+        'browser': globals().get('browser_name'), 'group': globals().get('group'),
+        'row': globals().get('index'), 'width': globals().get('width'),
+        'large': globals().get('large'),
+    })
     if before['id'] != after['id'] or abs(before['offset'] - after['offset']) > 2:
         (out / 'ANCHOR_FAILURE_TRACE.json').write_text(
             json.dumps(
@@ -489,6 +496,7 @@ finally:
             {
                 'status': 'PASS' if failure is None else 'FAIL',
                 'cases': results,
+                'anchor_checks': anchor_proofs,
                 'failure': failure,
             },
             indent=2,

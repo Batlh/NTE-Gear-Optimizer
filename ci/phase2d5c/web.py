@@ -163,7 +163,7 @@ def keyboard_result(page, rows, kind, cycle):
 
     def expect_list(index):
         got = page.evaluate(
-            '()=>({isList:document.activeElement?.classList.contains("import-outcomes"),id:document.activeElement?.dataset.activeId})'
+            '()=>({isList:document.activeElement?.matches(".import-outcomes > .virtual-list-focus[role=listbox]"),id:document.activeElement?.dataset.activeId})'
         )
         assert got == {'isList': True, 'id': str(index)}, got
 

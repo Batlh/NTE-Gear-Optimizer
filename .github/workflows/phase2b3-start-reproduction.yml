@@ -1,3 +1,4 @@
+# Phase 2D-5c replacement common-commit round: import region and exact cache scope.
 name: phase2b3-start-reproduction
 on:
   push:

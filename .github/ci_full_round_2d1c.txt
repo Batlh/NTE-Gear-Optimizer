@@ -1,1 +1,1 @@
-Phase 2D-5C complete same-commit regression. All planned suites, native packages, Web, three-source timing, pixel and interaction proofs.
+Phase 2D-5C replacement complete same-commit regression after retained import-region and exact cache-scope corrections. All planned suites and packages, unchanged thresholds.

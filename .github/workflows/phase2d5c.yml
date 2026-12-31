@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   web:
-    if: "!contains(github.event.head_commit.message, 'interaction-only')"
+    if: "!contains(github.event.head_commit.message, 'interaction-only') && !contains(github.event.head_commit.message, 'benchmark-only')"
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     env:
@@ -39,7 +39,7 @@ jobs:
             build/web
             build/web_headers.txt
   native-ui:
-    if: "!contains(github.event.head_commit.message, 'web-only') && !contains(github.event.head_commit.message, 'interaction-only')"
+    if: "!contains(github.event.head_commit.message, 'web-only') && !contains(github.event.head_commit.message, 'interaction-only') && !contains(github.event.head_commit.message, 'benchmark-only')"
     runs-on: windows-2025
     timeout-minutes: 90
     env:
@@ -94,7 +94,7 @@ jobs:
           name: d5c-benchmark-${{ github.run_attempt }}
           path: build/d5c_benchmark
   interactions:
-    if: "!startsWith(github.event.head_commit.message, 'CI target 2D-5:') || contains(github.event.head_commit.message, 'interaction-only') || contains(github.event.head_commit.message, 'with-interactions')"
+    if: "!contains(github.event.head_commit.message, 'benchmark-only') && (!startsWith(github.event.head_commit.message, 'CI target 2D-5:') || contains(github.event.head_commit.message, 'interaction-only') || contains(github.event.head_commit.message, 'with-interactions'))"
     runs-on: windows-2025
     timeout-minutes: 180
     env:

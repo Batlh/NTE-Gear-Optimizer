@@ -135,6 +135,10 @@ finally:
         encoding='utf-8',
         newline='\n',
     )
-    (out / 'app_logcat.txt').write_text(ui.app_logs(), encoding='utf-8', newline='\n')
-    ui.collect_private_debug()
+    from android_failure_diagnostics import capture_android_diagnostics
+
+    diagnostics = capture_android_diagnostics(ui, out)
+# Preserve the original assertion before checking auxiliary capture failures.
 assert not failure, failure
+assert diagnostics['live_app_logs_captured'], diagnostics
+assert diagnostics['private_debug_captured'], diagnostics

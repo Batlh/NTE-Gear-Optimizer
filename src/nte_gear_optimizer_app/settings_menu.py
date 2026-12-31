@@ -262,6 +262,11 @@ class SettingsMenu:
 
         def saved(_):
             select_language(language)
+            inventory = self.app.inventory_menu
+            if inventory.store is not None:
+                inventory.card_preparer.start(
+                    inventory.store.records, self.app.vm.catalog, language
+                )
             self.app.render()
 
         self.p.submit(

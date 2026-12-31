@@ -1,5 +1,6 @@
 """Bounded native card pool; data and geometry are prepared outside scrolling."""
 
+from time import perf_counter
 from kivy.core.text import Label as CoreLabel
 from kivy.metrics import dp, sp
 from kivy.uix.label import Label
@@ -8,6 +9,7 @@ from .inventory_row_geometry import wrapped_lines
 from .inventory_cards import card_parts
 from .recycled_selector import SelectorRow
 from .shape_glyph import ShapeGlyph
+from .card_geometry_cache import DisplayMemo
 
 
 class InventoryCardRow(SelectorRow):
@@ -38,9 +40,13 @@ class InventoryCardRow(SelectorRow):
         self.add_widget(self.glyph)
         self._card = None
         self._card_width = None
+        self._part_keys = {}
+        self.texture_updates = 0
         self.bind(pos=self._positions, size=self._sizes)
 
     def refresh_view_attrs(self, rv, index, data):
+        started = perf_counter()
+        updates = self.texture_updates
         # Preserve press identity and all existing real touch/scroll semantics.
         super().refresh_view_attrs(rv, index, {**data, 'text': ''})
         self._card = rv.cards[data['value']]
@@ -53,35 +59,59 @@ class InventoryCardRow(SelectorRow):
             'A': (0.78, 0.57, 0.92, 1),
             'B': (0.38, 0.73, 1, 1),
         }.get(card['rarity'], (1, 1, 1, 1))
-        self.glyph.cells = card['shape']
-        self.glyph.redraw()
-        self._sizes(force=True)
+        if self.glyph.cells != card['shape']:
+            self.glyph.cells = card['shape']
+            self.glyph.redraw()
+        self._sizes()
+        if getattr(rv, 'performance', None) is not None:
+            rv.performance.record(
+                'inventory_card_row_fill',
+                started,
+                texture_updates=self.texture_updates - updates,
+            )
         return self
 
     def _sizes(self, *_, force=False):
         if self._card is None:
             return
+        for name, font in [
+            ('title', 16),
+            ('badge', 15),
+            ('secondary', 12),
+            ('main', 15),
+            ('subs', 12),
+            ('notes', 12),
+            ('carrier', 13),
+        ]:
+            self.parts[name].font_size = sp(font)
+        self._row_style = (sp(18), dp(1))
         gutter = dp(64) if self._card['shape'] else dp(12)
-        key = (self.width, gutter)
-        if force or key != self._card_width:
-            self._card_width = key
-            width = max(dp(1), self.width - gutter - dp(12))
-            badge = self.parts['badge']
-            badge.text_size = (None, None)
-            badge.texture_update()
-            badge.size = badge.texture_size
-            for name, label in self.parts.items():
-                if name == 'badge':
-                    continue
-                label.text_size = (
-                    max(dp(1), width - (badge.width + dp(8) if name == 'title' else 0)),
-                    None,
-                )
+        width = max(dp(1), self.width - gutter - dp(12))
+        badge = self.parts['badge']
+        for name in ['badge', 'title', 'secondary', 'main', 'subs', 'notes', 'carrier']:
+            label = self.parts[name]
+            available = (
+                None
+                if name == 'badge'
+                else max(dp(1), width - (badge.width + dp(8) if name == 'title' else 0))
+            )
+            key = (
+                label.text,
+                available,
+                label.font_name,
+                label.font_size,
+                label.bold,
+                label.italic,
+            )
+            if key != self._part_keys.get(name):
+                label.text_size = (available, None)
                 label.texture_update()
                 label.size = (
-                    label.text_size[0],
+                    label.texture_size[0] if name == 'badge' else available,
                     label.texture_size[1] if label.text else 0,
                 )
+                self._part_keys[name] = key
+                self.texture_updates += 1
         self._positions()
 
     def _positions(self, *_):
@@ -108,42 +138,56 @@ class InventoryCardSelector(InventorySelector):
     def __init__(self, entries, current, callback, debug=None, *, cards, **kwargs):
         self.cards = cards
         self._card_geometry = None
+        self._height_cache = DisplayMemo()
+        self._line_cache = DisplayMemo()
+        self._advance_cache = DisplayMemo(8192)
+        self._fonts_key = None
+        self.measurement_stats = {'cards_measured': 0, 'cards_reused': 0}
         super().__init__(entries, current, callback, debug, **kwargs)
 
     def make_row(self):
         return InventoryCardRow(size_hint=(None, None))
 
+    def entry_changed(self, row, index):
+        return (
+            super().entry_changed(row, index)
+            or row._card != self.cards.get(self.entries[index][1])
+            or getattr(row, '_row_style', None) != (sp(18), dp(1))
+        )
+
     def _geometry(self, *args):
-        key = (self.width, sp(18), self.entries)
+        started = perf_counter()
+        if getattr(self, '_pending_anchor', None) is None:
+            self._pending_anchor = self.viewport_anchor()
+        style = (self.width, sp(18), dp(1))
+        key = (style, self.entries)
         if self._card_geometry != key and self.width > dp(100):
-            fonts = {
-                name: CoreLabel(font_name='NTEText', font_size=sp(size), bold=bold)
-                for name, size, bold in [
-                    ('title', 16, True),
-                    ('badge', 15, True),
-                    ('secondary', 12, False),
-                    ('main', 15, False),
-                    ('subs', 12, False),
-                    ('notes', 12, False),
-                    ('carrier', 13, False),
-                ]
-            }
-            caches = {name: {} for name in fonts}
+            if self._fonts_key != style:
+                self._fonts = {
+                    name: CoreLabel(font_name='NTEText', font_size=sp(size), bold=bold)
+                    for name, size, bold in [
+                        ('title', 16, True),
+                        ('badge', 15, True),
+                        ('secondary', 12, False),
+                        ('main', 15, False),
+                        ('subs', 12, False),
+                        ('notes', 12, False),
+                        ('carrier', 13, False),
+                    ]
+                }
+                self._fonts_key = style
+            fonts = self._fonts
             line_heights = {
                 name: font.get_extents('Ag')[1] for name, font in fonts.items()
             }
-            line_counts = {}
 
             def advance(name, text):
-                cache = caches[name]
-                if text not in cache:
-                    cache[text] = fonts[name].get_extents(text)[0]
-                return cache[text]
+                return self._advance_cache.get(
+                    (style, name, text), lambda: fonts[name].get_extents(text)[0]
+                )
 
-            heights = []
-            for data in self.cards.values():
-                texts = card_parts(data)
-                gutter = dp(64) if data['shape'] else dp(12)
+            def height_for(texts, has_shape):
+                gutter = dp(64) if has_shape else dp(12)
                 width = max(dp(1), self.width - gutter - dp(12))
                 badge_width = advance('badge', texts['badge'])
                 height = dp(20)
@@ -153,15 +197,38 @@ class InventoryCardSelector(InventorySelector):
                     available = max(
                         dp(1), width - (badge_width + dp(8) if name == 'title' else 0)
                     )
-                    line_key = (name, texts[name], available)
-                    if line_key not in line_counts:
-                        line_counts[line_key] = wrapped_lines(
-                            texts[name],
-                            available,
-                            lambda text, name=name: advance(name, text),
-                        )
-                    height += line_counts[line_key] * line_heights[name] + dp(4)
-                heights.append(height)
+                    line_key = (style, name, texts[name], available)
+                    count = self._line_cache.get(
+                        line_key,
+                        lambda name=name, available=available: wrapped_lines(
+                            texts[name], available, lambda text: advance(name, text)
+                        ),
+                    )
+                    height += count * line_heights[name] + dp(4)
+                return height
+
+            before = self._height_cache.misses
+            heights = []
+            for data in self.cards.values():
+                texts = card_parts(data)
+                height_key = (style, tuple(texts.items()), bool(data['shape']))
+                heights.append(
+                    self._height_cache.get(
+                        height_key,
+                        lambda texts=texts, data=data: height_for(
+                            texts, bool(data['shape'])
+                        ),
+                    )
+                )
+            measured = self._height_cache.misses - before
+            self.measurement_stats = {
+                'cards_measured': measured,
+                'cards_reused': len(heights) - measured,
+            }
             self.stride = max(dp(144), max(heights, default=dp(144))) + dp(4)
             self._card_geometry = key
         super()._geometry(*args)
+        if self.performance is not None:
+            self.performance.record(
+                'inventory_card_geometry', started, **self.measurement_stats
+            )

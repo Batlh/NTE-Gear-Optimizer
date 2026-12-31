@@ -43,8 +43,14 @@ class ConsoleMenu:
         self.last_drag_profile = None
         from .console_presentation import ConsolePresentation
 
-        self.presentation = ConsolePresentation(self.app.vm.catalog)
+        self.presentation = ConsolePresentation(
+            self.app.vm.catalog, card_index=self.inventory.card_index
+        )
         self.list_scroll_y = 1
+        from kivy.core.window import Window
+        from .output_state_observer import OutputStateObserver
+
+        self.output_observer = OutputStateObserver(Window, self.emit)
         profiler = self.app.debug.frame_profiler
         original_active = profiler.active
         profiler.active = lambda: (
@@ -290,11 +296,18 @@ class ConsoleMenu:
             self.plan, records, archived, self.shape_filter, self.type_filter
         )
         self.row_by_id = {r['record']['id']: r for r in rows}
+        prepared_start = perf_counter()
         entries = self.presentation.entries(rows, self.selected)
+        self.app.debug.performance.record(
+            'console_card_preparation',
+            prepared_start,
+            **self.presentation.preparation_stats,
+        )
+        anchor = self.selector.viewport_anchor()
         self.list_scroll_y = self.selector.scroll_y
         self.selector.entries = tuple(entries)
         self.selector.cards = self.presentation.cards
-        self.selector.rows = {}
+        self.selector._pending_anchor = anchor
         self.selector._geometry_trigger()
         self.selector.scroll_y = self.list_scroll_y
         elapsed = (perf_counter() - start) * 1000
@@ -357,7 +370,72 @@ class ConsoleMenu:
             identifier,
         )
 
+    def _output_matches(self, identifier, cells, action):
+        from kivy.graphics import Color, Rectangle
+
+        if (
+            not self.popup
+            or not self.app.active_debug
+            or self.app.active_debug[0] is not self.popup
+        ):
+            return False
+        expected = (0.23, 0.52, 0.33) if action == 'place' else (0.12, 0.16, 0.21)
+        rectangles, color = [], None
+        for instruction in self.board.canvas.children:
+            if isinstance(instruction, Color):
+                color = instruction.rgba[:3]
+            elif isinstance(instruction, Rectangle):
+                rectangles.append((instruction, color))
+        for row, column in cells:
+            x, y = self.board.origin(row, column)
+            unit = self.board.width / 5
+            actual = next(
+                (
+                    color
+                    for rect, color in rectangles
+                    if rect.pos[0] <= x + unit / 2 <= rect.pos[0] + rect.size[0]
+                    and rect.pos[1] <= y + unit / 2 <= rect.pos[1] + rect.size[1]
+                ),
+                None,
+            )
+            if actual is None or any(
+                abs(a - b) > 0.01 for a, b in zip(actual, expected)
+            ):
+                return False
+        widget = next(
+            (w for key, _, w in self.selector.rendered_rows() if key == identifier),
+            None,
+        )
+        if widget is None or not widget.opacity or widget.disabled:
+            return False
+        label = widget.parts['notes']
+        text = getattr(label._label, 'text', '')
+        required, excluded = (
+            ('im Plan', 'passt noch')
+            if action == 'place'
+            else ('passt noch', 'im Plan')
+        )
+        if required not in text or excluded in text or label.texture is None:
+            return False
+
+        def bound(canvas):
+            for instruction in canvas.children:
+                if (
+                    isinstance(instruction, Rectangle)
+                    and instruction.texture is label.texture
+                    and min(instruction.size) > 0
+                ):
+                    return True
+                if hasattr(instruction, 'children') and bound(instruction):
+                    return True
+            return False
+
+        return bound(label.canvas)
+
     def drop(self, identifier, row, column):
+        from time import perf_counter
+
+        started = perf_counter()
         token = self.app.debug.performance.start('console_action')
         record = self.record(identifier)
         reason = (
@@ -374,6 +452,14 @@ class ConsoleMenu:
             self.selected = None
             self.save()
             self.emit('console_drop_accepted')
+            observer = getattr(self, 'output_observer', None)
+            if observer is not None:
+                cells = C.occupied(self.shape(record), row, column)
+                observer.arm(
+                    'place',
+                    lambda: self._output_matches(identifier, cells, 'place'),
+                    started=started,
+                )
         self.refresh()
         self.app.debug.performance.finish(token, frame=True)
 
@@ -396,6 +482,7 @@ class ConsoleMenu:
         return False
 
     def suspend(self):
+        self.output_observer.cancel()
         if self.root:
             self.root.cancel('BACKGROUND_OR_SCREEN_OFF')
 
@@ -570,6 +657,17 @@ class ConsoleMenu:
         self.select_piece(identifier)
 
     def remove(self, identifier):
+        started = perf_counter()
+        placement = C.placement(self.plan, identifier)
+        if placement:
+            cells = C.occupied(
+                placement['shape_id'], placement['row'], placement['column']
+            )
+            self.output_observer.arm(
+                'remove',
+                lambda: self._output_matches(identifier, cells, 'remove'),
+                started=started,
+            )
         C.remove_piece(self.plan, identifier)
         self.save()
         self.show()

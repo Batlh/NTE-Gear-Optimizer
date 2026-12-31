@@ -59,7 +59,39 @@ class InventorySelector(ResponsiveScrollView):
     def make_row(self):
         return SelectorRow(size_hint=(None, None))
 
+    def viewport_anchor(self):
+        if not self.entries:
+            return None
+        extent = max(0, len(self.entries) * self.stride - self.height)
+        offset = extent * (1 - min(1, max(0, self.scroll_y)))
+        index = min(len(self.entries) - 1, max(0, floor(offset / self.stride)))
+        return self.entries[index][1], offset - index * self.stride
+
+    def restore_anchor(self, anchor):
+        if anchor is None:
+            return
+        index = next(
+            (i for i, (_, value) in enumerate(self.entries) if value == anchor[0]), None
+        )
+        if index is not None:
+            extent = max(0, len(self.entries) * self.stride - self.height)
+            self.scroll_y = (
+                1 - min(1, max(0, (index * self.stride + anchor[1]) / extent))
+                if extent
+                else 1
+            )
+
+    def entry_changed(self, row, index):
+        name, value = self.entries[index]
+        return getattr(row, '_nte_entry_signature', None) != (
+            name,
+            value,
+            value == self.current,
+        )
+
     def _geometry(self, *args):
+        anchor = getattr(self, '_pending_anchor', None)
+        self._pending_anchor = None
         self.geometry_active = True
         self.pool_stats['geometry_updates'] += 1
         key = (self.width, sp(14))
@@ -94,6 +126,8 @@ class InventorySelector(ResponsiveScrollView):
             self.pool_stats['constructed'] += 1
         for row in self.pool:
             row.size = (self.width, self.stride - dp(4))
+        if anchor is not None:
+            self.restore_anchor(anchor)
         self.geometry_active = False
         self._viewport_changed(force=True)
 
@@ -115,8 +149,9 @@ class InventorySelector(ResponsiveScrollView):
         owner = ref(self)
         for index in desired:
             row = keep.get(index)
-            if row is None:
-                row = free.pop()
+            if row is None or self.entry_changed(row, index):
+                if row is None:
+                    row = free.pop()
                 name, value = self.entries[index]
                 row.refresh_view_attrs(
                     self,
@@ -128,6 +163,7 @@ class InventorySelector(ResponsiveScrollView):
                         'text': ('✓  ' if value == self.current else '') + name,
                     },
                 )
+                row._nte_entry_signature = (name, value, value == self.current)
                 keep[index] = row
                 self.pool_stats['rebinds'] += 1
             row.opacity = 1

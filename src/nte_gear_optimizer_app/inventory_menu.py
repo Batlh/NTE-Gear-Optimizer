@@ -67,6 +67,11 @@ class InventoryMenu:
             ),
             emit,
         )
+        from .card_preparation import CardPreparation
+
+        self.card_preparer = CardPreparation(
+            Clock, self.app.warmup_busy, self.card_index, self.p.emit
+        )
 
     @property
     def settings(self):
@@ -86,6 +91,9 @@ class InventoryMenu:
                 'Inventar wird geladen; der Vergleich bleibt bedienbar.'
             )
             return
+        preparer = getattr(self, 'card_preparer', None)
+        if preparer is not None:
+            preparer.cancel('RELOADING')
         self.loading = True
         from kivy.clock import Clock
 
@@ -107,7 +115,6 @@ class InventoryMenu:
                 store = InventoryStore(
                     directory, catalog, version, build_ids=builds
                 ).load()
-                self.card_index.warm(store.records, catalog, language=language)
                 return store, (perf_counter() - started) * 1000, None
             except Exception as error:
                 return None, (perf_counter() - started) * 1000, str(error)
@@ -143,15 +150,23 @@ class InventoryMenu:
             # Its own callback must still finish the existing reference notice.
             if callback != self.settings.refresh_integrity_notice:
                 self.settings.refresh_integrity_notice()
+            preparer = getattr(self, 'card_preparer', None)
+            if preparer is not None:
+                preparer.start(self.store.records, catalog, language)
             callback()
 
         self.p.submit(load, done)
 
     def suspend(self):
+        self.card_preparer.cancel('BACKGROUND_OR_STOPPED')
         self.console.suspend()
         self.selector_warmup.cancel('BACKGROUND_OR_STOPPED')
 
     def resume(self):
+        if self.store is not None:
+            self.card_preparer.start(
+                self.store.records, self.app.vm.catalog, selected_language()
+            )
         popup = self.selector_popup() if self.selector_popup else None
         if (
             popup is not None
@@ -161,7 +176,36 @@ class InventoryMenu:
             self.selector_warmup.request(popup.children[0], 'inventory_selector_resume')
 
     def menu(self):
-        self.ensure(self._menu)
+        started = perf_counter()
+        observer = self.console.output_observer
+        touch = (
+            observer.last_touch
+            if observer.last_touch is not None and started - observer.last_touch <= 3
+            else None
+        )
+
+        def opened():
+            self._menu()
+            popup, buttons = self.app.active_debug
+            observer.arm(
+                'inventory_menu',
+                lambda: (
+                    self.app.active_debug is not None
+                    and self.app.active_debug[0] is popup
+                    and bool(popup.parent)
+                    and all(
+                        button.texture is not None
+                        and button.width > 0
+                        and button.height > 0
+                        for button in buttons.values()
+                    )
+                ),
+                started=started,
+                touch_started=touch,
+                operation='inventory_menu_wait',
+            )
+
+        self.ensure(opened)
 
     def _menu(self):
         self.settings.popup(
@@ -264,14 +308,20 @@ class InventoryMenu:
         carriers = equipped_index(
             self.store.all_records(), self.app.vm.catalog, self.store.archived
         )
+        # Match the existing shape-first display rule before preparing cards.
+        # A filtered list needs only its own cards; every other item remains
+        # indexed and immediately reachable by the other filters.
+        from .inventory_cards import display_module_type
+
+        if kind == 'MODULE' and self.module_filter:
+            rows = [r for r in rows if display_module_type(r) == self.module_filter]
+        prepared_start = perf_counter()
         cards = {
             r['id']: self.card_index.get(r, self.app.vm.catalog, carriers) for r in rows
         }
-        if kind == 'MODULE' and self.module_filter:
-            rows = [
-                r for r in rows if cards[r['id']]['module_type'] == self.module_filter
-            ]
-            cards = {r['id']: cards[r['id']] for r in rows}
+        self.app.debug.performance.record(
+            'inventory_cards_on_demand', prepared_start, records=len(rows)
+        )
         fingerprints = Counter(card_text(v) for v in cards.values())
         occurrences = Counter()
         entries = []

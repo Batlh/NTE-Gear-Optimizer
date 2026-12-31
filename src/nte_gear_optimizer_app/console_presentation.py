@@ -6,10 +6,20 @@ from .inventory_canonical import canonical, display_number
 
 
 class ConsolePresentation:
-    def __init__(self, catalog=None):
+    def __init__(self, catalog=None, *, card_index=None):
         self.catalog = catalog or {}
         self.cards = {}
-        self.card_cache = {}
+        from collections import OrderedDict
+        from .inventory_cards import CardIndex
+
+        self.card_index = card_index or CardIndex()
+        self.card_cache = OrderedDict()
+        self.final_cache = OrderedDict()
+        self.preparation_stats = {
+            'base_prepared': 0,
+            'cards_changed': 0,
+            'cards_reused': 0,
+        }
         self.carriers = {}
         self.titles = {}
         self.rows_key = self.summary_key = None
@@ -88,43 +98,71 @@ class ConsolePresentation:
         return result
 
     def entries(self, rows, selected=None):
-        from .inventory_cards import card, card_text, distinguish
+        from collections import Counter
+        from .inventory_cards import card_text
         from .game_names import selected_language
 
-        prepared = {}
-        live = set()
+        language = selected_language()
+        bases = []
+        counts = Counter()
+        stats = {'base_prepared': 0, 'cards_changed': 0, 'cards_reused': 0}
         for row in rows:
             record = row['record']
             identifier = record['id']
-            live.add(identifier)
             key = (
                 record['checksum'],
                 tuple(self.carriers.get(identifier, [])),
-                selected_language(),
+                language,
+                id(self.catalog),
             )
             old = self.card_cache.get(identifier)
             if old is None or old[0] != key:
-                base = card(record, self.catalog, self.carriers)
-                self.card_cache[identifier] = (key, base)
-            else:
-                base = old[1]
-            prepared[identifier] = {**base, 'missing': list(base['missing'])}
-        self.card_cache = {k: v for k, v in self.card_cache.items() if k in live}
-        self.cards = distinguish(prepared)
-        result = []
-        for row in rows:
-            rec = row['record']
+                base = self.card_index.get(
+                    record, self.catalog, self.carriers, language=language
+                )
+                old = (key, base, card_text(base))
+                self.card_cache[identifier] = old
+                stats['base_prepared'] += 1
+            self.card_cache.move_to_end(identifier)
+            while len(self.card_cache) > 4096:
+                self.card_cache.popitem(last=False)
+            counts[old[2]] += 1
+            bases.append((row, old))
+        seen = Counter()
+        prepared, result = {}, []
+        for row, (base_key, base, base_text) in bases:
+            identifier = row['record']['id']
+            title = base['title']
+            if counts[base_text] > 1:
+                seen[base_text] += 1
+                title += ' · Nr. ' + str(seen[base_text])
             state = (
                 'im Plan'
-                if rec['id'] in self.placed_ids
+                if identifier in self.placed_ids
                 else 'passt noch'
                 if row['fits']
                 else 'kein Platz'
             )
-            if rec['id'] == selected:
+            if identifier == selected:
                 state = 'Gewählt · ' + state
-            if row['equipped_here'] and not self.cards[rec['id']]['carrier']:
-                self.cards[rec['id']]['missing'].append('hier ausgerüstet')
-            self.cards[rec['id']]['missing'].append(state)
-            result.append((card_text(self.cards[rec['id']]), rec['id']))
+            equipped = row['equipped_here'] and not base['carrier']
+            key = (base_key, title, state, equipped)
+            cached = self.final_cache.get(identifier)
+            if cached is None or cached[0] != key:
+                data = {**base, 'title': title, 'missing': list(base['missing'])}
+                if equipped:
+                    data['missing'].append('hier ausgerüstet')
+                data['missing'].append(state)
+                cached = (key, data, card_text(data))
+                self.final_cache[identifier] = cached
+                stats['cards_changed'] += 1
+            else:
+                stats['cards_reused'] += 1
+            self.final_cache.move_to_end(identifier)
+            while len(self.final_cache) > 4096:
+                self.final_cache.popitem(last=False)
+            prepared[identifier] = cached[1]
+            result.append((cached[2], identifier))
+        self.cards = prepared
+        self.preparation_stats = stats
         return result

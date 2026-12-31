@@ -43,13 +43,16 @@ def stat_text(row, catalog):
     )
 
 
+def display_module_type(record):
+    shape = geometry()['shapes'].get(fact_value(record.get('native_shape_id')))
+    return shape.get('module_type') if shape else fact_value(record.get('module_type'))
+
+
 def card(record, catalog, carriers=None, *, language=None):
     kind = record['record_type']
     missing = []
     shape = geometry()['shapes'].get(fact_value(record.get('native_shape_id')))
-    type_label = (
-        shape.get('module_type') if shape else fact_value(record.get('module_type'))
-    )
+    type_label = display_module_type(record)
     secondary = ''
     if kind == 'MODULE':
         title = 'Modul Typ ' + type_label if type_label else 'Modul · Typ fehlt'
@@ -168,7 +171,7 @@ def card_parts(data):
 class CardIndex:
     """Bounded volatile display cache. Never used by validation or calculation.
 
-    Warm from validated loaded records on the existing storage worker. Record
+    Warm validated records in optional small UI-clock slices after loading. Record
     checksums, language and catalog identity invalidate presentation only.
     Copies returned to the UI isolate duplicate numbering and carrier labels.
     """
@@ -178,6 +181,15 @@ class CardIndex:
 
         self.catalog = None
         self.cache = OrderedDict()
+
+    def is_cached(self, record, catalog, *, language=None):
+        from .game_names import selected_language
+
+        language = selected_language() if language is None else language
+        return (
+            self.catalog is catalog
+            and (record['id'], record.get('checksum'), language) in self.cache
+        )
 
     def get(self, record, catalog, carriers=None, *, language=None):
         from .game_names import selected_language

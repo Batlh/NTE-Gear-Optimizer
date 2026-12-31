@@ -1796,6 +1796,7 @@ class ComparisonApp(App):
     def on_stop(self):
         self.result_warmup.cancel('STOPPED')
         self.inventory_menu.suspend()
+        self.inventory_menu.console.output_observer.close()
         accessibility = getattr(self, 'settings_accessibility', None)
         if accessibility and accessibility.get('close'):
             accessibility['close']()

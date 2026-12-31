@@ -209,9 +209,16 @@ try:
                         S.envelope([old], old['data_stamp'], version)
                     ).decode(),
                 )
-                candidates = page.evaluate('window.__nte_state().storage.named')
-                chosen = next(r for r in candidates if r['name'] == old['name'])
-                rpc(page, op='store_load_named', id=chosen['id'])
+                assert imported['counts']['accepted'] == 1, imported
+                page.locator('#library').click()
+                page.get_by_role(
+                    'button', name='Gespeicherte Vergleiche', exact=True
+                ).click()
+                page.locator('#library-body>section').filter(
+                    has_text=old['name']
+                ).get_by_role('button', name='Laden', exact=True).click()
+                stable(page)
+                assert page.evaluate('window.__nte_state().character_id') == 'AKANE'
                 before = json.loads(
                     rpc(page, op='store_export', type='comparisons')['files'][0]
                 )['records']

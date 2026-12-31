@@ -146,11 +146,24 @@ try:
                     ('ARK_FAR_SIDE_OF_THE_MOON', 'Krit-Schaden 48 %'),
                     ('ARK_CRIME_AND_PUNISHMENT', 'Krit-Rate 24 %'),
                     ('ARK_E8_Q', 'Krit-Rate 24 %'),
+                    (
+                        next(
+                            row['ArkID']
+                            for row in catalog['Arks']
+                            if row.get('DataStatus') == 'V028_UNVERIFIED_FOR_15'
+                        ),
+                        'LEGACY',
+                    ),
+                    (None, 'NO_ARK'),
                 ]:
                     page.get_by_role('button', name=re.compile('^Ark:')).click()
-                    display = name_pair(
-                        'ARK', identifier, catalog=catalog, language=language
-                    )['primary']
+                    display = (
+                        name_pair(
+                            'ARK', identifier, catalog=catalog, language=language
+                        )['primary']
+                        if identifier is not None
+                        else 'nicht angegeben'
+                    )
                     page.locator('#search').fill(display)
                     page.locator('#options button').filter(has_text=display).click()
                     stable(page)
@@ -160,8 +173,17 @@ try:
                         ('1', 'Werte unter Stufe 80 sind unbekannt.'),
                         ('79', 'Werte unter Stufe 80 sind unbekannt.'),
                         ('', 'Stufe nicht angegeben.'),
+                        ('80,8', ''),
+                        ('81', ''),
                     ]:
+                        if suffix == 'LEGACY':
+                            expected = 'Grundwerte für Patch 1.6 ungeprüft. Ältere Werte stehen unter „Alte Daten ansehen“.'
+                        elif suffix == 'NO_ARK':
+                            expected = ''
                         level.fill(raw)
+                        ns['until'](
+                            page, 'window.__nte_state().ark_level===' + json.dumps(raw)
+                        )
                         ns['until'](
                             page,
                             'document.getElementById("ark-values").textContent==='
@@ -170,6 +192,8 @@ try:
                         assert level.evaluate('e=>e===document.activeElement'), (
                             'Ark text update stole field focus'
                         )
+                        if raw in ('80,8', '81'):
+                            assert level.locator('..').locator('small').inner_text()
                         results.append(
                             {
                                 'case': 'U01',

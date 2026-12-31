@@ -91,6 +91,7 @@ class Probe(Base):
         ACTIVE = self
         self.cold_gets = {}
         self.filters = []
+        self.responsiveness = []
         self.filter_pending = None
         return super().build()
 
@@ -144,6 +145,18 @@ class Probe(Base):
         ready = False
         if p is not None and p['touch'] is not None:
             selector = self.selector()
+            if selector is not None:
+                p['observed'] = {
+                    'type': self.inventory_menu.console.type_filter
+                    if view == 'console'
+                    else self.inventory_menu.module_filter,
+                    'entries': len(selector.entries),
+                    'entries_equal': tuple(selector.entries)
+                    == tuple(p['expected_entries']),
+                    'stride': selector.stride,
+                    'expected_stride': p['expected_stride'],
+                    'has_cards': hasattr(selector, 'cards'),
+                }
             if (
                 selector is not None
                 and hasattr(selector, 'cards')
@@ -177,6 +190,23 @@ class Probe(Base):
                             )
                             for name, label in row.parts.items()
                         )
+                        if not ready:
+                            p['observed']['first_row_difference'] = {
+                                'id': identifier,
+                                'parts': {
+                                    name: {
+                                        'actual': label.text,
+                                        'expected': expected[name],
+                                        'texture_text': getattr(
+                                            label._label, 'text', None
+                                        ),
+                                        'texture_id': label.texture.id
+                                        if label.texture is not None
+                                        else None,
+                                    }
+                                    for name, label in row.parts.items()
+                                },
+                            }
         result = self.filter_original_flip(*args, **kwargs)
         if ready:
             p['output_ms'] = (time.perf_counter() - p['touch']) * 1000
@@ -213,6 +243,13 @@ class Probe(Base):
                     if kind is None or data['module_type'] == kind
                 }
             )
+            by_id = {r['id']: r for r in records}
+            for key, data in cards.items():
+                if by_id[key]['modified'] or any(
+                    warning.get('code') not in {'INV-T03', 'INV-V06'}
+                    for warning in inventory.store.diagnostics.get(key, [])
+                ):
+                    data['title'] = '⚠ ' + data['title']
             entries = [(card_text(data), key) for key, data in cards.items()]
         return entries, cards, uncached_stride(cards, self.selector().width)
 
@@ -233,6 +270,99 @@ class Probe(Base):
         )
         target = next(w for value, _, w in self.selector_rows if value == kind)
         return target
+
+    def tap_widget(self, widget):
+        x, y = widget.to_window(widget.center_x, widget.center_y)
+        yield from self.tap(x, y)
+
+    def debug_action(self, name):
+        yield from self.wait(
+            lambda: self.active_debug and name in self.active_debug[1], name
+        )
+        button = self.active_debug[1][name]
+        if self.active_debug_scroll:
+            self.active_debug_scroll.scroll_to(button, padding=10, animate=False)
+            yield 0.05
+        yield from self.tap_widget(button)
+
+    def prove_responsive(self):
+        import ctypes
+
+        before = self.snapshot_ready()
+        s = self.selector()
+        prior = s.scroll_y
+        x, y = s.to_window(s.center_x, s.center_y)
+        yield from self.position_gesture((x, y), (x, y))
+        self.pointer(x, y)
+        yield 0.05
+        started = time.perf_counter()
+        ctypes.windll.user32.mouse_event(0x0800, 0, 0, (-120) & 0xFFFFFFFF, 0)
+        yield from self.wait(
+            lambda: s.scroll_y != prior, 'Native wheel reacts during preparation', 5
+        )
+        wheel_ms = (time.perf_counter() - started) * 1000
+        if view == 'console':
+            yield from self.tap_widget(self.inventory_menu.console.footer)
+            yield from self.debug_action('Zurück zum Inventar')
+        else:
+            yield from self.tap_widget(self.active_selector[-1])
+            yield from self.wait(
+                lambda: self.active_selector is None, 'Native list close', 5
+            )
+        for _ in range(5):
+            if not self.active_debug:
+                break
+            names = self.active_debug[1]
+            if 'Schließen' in names:
+                yield from self.debug_action('Schließen')
+            elif 'Zurück' in names:
+                yield from self.debug_action('Zurück')
+            else:
+                raise AssertionError('No real return path to comparison')
+            yield 0.05
+        assert self.active_debug is None
+        field = self.inputs[('level', 'ArkLevel')]
+        self.scroll.scroll_to(field, padding=12, animate=False)
+        yield 0.05
+        started = time.perf_counter()
+        yield from self.tap_widget(field)
+        yield from self.wait(lambda: field.focus, 'Native number-field focus', 5)
+        assert field.text == '', 'Synthetic number field unexpectedly already filled'
+        for code in (0x38, 0x30):
+            scan = ctypes.windll.user32.MapVirtualKeyW(code, 0)
+            ctypes.windll.user32.keybd_event(code, scan, 0, 0)
+            yield 0.03
+            ctypes.windll.user32.keybd_event(code, scan, 2, 0)
+            yield 0.03
+        yield from self.wait(
+            lambda: field.text == '80' and self.vm.ark_level == '80',
+            'Native number input processed',
+            5,
+        )
+        input_ms = (time.perf_counter() - started) * 1000
+        self.responsiveness.append(
+            {
+                'ready_before': before,
+                'ready_after': self.snapshot_ready(),
+                'wheel_response_ms': wheel_ms,
+                'number_field_input_ms': input_ms,
+                'back_and_number_input_via_real_OS': True,
+            }
+        )
+        yield from self.tap_widget(self.settings_button)
+        yield from self.debug_action('Inventar')
+        if view == 'console':
+            yield from self.debug_action('Konsole planen')
+            yield from self.wait(
+                lambda: self.inventory_menu.console.popup is not None,
+                'Console returned',
+            )
+        else:
+            yield from self.debug_action('Module')
+            yield from self.debug_action('Aktive Stücke')
+            yield from self.wait(
+                lambda: self.active_selector is not None, 'List returned'
+            )
 
     def scenarios(self):
         yield 0.3
@@ -298,6 +428,8 @@ class Probe(Base):
                     'Run does not count: no cards pending at first real III tap'
                 )
             assert tuple(self.selector().entries) == tuple(entries)
+            if n == 0:
+                yield from self.prove_responsive()
         if prep is not None:
             if preparation == 'paused':
                 prep.busy = real_busy
@@ -313,6 +445,7 @@ class Probe(Base):
             'preparation': preparation,
             'cold_gets_ms': self.cold_gets,
             'actual_missing_keys_not_cursor': True,
+            'responsiveness': self.responsiveness,
         }
 
     def finish(self):

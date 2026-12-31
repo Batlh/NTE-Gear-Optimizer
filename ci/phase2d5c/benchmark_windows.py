@@ -259,7 +259,7 @@ class Probe(Base):
                 for i in range(min(count, len(values)))
             ]
 
-        points = spread(ink, 24) + spread(clear, 12)
+        points = spread(ink, 96) + spread(clear, 48)
         # Texture RGB is not framebuffer RGB: fractional placement, linear
         # sampling and blending change it. Calibrate actual window pixels only
         # in the excluded warmup, then keep the locations and RGB fixed. Later

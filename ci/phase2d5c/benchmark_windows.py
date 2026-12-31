@@ -4,22 +4,22 @@ from pathlib import Path
 from types import SimpleNamespace
 import ctypes, functools, hashlib, json, os, sys, time, traceback, math
 
-assert os.environ.get('GITHUB_ACTIONS') == 'true' and sys.platform == 'win32'
+assert os.environ.get("GITHUB_ACTIONS") == "true" and sys.platform == "win32"
 ROOT, OUT, FIXTURES = map(Path, sys.argv[1:4])
 MODE = sys.argv[4]
 OUT.mkdir(parents=True, exist_ok=False)
-os.environ.update(KIVY_METRICS_DENSITY='1', KIVY_METRICS_FONTSCALE='1')
-sys.path[:0] = [str(ROOT / 'src'), str(ROOT / 'tools')]
-source = ROOT / 'tools/d1_console_windows.py'
-sys.argv = [str(source), '411x860', '1']
-prefix = source.read_text(encoding='utf-8').split('\napp = ConsoleProbe()')[0]
+os.environ.update(KIVY_METRICS_DENSITY="1", KIVY_METRICS_FONTSCALE="1")
+sys.path[:0] = [str(ROOT / "src"), str(ROOT / "tools")]
+source = ROOT / "tools/d1_console_windows.py"
+sys.argv = [str(source), "411x860", "1"]
+prefix = source.read_text(encoding="utf-8").split("\napp = ConsoleProbe()")[0]
 prefix = prefix.replace(
     "base = root / 'build/d1_console_windows'",
-    'base = Path(' + repr(str(OUT / 'helper')) + ')',
+    "base = Path(" + repr(str(OUT / "helper")) + ")",
 )
-ns = {'__name__': '_shared_frame_probe', '__file__': str(source)}
-exec(compile(prefix, str(source), 'exec'), ns)
-Base, Window, Clock = ns['ConsoleProbe'], ns['Window'], ns['Clock']
+ns = {"__name__": "_shared_frame_probe", "__file__": str(source)}
+exec(compile(prefix, str(source), "exec"), ns)
+Base, Window, Clock = ns["ConsoleProbe"], ns["Window"], ns["Clock"]
 from nte_gear_optimizer_app import console_plans as C
 from nte_gear_optimizer_app.inventory_store import InventoryStore
 from nte_gear_optimizer_app.inventory_canonical import seal
@@ -40,8 +40,8 @@ def wrap(cls, name, section):
             return original(self, *args, **kwargs)
         finally:
             if ACTIVE is not None and ACTIVE.pending is not None:
-                ACTIVE.pending['spans'].append(
-                    {'section': section, 'start': start, 'end': time.perf_counter()}
+                ACTIVE.pending["spans"].append(
+                    {"section": section, "start": start, "end": time.perf_counter()}
                 )
 
     setattr(cls, name, measured)
@@ -52,35 +52,35 @@ from nte_gear_optimizer_app.console_presentation import ConsolePresentation
 from nte_gear_optimizer_app.inventory_selector import InventorySelector
 from nte_gear_optimizer_app.console_widgets import ConsoleModuleRow
 
-wrap(ConsoleMenu, 'refresh', 'refresh')
-wrap(ConsoleMenu, 'drop', 'action_place')
-wrap(ConsoleMenu, 'remove', 'action_remove')
-wrap(ConsolePresentation, 'entries', 'card_preparation')
+wrap(ConsoleMenu, "refresh", "refresh")
+wrap(ConsoleMenu, "drop", "action_place")
+wrap(ConsoleMenu, "remove", "action_remove")
+wrap(ConsolePresentation, "entries", "card_preparation")
 try:
     from nte_gear_optimizer_app.inventory_card_widgets import (
         InventoryCardRow,
         InventoryCardSelector,
     )
 
-    wrap(InventoryCardSelector, '_geometry', 'height_and_geometry')
-    wrap(InventoryCardRow, 'refresh_view_attrs', 'row_fill')
-    wrap(InventoryCardRow, '_sizes', 'row_textures')
+    wrap(InventoryCardSelector, "_geometry", "height_and_geometry")
+    wrap(InventoryCardRow, "refresh_view_attrs", "row_fill")
+    wrap(InventoryCardRow, "_sizes", "row_textures")
 except ModuleNotFoundError:
-    wrap(InventorySelector, '_geometry', 'height_and_geometry')
-    wrap(ConsoleModuleRow, 'refresh_view_attrs', 'row_fill')
+    wrap(InventorySelector, "_geometry", "height_and_geometry")
+    wrap(ConsoleModuleRow, "refresh_view_attrs", "row_fill")
 
 
 def instructions(canvas):
     for item in canvas.children:
         yield item
-        if hasattr(item, 'children'):
+        if hasattr(item, "children"):
             yield from instructions(item)
 
 
 class Probe(Base):
     @property
     def user_data_dir(self):
-        return str(OUT / 'app_data')
+        return str(OUT / "app_data")
 
     def build(self):
         self.samples = []
@@ -89,20 +89,20 @@ class Probe(Base):
         self.frame_number = 0
         self.draw_start = None
         self.fixture_hashes = {}
-        self.seed('A')
+        self.seed("A")
         return super(Base, self).build()
 
     def seed(self, group):
         from nte_gear_optimizer_app.viewmodel import ComparisonViewModel
 
-        raw = (FIXTURES / (group + '.json')).read_bytes()
+        raw = (FIXTURES / (group + ".json")).read_bytes()
         self.fixture_hashes[group] = hashlib.sha256(raw).hexdigest()
         records = json.loads(raw)
         catalog = ComparisonViewModel().catalog
-        InventoryStore(self.user_data_dir, catalog, 'SYNTHETIC_2D5C').commit(
+        InventoryStore(self.user_data_dir, catalog, "SYNTHETIC_2D5C").commit(
             records=records
         )
-        plan = C.new_plan('AKANE', 'Synthetic benchmark')
+        plan = C.new_plan("AKANE", "Synthetic benchmark")
         C.ConsolePlanStore(self.user_data_dir).put(plan)
 
     def on_start(self):
@@ -114,9 +114,9 @@ class Probe(Base):
         Window.flip = self.presented_flip
 
     def touch_started(self, window, touch):
-        if self.pending is not None and self.pending['touch'] is None:
-            self.pending['touch'] = time.perf_counter()
-            self.pending['first_frame'] = self.frame_number
+        if self.pending is not None and self.pending["touch"] is None:
+            self.pending["touch"] = time.perf_counter()
+            self.pending["first_frame"] = self.frame_number
 
     def draw_started(self, *args):
         self.draw_start = time.perf_counter()
@@ -127,7 +127,7 @@ class Probe(Base):
             (
                 w
                 for ident, _, w in c.selector.rendered_rows()
-                if ident == self.pending['item']
+                if ident == self.pending["item"]
             ),
             None,
         )
@@ -135,7 +135,7 @@ class Probe(Base):
     def drawn(self):
         p = self.pending
         c = self.inventory_menu.console
-        want = p['action'] == 'place'
+        want = p["action"] == "place"
         rgba = (0.23, 0.52, 0.33) if want else (0.12, 0.16, 0.21)
         rectangles = []
         color = None
@@ -145,7 +145,7 @@ class Probe(Base):
             elif isinstance(inst, Rectangle):
                 rectangles.append((inst, color))
         board = True
-        for row, col in p['cells']:
+        for row, col in p["cells"]:
             x, y = c.board.origin(row, col)
             u = c.board.width / 5
             hit = next(
@@ -161,10 +161,10 @@ class Probe(Base):
                 hit is not None and max(abs(a - b) for a, b in zip(hit, rgba)) < 0.01
             )
         widget = self.row()
-        label = getattr(widget, 'parts', {}).get('notes', widget) if widget else None
-        text = getattr(getattr(label, '_label', None), 'text', '') if label else ''
-        target = 'im Plan' if want else 'passt noch'
-        other = 'passt noch' if want else 'im Plan'
+        label = getattr(widget, "parts", {}).get("notes", widget) if widget else None
+        text = getattr(getattr(label, "_label", None), "text", "") if label else ""
+        target = "im Plan" if want else "passt noch"
+        other = "passt noch" if want else "im Plan"
         bound = []
         if label is not None and label.texture is not None:
             bound = [
@@ -205,12 +205,12 @@ class Probe(Base):
                 if rgba[k + 3] >= 250:
                     ink.append(
                         {
-                            'sx': sx,
-                            'sy': sy,
-                            'rgb': [
+                            "sx": sx,
+                            "sy": sy,
+                            "rgb": [
                                 round(rgba[k + n] * label.color[n]) for n in range(3)
                             ],
-                            'kind': 'ink',
+                            "kind": "ink",
                         }
                     )
                 elif (
@@ -225,19 +225,19 @@ class Probe(Base):
                 ):
                     clear.append(
                         {
-                            'sx': sx,
-                            'sy': sy,
-                            'rgb': [round(v * 255) for v in label.color[:3]],
-                            'kind': 'clear',
+                            "sx": sx,
+                            "sy": sy,
+                            "rgb": [round(v * 255) for v in label.color[:3]],
+                            "kind": "clear",
                         }
                     )
-        assert len(ink) >= 8, 'Insufficient opaque status glyph points'
-        left, right = min(v['sx'] for v in ink), max(v['sx'] for v in ink)
-        low, high = min(v['sy'] for v in ink), max(v['sy'] for v in ink)
+        assert len(ink) >= 8, "Insufficient opaque status glyph points"
+        left, right = min(v["sx"] for v in ink), max(v["sx"] for v in ink)
+        low, high = min(v["sy"] for v in ink), max(v["sy"] for v in ink)
         clear = [
-            v for v in clear if left <= v['sx'] <= right and low <= v['sy'] <= high
+            v for v in clear if left <= v["sx"] <= right and low <= v["sy"] <= high
         ]
-        assert len(clear) >= 4, 'Insufficient contrasting status background points'
+        assert len(clear) >= 4, "Insufficient contrasting status background points"
 
         def spread(values, count):
             return [
@@ -245,15 +245,31 @@ class Probe(Base):
                 for i in range(min(count, len(values)))
             ]
 
-        return spread(ink, 24) + spread(clear, 12)
+        points = spread(ink, 24) + spread(clear, 12)
+        # Texture RGB is not framebuffer RGB: fractional placement, linear
+        # sampling and blending change it. Calibrate actual window pixels only
+        # in the excluded warmup, then keep the locations and RGB fixed. Later
+        # frames are tested without consulting the row's text/texture predicate.
+        for point in points:
+            x, y = label.to_window(
+                rect.pos[0] + point["sx"] * rect.size[0],
+                rect.pos[1] + point["sy"] * rect.size[1],
+            )
+            point["window_xy"] = [math.floor(x), math.floor(y)]
+            point["rgb"] = list(
+                bytes(
+                    glReadPixels(*point["window_xy"], 1, 1, GL_RGBA, GL_UNSIGNED_BYTE)
+                )[:3]
+            )
+        return points
 
     def pixels(self, label, rects, template):
         p = self.pending
         c = self.inventory_menu.console
-        want = p['action'] == 'place'
+        want = p["action"] == "place"
         expected = (0.23, 0.52, 0.33) if want else (0.12, 0.16, 0.21)
         cells = []
-        for row, col in p['cells']:
+        for row, col in p["cells"]:
             x, y = c.board.origin(row, col)
             u = c.board.width / 5
             xx, yy = c.board.to_window(x + u / 2, y + u / 2)
@@ -264,42 +280,36 @@ class Probe(Base):
             )
             cells.append(
                 {
-                    'cell': [row, col],
-                    'rgb': list(pixel[:3]),
-                    'expected_rgb': [round(v * 255) for v in expected],
+                    "cell": [row, col],
+                    "rgb": list(pixel[:3]),
+                    "expected_rgb": [round(v * 255) for v in expected],
                 }
             )
         grid_ok = all(
-            max(abs(a - b) for a, b in zip(v['rgb'], v['expected_rgb'])) <= 10
+            max(abs(a - b) for a, b in zip(v["rgb"], v["expected_rgb"])) <= 10
             for v in cells
         )
-        if label is None or not rects:
-            return False, {'cells': cells, 'reason': 'No status texture rectangle'}
-        rect = rects[-1]
         points = []
         for point in template:
-            x, y = label.to_window(
-                rect.pos[0] + point['sx'] * rect.size[0],
-                rect.pos[1] + point['sy'] * rect.size[1],
-            )
             actual = bytes(
-                glReadPixels(
-                    math.floor(x), math.floor(y), 1, 1, GL_RGBA, GL_UNSIGNED_BYTE
-                )
+                glReadPixels(*point["window_xy"], 1, 1, GL_RGBA, GL_UNSIGNED_BYTE)
             )[:3]
-            distance = max(abs(a - b) for a, b in zip(actual, point['rgb']))
-            good = distance <= 20 if point['kind'] == 'ink' else distance > 30
+            distance = max(abs(a - b) for a, b in zip(actual, point["rgb"]))
+            good = distance <= 2
             points.append(
                 {
-                    'kind': point['kind'],
-                    'rgb': list(actual),
-                    'expected_rgb': point['rgb'],
-                    'match': good,
+                    "kind": point["kind"],
+                    "rgb": list(actual),
+                    "expected_rgb": point["rgb"],
+                    "window_xy": point["window_xy"],
+                    "match": good,
                 }
             )
-        return grid_ok and all(v['match'] for v in points), {
-            'cells': cells,
-            'status_points': points,
+        return grid_ok and all(v["match"] for v in points), {
+            "cells": cells,
+            "status_points": points,
+            "status_match": all(v["match"] for v in points),
+            "status_different_points": sum(not v["match"] for v in points),
         }
 
     def presented_flip(self, *args, **kwargs):
@@ -308,75 +318,90 @@ class Probe(Base):
         match = False
         finished = False
         before = time.perf_counter()
-        if p is not None and p['touch'] is not None:
+        if MODE == "pixels" and p is not None and p["touch"] is None:
+            key = (p["group"], p["position"], p["action"])
+            template = self.pixel_templates.get(key)
+            if template is not None:
+                _, proof = self.pixels(None, None, template)
+                p["prestate_pixel_proof"] = proof
+        if p is not None and p["touch"] is not None:
             board, row, modal, label, rects = self.drawn()
             if self.draw_start is not None:
-                p['spans'].append(
+                p["spans"].append(
                     {
-                        'section': 'draw_dispatch',
-                        'start': self.draw_start,
-                        'end': before,
+                        "section": "draw_dispatch",
+                        "start": self.draw_start,
+                        "end": before,
                     }
                 )
             f = {
-                'frame': self.frame_number - p['first_frame'],
-                'board': board,
-                'row': row,
-                'modal': modal,
+                "frame": self.frame_number - p["first_frame"],
+                "board": board,
+                "row": row,
+                "modal": modal,
             }
-            if p['board_frame'] is None and board:
-                p['board_frame'] = f['frame']
-            if p['row_frame'] is None and row:
-                p['row_frame'] = f['frame']
+            if p["board_frame"] is None and board:
+                p["board_frame"] = f["frame"]
+            if p["row_frame"] is None and row:
+                p["row_frame"] = f["frame"]
             match = board and row and modal
-            if match and p.get('predicate_frame') is None:
-                p['predicate_frame'] = f['frame']
-            if MODE == 'pixels':
-                key = (p['group'], p['position'], p['action'])
-                # First warmup calibrates the target glyph mask. Every later
-                # frame is checked independently, including frames whose
-                # instruction/texture predicate is still false.
+            if match and p.get("predicate_frame") is None:
+                p["predicate_frame"] = f["frame"]
+            if MODE == "pixels":
+                key = (p["group"], p["position"], p["action"])
+                # Excluded warmup calibrates actual target window pixels.
+                # Counted samples require a separately captured negative
+                # prestate, then independently inspect every drawn frame.
                 if key not in self.pixel_templates and match:
                     self.pixel_templates[key] = self.pixel_template(label, rects[-1])
-                    p['calibration'] = True
+                    p["calibration"] = True
                 template = self.pixel_templates.get(key)
                 if template is not None:
                     pixel, proof = self.pixels(label, rects, template)
-                    f['pixels_match'] = pixel
-                    f['pixel_proof'] = proof
-                    if pixel and p.get('pixel_frame') is None:
-                        p['pixel_frame'] = f['frame']
+                    f["pixels_match"] = pixel
+                    f["pixel_proof"] = proof
+                    if pixel and p.get("pixel_frame") is None:
+                        p["pixel_frame"] = f["frame"]
                 finished = (
-                    p.get('predicate_frame') is not None
-                    and p.get('pixel_frame') is not None
+                    p.get("predicate_frame") is not None
+                    and p.get("pixel_frame") is not None
                 )
             else:
                 finished = match
-            p['frames'].append(f)
+            p["frames"].append(f)
         result = self.original_flip(*args, **kwargs)
         if finished:
             ended = time.perf_counter()
-            p['total_ms'] = (ended - p['touch']) * 1000
-            p['matching_frame'] = p['predicate_frame']
-            p['output_endpoint'] = ended
-            p['swap_call_ms'] = (ended - before) * 1000
-            if MODE == 'pixels':
-                p['pixel_failure'] = p['pixel_frame'] != p['matching_frame']
+            p["total_ms"] = (ended - p["touch"]) * 1000
+            p["matching_frame"] = p["predicate_frame"]
+            p["output_endpoint"] = ended
+            p["swap_call_ms"] = (ended - before) * 1000
+            if MODE == "pixels":
+                p["pixel_failure"] = p["pixel_frame"] != p["matching_frame"]
             self.samples.append(p)
             self.pending = None
         return result
 
     def pointer(self, x, y, pressed=None):
-        ns['pointer'](x, y, pressed)
+        ns["pointer"](x, y, pressed)
 
     def tap(self, x, y, armed=False):
+        if armed and MODE == "pixels" and not self.pending["warmup"]:
+            Window.canvas.ask_update()
+            yield from self.wait(
+                lambda: self.pending.get("prestate_pixel_proof") is not None,
+                "Independent negative prestate framebuffer",
+            )
+            assert (
+                self.pending["prestate_pixel_proof"]["status_different_points"] >= 8
+            ), "Status pixel template does not distinguish the previous state"
         yield from self.position_gesture((x, y), (x, y))
         self.pointer(x, y)
         yield from self.wait(
             lambda: (
                 abs(Window.mouse_pos[0] - x) <= 2 and abs(Window.mouse_pos[1] - y) <= 2
             ),
-            'SDL pointer motion',
+            "SDL pointer motion",
             2,
         )
         self.pointer(x, y, True)
@@ -386,35 +411,35 @@ class Probe(Base):
 
     def arm(self, group, pos, action, identifier, cells, warmup):
         self.pending = {
-            'group': group,
-            'position': pos,
-            'action': action,
-            'item': identifier,
-            'cells': list(cells),
-            'warmup': warmup,
-            'touch': None,
-            'first_frame': self.frame_number,
-            'board_frame': None,
-            'row_frame': None,
-            'spans': [],
-            'frames': [],
+            "group": group,
+            "position": pos,
+            "action": action,
+            "item": identifier,
+            "cells": list(cells),
+            "warmup": warmup,
+            "touch": None,
+            "first_frame": self.frame_number,
+            "board_frame": None,
+            "row_frame": None,
+            "spans": [],
+            "frames": [],
         }
         before = self.drawn()
-        assert not all(before[:3]), 'Prestate already equals requested displayed state'
+        assert not all(before[:3]), "Prestate already equals requested displayed state"
 
     def completed(self):
         deadline = time.perf_counter() + 2
         while self.pending is not None:
             assert time.perf_counter() < deadline, (
-                'New complete displayed state absent after 2 seconds'
+                "New complete displayed state absent after 2 seconds"
             )
             yield 0.001
-        if MODE == 'pixels':
+        if MODE == "pixels":
             last = self.samples[-1]
             assert (
-                not last.get('pixel_failure')
-                and last['pixel_frame'] == last['matching_frame']
-            ), last
+                not last.get("pixel_failure")
+                and last["pixel_frame"] == last["matching_frame"]
+            ), "Independent pixel/marker frame mismatch; full evidence in result.json"
 
     def ensure_console(self):
         self.inventory_menu.console.enter()
@@ -423,7 +448,7 @@ class Probe(Base):
                 self.inventory_menu.console.popup is not None
                 and bool(self.inventory_menu.console.selector.rendered_rows())
             ),
-            'Console ready',
+            "Console ready",
         )
 
     def scenarios(self):
@@ -437,7 +462,7 @@ class Probe(Base):
         self.debug.variants.prepare_vsync = lambda reason: None
         Clock._max_fps = 0
         swap = policy.swap.set(0)
-        assert swap.get('interval') == 0, swap
+        assert swap.get("interval") == 0, swap
         self.vsync_start = swap
         self.inventory_menu.ensure(lambda: None)
         yield from self.wait(
@@ -445,11 +470,11 @@ class Probe(Base):
                 self.inventory_menu.store is not None
                 and not self.inventory_menu.loading
             ),
-            'Loaded inventory',
+            "Loaded inventory",
             60,
         )
-        for group in 'AB':
-            if group != 'A':
+        for group in "AB":
+            if group != "A":
                 self.inventory_menu.console.close()
                 self.seed(group)
                 self.inventory_menu.store = None
@@ -460,14 +485,14 @@ class Probe(Base):
                         self.inventory_menu.store is not None
                         and not self.inventory_menu.loading
                     ),
-                    'Reload fixture',
+                    "Reload fixture",
                     60,
                 )
             yield from self.ensure_console()
             c = self.inventory_menu.console
             for position in (0, 350):
                 for iteration in range(12):
-                    c.plan['placements'] = []
+                    c.plan["placements"] = []
                     c.selected = None
                     c.refresh()
                     yield 0.08
@@ -486,7 +511,7 @@ class Probe(Base):
                     x, y = widget.to_window(widget.center_x, widget.center_y)
                     yield from self.tap(x, y)
                     yield from self.wait(
-                        lambda: c.selected == ident, 'Select module with native tap'
+                        lambda: c.selected == ident, "Select module with native tap"
                     )
                     target = next(
                         iter(C.possible_places(c.plan, ident, c.shape(c.record(ident))))
@@ -494,52 +519,52 @@ class Probe(Base):
                     cells = sorted(C.occupied(c.shape(c.record(ident)), *target))
                     r, col = min(cells)
                     x, y = self.cell(r, col)
-                    self.arm(group, position, 'place', ident, cells, iteration < 2)
+                    self.arm(group, position, "place", ident, cells, iteration < 2)
                     yield from self.tap(x, y, True)
                     yield from self.completed()
                     yield from self.tap(x, y)
                     yield from self.wait(
                         lambda: (
                             self.active_debug
-                            and 'Aus Plan entfernen' in self.active_debug[1]
+                            and "Aus Plan entfernen" in self.active_debug[1]
                         ),
-                        'Real placed-module dialog',
+                        "Real placed-module dialog",
                     )
-                    button = self.active_debug[1]['Aus Plan entfernen']
+                    button = self.active_debug[1]["Aus Plan entfernen"]
                     xx, yy = button.to_window(button.center_x, button.center_y)
-                    self.arm(group, position, 'remove', ident, cells, iteration < 2)
+                    self.arm(group, position, "remove", ident, cells, iteration < 2)
                     yield from self.tap(xx, yy, True)
                     yield from self.completed()
         self.vsync_end = policy.swap.read()
-        assert self.vsync_end['interval'] == 0
+        assert self.vsync_end["interval"] == 0
 
     def finish(self):
         global ACTIVE
         ACTIVE = None
         if self.pending is not None:
-            self.result['pending'] = self.pending
+            self.result["pending"] = self.pending
         self.result.update(
             samples=self.samples,
             mode=MODE,
             fixture_hashes=self.fixture_hashes,
-            vsync_start=getattr(self, 'vsync_start', None),
-            vsync_end=getattr(self, 'vsync_end', None),
-            scope='Actual OS input to first matching swapped window frame; not physical display latency',
+            vsync_start=getattr(self, "vsync_start", None),
+            vsync_end=getattr(self, "vsync_end", None),
+            scope="Actual OS input to first matching swapped window frame; not physical display latency",
             legacy_metrics=[
                 e
                 for e in self.debug.journal.events()
-                if e.get('operation')
-                in ('touch_to_response_frame', 'touch_to_action_frame')
+                if e.get("operation")
+                in ("touch_to_response_frame", "touch_to_action_frame")
             ],
         )
-        (OUT / 'result.json').write_text(
-            json.dumps(self.result, ensure_ascii=False, indent=2) + '\n',
-            encoding='utf-8',
-            newline='\n',
+        (OUT / "result.json").write_text(
+            json.dumps(self.result, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+            newline="\n",
         )
-        if self.result['status'] != 'PASS':
+        if self.result["status"] != "PASS":
             try:
-                Window.screenshot(name=str(OUT / 'failure.png'))
+                Window.screenshot(name=str(OUT / "failure.png"))
             except Exception:
                 pass
         Window.flip = self.original_flip
@@ -550,18 +575,23 @@ app = Probe()
 try:
     app.run()
 finally:
-    if not (OUT / 'result.json').exists():
-        (OUT / 'result.json').write_text(
+    if not (OUT / "result.json").exists():
+        (OUT / "result.json").write_text(
             json.dumps(
                 {
-                    'status': 'FAIL',
-                    'samples': getattr(app, 'samples', []),
-                    'traceback': traceback.format_exc(),
+                    "status": "FAIL",
+                    "samples": getattr(app, "samples", []),
+                    "traceback": traceback.format_exc(),
                 },
                 indent=2,
             )
-            + '\n',
-            encoding='utf-8',
-            newline='\n',
+            + "\n",
+            encoding="utf-8",
+            newline="\n",
         )
-assert app.result['status'] == 'PASS', app.result
+assert app.result["status"] == "PASS", (
+    "Hosted probe failed; full result.json retained: "
+    + str(OUT / "result.json")
+    + "\n"
+    + str(app.result.get("traceback", ""))[-1800:]
+)

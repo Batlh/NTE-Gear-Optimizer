@@ -81,7 +81,7 @@ jobs:
         with:
           python-version: '3.14.10'
       - run: python -m pip install -r requirements-app.txt -r requirements-dev.txt
-      - run: python ci/phase2d5c/run_benchmark.py
+      - run: python ci/phase2d5c/run_benchmark.py ${{ contains(github.event.head_commit.message, 'pixel-only') && '--pixels-only' || '' }}
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: always()
         with:

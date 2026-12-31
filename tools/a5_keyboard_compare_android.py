@@ -1,3 +1,4 @@
+# Phase 2D-5c targeted startup forensics; all original assertions and deadlines retained.
 """Four-page CI-only real-touch profiling; no model or scroll setters."""
 
 import json, subprocess, time, traceback, os

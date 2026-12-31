@@ -153,7 +153,7 @@ class Probe(Base):
                     'entries': len(selector.entries),
                     'entries_equal': tuple(selector.entries)
                     == tuple(p['expected_entries']),
-                    'stride': selector.stride,
+                    'stride': getattr(selector, 'stride', None),
                     'expected_stride': p['expected_stride'],
                     'has_cards': hasattr(selector, 'cards'),
                 }

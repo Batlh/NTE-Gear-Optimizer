@@ -75,7 +75,34 @@ def stable(page):
 
 
 def anchor(page):
-    return page.locator('#console-list').evaluate('e=>e.virtualAnchor()')
+    value = page.locator('#console-list').evaluate("""e=>{
+      const top=e.getBoundingClientRect().top+e.clientTop;
+      const row=[...e.querySelectorAll('tr.console-module-row')].find(r=>{
+        const b=r.getBoundingClientRect();return b.bottom>top+.01&&b.top<top+e.clientHeight;});
+      if(!row)throw Error('No actually visible module row');
+      return {actual:{id:row.querySelector('button').dataset.id,offset:top-row.getBoundingClientRect().top},reported:e.virtualAnchor()};
+    }""")
+    assert (
+        value['actual']['id'] == value['reported']['id']
+        and abs(value['actual']['offset'] - value['reported']['offset']) < 0.1
+    ), value
+    return value['actual']
+
+
+def visible_row_tap(page, target, *, touch):
+    point = target.evaluate("""e=>{
+      const limits=[e.getBoundingClientRect(),document.getElementById('console-list').getBoundingClientRect(),document.getElementById('library-body').getBoundingClientRect()];
+      const left=Math.max(0,...limits.map(r=>r.left)),right=Math.min(innerWidth,...limits.map(r=>r.right));
+      const top=Math.max(0,...limits.map(r=>r.top)),bottom=Math.min(innerHeight,...limits.map(r=>r.bottom));
+      if(right-left<8||bottom-top<8)throw Error('Requested module has no tappable visible intersection');
+      return {x:(left+right)/2,y:(top+bottom)/2};
+    }""")
+    # Locator.click would first scroll the deliberately 2px-clipped row fully
+    # into view BEFORE pointerdown. Use a genuine pointer in its visible part.
+    if touch:
+        page.touchscreen.tap(point['x'], point['y'])
+    else:
+        page.mouse.click(point['x'], point['y'])
 
 
 def same_anchor(before, after, context):
@@ -382,6 +409,7 @@ try:
                     stable(page)
                     for index in [100, 600, 1000] if group == 'C' else [100, 600]:
                         # Initial positioning is setup; every mutation below is a real click.
+                        page.locator('#console-list').scroll_into_view_if_needed()
                         data = rpc(page, op='store_console_state')
                         identifier = data['rows'][index]['id']
                         page.locator('#console-list').evaluate(
@@ -392,7 +420,7 @@ try:
                         target = page.locator(
                             '#console-list button[data-id="' + before['id'] + '"]'
                         )
-                        target.click()
+                        visible_row_tap(page, target, touch=width < 760)
                         stable(page)
                         same_anchor(before, anchor(page), 'select')
                         page.locator('#console-grid button.console-valid').first.click()

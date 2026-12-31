@@ -32,6 +32,7 @@ from nte_gear_optimizer_app.viewmodel import ComparisonViewModel
 out = ns['out']
 results = []
 anchor_proofs = []
+focus_proofs = []
 failure = None
 catalog = load_extended_catalog()
 version = ns['metadata']['app_version']
@@ -160,38 +161,50 @@ def keyboard_result(page, rows, kind, cycle):
     listbox = page.locator('.import-outcomes')
     listbox.wait_for()
     stable(page)
+    last_key = 'initial'
+
+    def press(key):
+        nonlocal last_key
+        last_key = key
+        page.keyboard.press(key)
 
     def expect_list(index):
         got = page.evaluate(
             '()=>({isList:document.activeElement?.matches(".import-outcomes > .virtual-list-focus[role=listbox]"),id:document.activeElement?.dataset.activeId})'
         )
+        focus_proofs.append({'browser': browser_name, 'kind': kind, 'cycle': cycle, 'key': last_key, 'expected_list_row': index, 'actual': got})
         assert got == {'isList': True, 'id': str(index)}, got
 
+    def expect_close():
+        got = page.locator('#close-library').evaluate('e=>e===document.activeElement')
+        focus_proofs.append({'browser': browser_name, 'kind': kind, 'cycle': cycle, 'key': last_key, 'expected': 'close-library', 'actual_matches': got})
+        assert got is True
+
     expect_list(0)
-    for _ in range(3):
-        page.keyboard.press('ArrowDown')
+    for index in range(1, 4):
+        press('ArrowDown')
+        expect_list(index)
+    press('Tab')
+    expect_close()
+    press('Shift+Tab')
     expect_list(3)
-    page.keyboard.press('Tab')
-    assert page.locator('#close-library').evaluate('e=>e===document.activeElement')
-    page.keyboard.press('Shift+Tab')
+    press('Shift+Tab')
+    expect_close()
+    press('Tab')
     expect_list(3)
-    page.keyboard.press('Shift+Tab')
-    assert page.locator('#close-library').evaluate('e=>e===document.activeElement')
-    page.keyboard.press('Tab')
-    expect_list(3)
-    page.keyboard.press('Enter')
+    press('Enter')
     stable(page)
     assert (
         page.locator('#library-body')
         .get_by_role('button', name='Zurück', exact=True)
         .evaluate('e=>e===document.activeElement')
     )
-    page.keyboard.press('Enter')
+    press('Enter')
     stable(page)
     expect_list(3)
-    for _ in range(17):
-        page.keyboard.press('ArrowDown')
-    expect_list(20)
+    for index in range(4, 21):
+        press('ArrowDown')
+        expect_list(index)
     results.append(
         {'case': 'W02', 'kind': kind, 'cycle': cycle, 'rows': 22, 'status': 'PASS'}
     )
@@ -519,6 +532,7 @@ finally:
                 'status': 'PASS' if failure is None else 'FAIL',
                 'cases': results,
                 'anchor_checks': anchor_proofs,
+                'focus_checks': focus_proofs,
                 'failure': failure,
             },
             indent=2,

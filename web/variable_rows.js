@@ -14,7 +14,7 @@ export function variableRows(container,rows,{render,activate,rowClass='inventory
   if(Number.isFinite(top))for(const entry of pool){if(!body.contains(entry.tr))continue;const rect=entry.tr.getBoundingClientRect();if(rect.bottom>top+.01&&rect.top<top+container.clientHeight)return {id:entry.button.dataset.id,offset:top-rect.top};}
   const index=at(container.scrollTop);return {id:rows[index]?.id,offset:container.scrollTop-prefix[index]};}
  function align(value){const entry=pool.find(p=>p.button.dataset.id===value?.id&&body.contains(p.tr));if(!entry)return;const top=container.getBoundingClientRect().top+(container.clientTop||0),actual=entry.tr.getBoundingClientRect().top;
-  if(Number.isFinite(top)&&Number.isFinite(actual))container.scrollTop+=(top-actual)-value.offset;}
+  if(Number.isFinite(top)&&Number.isFinite(actual))container.scrollTop+=value.offset-(top-actual);}
  function restoreAnchor(value){const index=rows.findIndex(row=>row.id===value?.id);if(index>=0){container.scrollTop=prefix[index]+value.offset;paint();align(value);}}
  container.virtualAnchor=anchor;container.virtualRestoreAnchor=restoreAnchor;
  const keyboard=keyboardEnabled?virtualKeyboard(container,rows,{height:128,bounds,paint:()=>paint(),activate}):null;

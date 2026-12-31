@@ -210,6 +210,8 @@ try:
                     ).decode(),
                 )
                 assert imported['counts']['accepted'] == 1, imported
+                page.reload()
+                ns['ready'](page)
                 page.locator('#library').click()
                 page.get_by_role(
                     'button', name='Gespeicherte Vergleiche', exact=True

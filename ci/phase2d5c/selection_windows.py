@@ -52,8 +52,23 @@ class Probe(Base):
                 field = self.inputs[('level', 'ArkLevel')]
                 self.show(field)
                 yield 0.1
+                before_sequence = max(
+                    (event.get('seq', 0) for event in self.debug.trace.events),
+                    default=0,
+                )
                 self.click(field)
-                yield from self.wait_click(lambda: field.focus, 'Ark level focused')
+                yield from self.wait(
+                    lambda: (
+                        field.focus
+                        and any(
+                            event.get('seq', 0) > before_sequence
+                            and event['event'] == 'motion_end'
+                            for event in self.debug.trace.events
+                        )
+                    ),
+                    'Ark level focused by actual released OS click',
+                    3,
+                )
                 for level in ('80', '1', '79', ''):
                     yield from ns['paste'](field, level)
                     yield 0.1
@@ -85,7 +100,11 @@ class Probe(Base):
         self.persistence.completed_change()
         original = snapshot(self.vm)
         self.click(self.settings_button)
-        yield 0.15
+        yield from self.wait(
+            lambda: self.active_debug and 'Neuer Vergleich' in self.active_debug[1],
+            'Settings opened by actual OS release',
+            3,
+        )
         yield from self.action_named('Neuer Vergleich')
         yield from self.wait(
             lambda: self.active_debug and 'Abbrechen' in self.active_debug[1],
@@ -109,7 +128,11 @@ class Probe(Base):
         self.evidence.append({'case': 'D01_CANCEL_AND_NEW', 'status': 'PASS'})
         self.root.export_to_png(str(out / 'new_empty.png'))
         self.click(self.settings_button)
-        yield 0.15
+        yield from self.wait(
+            lambda: self.active_debug and 'Neuer Vergleich' in self.active_debug[1],
+            'Settings opened by actual OS release',
+            3,
+        )
         self.active_debug[0].export_to_png(str(out / 'settings.png'))
         yield from self.action_named('Neuer Vergleich')
         yield from self.wait(

@@ -93,6 +93,17 @@ class Probe(Base):
             yield 0.2
             self.fresh_rows(selector)
             before = selector.viewport_anchor()
+            self.evidence.append(
+                {
+                    'phase': 'BEFORE_OPEN',
+                    'kind': kind,
+                    'anchor': before,
+                    'height': selector.height,
+                    'stride': selector.stride,
+                    'scroll_y': selector.scroll_y,
+                    'anchor_extent': getattr(selector, '_anchor_extent', None),
+                }
+            )
             widget = next(
                 w for key, _, w in selector.rendered_rows() if key == identifier
             )
@@ -107,6 +118,16 @@ class Probe(Base):
                     self.active_debug is not None and 'Zurück' in self.active_debug[1]
                 ),
                 'Real item detail',
+            )
+            self.evidence.append(
+                {
+                    'phase': 'DETAIL_OPEN',
+                    'kind': kind,
+                    'saved_anchors': [
+                        {'view': list(key), 'anchor': value}
+                        for key, value in inventory.list_anchors.items()
+                    ],
+                }
             )
             button = self.active_debug[1]['Zurück']
             xx, yy = button.to_window(button.center_x, button.center_y)

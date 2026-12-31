@@ -10,6 +10,17 @@ prefix = prefix.replace('build/d5c_benchmark', 'build/d5c_interactions')
 ns = {'__file__': str(source), '__name__': '_d5c_roots'}
 exec(compile(prefix, str(source), 'exec'), ns)
 ROOT, OUT, roots, fixtures = (ns[k] for k in ('ROOT', 'OUT', 'roots', 'fixtures'))
+previous_store = OUT / 'previous_2D5B_store'
+subprocess.run(
+    [
+        sys.executable,
+        str(ROOT / 'ci/phase2d5c/previous_store.py'),
+        str(roots['2D5B']),
+        str(fixtures / 'A.json'),
+        str(previous_store),
+    ],
+    check=True,
+)
 runs = []
 
 
@@ -25,7 +36,12 @@ def run(label, repeat, kind, *args):
             *args,
         ],
         cwd=roots[label],
-        env=dict(os.environ, KIVY_GL_BACKEND='angle_sdl2', KIVY_NO_ARGS='1'),
+        env=dict(
+            os.environ,
+            KIVY_GL_BACKEND='angle_sdl2',
+            KIVY_NO_ARGS='1',
+            NTE_D5C_PREVIOUS_STORE=str(previous_store),
+        ),
         timeout=600,
     )
     row = {
@@ -212,6 +228,7 @@ for process in runs:
             'filter_targets': filter_targets,
             'first_list_targets': load_targets,
             'scope': 'Same-job OS-pointer/GL-output proxy; no physical display time',
+            'diagnostic_subset': '--filters-only' in sys.argv or '--scroll-only' in sys.argv,
             'no_runs_discarded': True,
         },
         indent=2,

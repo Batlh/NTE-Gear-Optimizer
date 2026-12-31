@@ -244,6 +244,38 @@ try:
                         path=str(out / f'{browser_name}_{language}_{identifier}.png'),
                         full_page=True,
                     )
+                # The approved catalog currently has no ATK-only level-80
+                # row. Delete just its secondary value in the CI Worker, then
+                # exercise the actual selector/input/display path and restore.
+                page.evaluate(
+                    "async()=>await window.__nte_rpc({op:'d5c_display_fixture',fixture:'missing_secondary'})"
+                )
+                page.get_by_role('button', name=re.compile('^Ark:')).click()
+                display = name_pair(
+                    'ARK', 'ARK_E8_Q', catalog=catalog, language=language
+                )['primary']
+                page.locator('#search').fill(display)
+                page.locator('#options button').filter(has_text=display).click()
+                stable(page)
+                level = page.locator('input[data-field="ark_level"]')
+                level.fill('80')
+                ns['until'](
+                    page,
+                    'document.getElementById("ark-values").textContent==="Stufe 80: Grund-ANG 570"',
+                )
+                assert level.evaluate('e=>e===document.activeElement')
+                results.append(
+                    {
+                        'case': 'U01_ATK_ONLY_DELETED_SECONDARY',
+                        'browser': browser_name,
+                        'language': language,
+                        'status': 'PASS',
+                        'invented_values': False,
+                    }
+                )
+                page.evaluate(
+                    "async()=>await window.__nte_rpc({op:'d5c_display_fixture',fixture:'restore'})"
+                )
             # Old origins stay on named records; only the explicit new action resets the active origin.
             old_catalogs = [
                 json.loads(

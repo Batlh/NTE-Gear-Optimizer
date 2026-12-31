@@ -1,7 +1,7 @@
 """Hosted real inventory/menu/list taps; load, preparation and wait separated."""
 
 from pathlib import Path
-import functools, json, os, sys, time
+import functools, hashlib, json, os, sys, time, shutil
 
 assert os.environ.get('GITHUB_ACTIONS') == 'true' and sys.platform == 'win32'
 ROOT, OUT, FIXTURES = map(Path, sys.argv[1:4])
@@ -40,6 +40,27 @@ measure(CardIndex, 'get', 'card_get')
 
 
 class Probe(Base):
+    def seed(self, group):
+        source = Path(os.environ['NTE_D5C_PREVIOUS_STORE'])
+        assert source.is_dir()
+        destination = Path(self.user_data_dir)
+        assert all(
+            not (destination / p.relative_to(source)).exists()
+            for p in source.rglob('*')
+            if p.is_file()
+        )
+        shutil.copytree(source, destination, dirs_exist_ok=True)
+        self.previous_files = {
+            p.relative_to(self.user_data_dir).as_posix(): hashlib.sha256(
+                p.read_bytes()
+            ).hexdigest()
+            for p in Path(self.user_data_dir).rglob('*')
+            if p.is_file()
+        }
+        self.fixture_hashes['A'] = hashlib.sha256(
+            (FIXTURES / 'A.json').read_bytes()
+        ).hexdigest()
+
     def build(self):
         global ACTIVE
         ACTIVE = self
@@ -77,7 +98,8 @@ class Probe(Base):
             elif self.active_selector:
                 s = self.active_selector[2]
                 match = (
-                    len(s.entries) == 700
+                    hasattr(s, 'cards')
+                    and len(s.entries) == 700
                     and len(s.cards) == 700
                     and bool(s.rendered_rows())
                 )
@@ -126,6 +148,18 @@ class Probe(Base):
             r['id']: r['checksum'] for r in self.inventory_menu.store.records
         } == expected
         assert not self.inventory_menu.store.notices
+        changed_old_files = [
+            name
+            for name, sha in self.previous_files.items()
+            if hashlib.sha256(
+                (Path(self.user_data_dir) / name).read_bytes()
+            ).hexdigest()
+            != sha
+        ]
+        assert all(
+            Path(name).name in {'inventory.json', 'inventory.json.bak'}
+            for name in changed_old_files
+        ), changed_old_files
         prep = getattr(self.inventory_menu, 'card_preparer', None)
         self.result_extra = {
             'wait_samples': self.wait_samples,
@@ -133,6 +167,8 @@ class Probe(Base):
             'reported_load_ms': self.inventory_menu.last_load_ms,
             'preparation_before_pause': prep.snapshot() if prep is not None else None,
             'fixture_checksums_unchanged': True,
+            'previous_2D5B_store_loaded': True,
+            'changed_old_files': changed_old_files,
             'new_notices': 0,
         }
         if prep is not None:

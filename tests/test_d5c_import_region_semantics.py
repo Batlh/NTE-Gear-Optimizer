@@ -46,3 +46,46 @@ console.log(JSON.stringify({region:region.attrs,list:list.attrs,initial,focused:
     assert result['initial'] and result['focused']
     assert result['active'] == '3' and result['activated'] == ['3']
     assert result['scroll'] == 256
+
+
+def test_real_dialog_handler_keeps_both_tab_directions_on_the_inner_list():
+    script = r"""
+import {pathToFileURL} from 'node:url';
+class Element {
+ constructor(){this.handlers={};this.tabIndex=-1;this.dataset={};}
+ addEventListener(name,fn){this.handlers[name]=fn;}
+ focus(){document.activeElement=this;}
+}
+const dialog=new Element(),body=new Element(),title=new Element(),close=new Element(),cancel=new Element();
+const region=new Element(),list=new Element(),back=new Element();list.tabIndex=0;list.dataset.activeId='3';back.textContent='Zurück';
+let detail=false;
+region.querySelector=()=>list;region.virtualFocus=id=>{list.dataset.activeId=id;list.focus();};
+body.querySelector=()=>detail?null:region;body.querySelectorAll=()=>detail?[back]:[];
+title.textContent='Importergebnis';
+const nodes={'library-dialog':dialog,'library-body':body,'library-title':title,'close-library':close,'cancel-import':cancel};
+globalThis.document={activeElement:null,getElementById:id=>nodes[id],addEventListener(){}};
+globalThis.window={addEventListener(){}};
+const {Library}=await import(pathToFileURL(process.cwd()+'/web/library.js').href);new Library({});
+const observed=[];
+const key=shift=>{dialog.handlers.keydown({key:'Tab',shiftKey:shift,preventDefault(){}});
+ observed.push({target:document.activeElement===list?'list':document.activeElement===close?'close':document.activeElement===back?'back':'wrong',id:document.activeElement.dataset.activeId||null});};
+list.focus();key(false);key(true);key(true);key(false);
+detail=true;back.focus();key(false);key(true);
+console.log(JSON.stringify(observed));
+"""
+    observed = json.loads(
+        subprocess.check_output(
+            ['node', '--input-type=module', '-e', script],
+            cwd=Path(__file__).parents[1],
+            text=True,
+            encoding='utf-8',
+        )
+    )
+    assert observed == [
+        {'target': 'close', 'id': None},
+        {'target': 'list', 'id': '3'},
+        {'target': 'close', 'id': None},
+        {'target': 'list', 'id': '3'},
+        {'target': 'close', 'id': None},
+        {'target': 'back', 'id': None},
+    ]

@@ -44,6 +44,27 @@ def rpc(page, **msg):
 def loaded(page):
     page.goto(ns['origin'] + '/')
     ns['ready'](page)
+    page.evaluate(r"""async()=>{
+      const {ConsolePlanner}=await import('/console.js');
+      const trace=window.__d5c_anchor_trace=[];
+      const state=()=>{const l=document.getElementById('console-list'),a=document.activeElement;
+        return {anchor:l?.virtualAnchor?.(),scrollTop:l?.scrollTop,scrollHeight:l?.scrollHeight,
+          clientHeight:l?.clientHeight,focus:{id:a?.id,activeId:a?.dataset.activeId,row:a?.dataset.id}};};
+      const add=(name,extra={})=>{if(trace.length<1500)trace.push({name,t:performance.now(),...state(),...extra});};
+      for(const name of ['snapshotView','restoreView','render']){
+        const original=ConsolePlanner.prototype[name];
+        ConsolePlanner.prototype[name]=function(...args){add(name+'_before',{args});
+          const value=original.apply(this,args);add(name+'_after',{value:name==='snapshotView'?value:undefined});return value;};
+      }
+      const original=ConsolePlanner.prototype.virtualRows;
+      ConsolePlanner.prototype.virtualRows=function(container,...args){const result=original.call(this,container,...args);
+        for(const name of ['virtualRestoreAnchor','virtualFocus']){const fn=container[name];
+          container[name]=function(...a){add(name+'_before',{args:a});const v=fn.apply(this,a);
+            add(name+'_after');requestAnimationFrame(()=>add(name+'_next_frame'));return v;};}
+        return result;};
+      for(const event of ['focusin','pointerdown','pointerup','scroll'])
+        document.addEventListener(event,e=>{if(e.target.closest?.('#console-list'))add(event,{target:e.target.id,row:e.target.dataset?.id});},true);
+    }""")
 
 
 def stable(page):
@@ -58,6 +79,21 @@ def anchor(page):
 
 
 def same_anchor(before, after, context):
+    if before['id'] != after['id'] or abs(before['offset'] - after['offset']) > 2:
+        (out / 'ANCHOR_FAILURE_TRACE.json').write_text(
+            json.dumps(
+                {
+                    'context': context,
+                    'before': before,
+                    'after': after,
+                    'trace': page.evaluate('window.__d5c_anchor_trace||[]'),
+                },
+                indent=2,
+            )
+            + '\n',
+            encoding='utf-8',
+            newline='\n',
+        )
     assert (
         before['id'] == after['id'] and abs(before['offset'] - after['offset']) <= 2
     ), (context, before, after)

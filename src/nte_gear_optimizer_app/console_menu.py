@@ -315,16 +315,20 @@ class ConsoleMenu:
         self.selector.cards = self.presentation.cards
         self.selector.card_versions = self.presentation.height_keys
         self.selector._pending_anchor = anchor
+        if reset_top:
+            # Old rows must not expose stale IDs or coordinates while the
+            # ScrollView transform still belongs to the previous content size.
+            # Keep complete entries now; bind the visible pool in the normal
+            # pre-frame geometry phase, after the surrounding layout settles.
+            self.selector.geometry_active = True
+            self.selector.rows = {}
+            for row in self.selector.pool:
+                row.press_valid = False
+                row.opacity = 0
+                row.disabled = True
         self.selector.scroll_y = self.list_scroll_y
         self._reset_selector_top = False
-        if reset_top:
-            # Filter changes must publish the new row map and visible pool
-            # atomically. Retained old rows are otherwise still touchable until
-            # the deferred geometry callback, and may refer to removed IDs.
-            self.selector._geometry_trigger.cancel()
-            self.selector._geometry()
-        else:
-            self.selector._geometry_trigger()
+        self.selector._geometry_trigger()
         elapsed = (perf_counter() - start) * 1000
         self.emit(
             'performance',

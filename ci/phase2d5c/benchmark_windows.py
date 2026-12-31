@@ -197,6 +197,19 @@ class Probe(Base):
         return bool(board), bool(row_ok), bool(modal_ok), label, bound
 
     def pixel_template(self, label, rect):
+        c = self.inventory_menu.console
+
+        def window_bounds(widget):
+            x, y = widget.to_window(*widget.pos)
+            return x, y, x + widget.width, y + widget.height
+
+        clips = [window_bounds(c.selector), window_bounds(c.viewport)]
+        clip = [
+            max(0, *(v[0] for v in clips)),
+            max(0, *(v[1] for v in clips)),
+            min(Window.width, *(v[2] for v in clips)),
+            min(Window.height, *(v[3] for v in clips)),
+        ]
         texture = label.texture
         tw, th = texture.size
         rgba = bytes(texture.pixels)
@@ -223,6 +236,12 @@ class Probe(Base):
                 k = (ty * tw + tx) * 4
                 sx = ((tx + 0.5) / tw - uv[0]) / (uv[2] - uv[0])
                 if not 0 <= sx <= 1:
+                    continue
+                x, y = label.to_window(
+                    rect.pos[0] + sx * rect.size[0],
+                    rect.pos[1] + sy * rect.size[1],
+                )
+                if not (clip[0] <= math.floor(x) < clip[2] and clip[1] <= math.floor(y) < clip[3]):
                     continue
                 if rgba[k + 3] >= 32:
                     ink.append(
@@ -278,6 +297,7 @@ class Probe(Base):
                 rect.pos[1] + point['sy'] * rect.size[1],
             )
             point['window_xy'] = [math.floor(x), math.floor(y)]
+            point['visible_clip'] = clip
             point['rgb'] = list(
                 bytes(
                     glReadPixels(*point['window_xy'], 1, 1, GL_RGBA, GL_UNSIGNED_BYTE)
@@ -324,6 +344,7 @@ class Probe(Base):
                     'rgb': list(actual),
                     'expected_rgb': point['rgb'],
                     'window_xy': point['window_xy'],
+                    'visible_clip': point['visible_clip'],
                     'match': good,
                 }
             )

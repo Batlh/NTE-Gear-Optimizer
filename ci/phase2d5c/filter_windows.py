@@ -255,11 +255,11 @@ class Probe(Base):
 
     def select_console_type(self, kind):
         c = self.inventory_menu.console
-        x, y = c.plan_button.to_window(c.plan_button.center_x, c.plan_button.center_y)
+        x, y = c.config_button.to_window(c.config_button.center_x, c.config_button.center_y)
         yield from self.tap(x, y)
         yield from self.wait(
             lambda: self.active_debug and 'Typ filtern' in self.active_debug[1],
-            'Real plan actions',
+            'Real character / console configuration actions',
         )
         button = self.active_debug[1]['Typ filtern']
         x, y = button.to_window(button.center_x, button.center_y)

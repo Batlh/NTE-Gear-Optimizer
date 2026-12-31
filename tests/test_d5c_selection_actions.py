@@ -107,3 +107,24 @@ def test_new_failure_keeps_model_and_origin(tmp_path, monkeypatch):
     with pytest.raises(OSError):
         start_new(vm, store)
     assert snapshot(vm) == state and store.current == origin
+
+
+def test_missing_value_ci_fixture_restores_exact_catalog_and_rejects_other_cases():
+    from types import SimpleNamespace
+    from d5c_display_fixtures import apply
+
+    catalog = load_extended_catalog()
+    original = deepcopy(catalog)
+    adapter = SimpleNamespace(vm=ComparisonViewModel(catalog))
+    try:
+        apply(adapter, 'missing_secondary')
+        assert (
+            ark_values(adapter.vm.catalog, 'ARK_E8_Q', '80')
+            == 'Stufe 80: Grund-ANG 570'
+        )
+        assert catalog == original
+        with pytest.raises(ValueError):
+            apply(adapter, 'arbitrary_value')
+    finally:
+        apply(adapter, 'restore')
+    assert adapter.vm.catalog is catalog and catalog == original

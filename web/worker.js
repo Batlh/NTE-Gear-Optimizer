@@ -79,7 +79,12 @@ async function handle(message){
  try{
   let value;
   if(message.op==='init')value=await initialize(message);
-  else if(message.op==='console_transfer_parity'){
+  else if(message.op==='d5c_display_fixture'){
+   await ensureQA();
+   python.globals.set('d5c_fixture_name',message.fixture);
+   try{value=JSON.parse(python.runPython("from d5c_display_fixtures import apply; apply(adapter,d5c_fixture_name); web_dispatch('{\"op\":\"state\"}')"));}
+   finally{python.globals.delete('d5c_fixture_name');}
+  }else if(message.op==='console_transfer_parity'){
    await ensureQA();
    value=python.runPython("from console_transfer_worker_parity import run as transfer_run; import json; json.dumps(transfer_run(),sort_keys=True)");
   }else if(message.op==='console_tap_parity'){

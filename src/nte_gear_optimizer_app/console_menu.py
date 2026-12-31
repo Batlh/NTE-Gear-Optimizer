@@ -38,6 +38,7 @@ class ConsoleMenu:
         self.selected = None
         self.row_by_id = {}
         self.shape_filter = self.type_filter = None
+        self._reset_selector_top = False
         self.notice = ''
         self._summary = None
         self.last_drag_profile = None
@@ -303,14 +304,27 @@ class ConsoleMenu:
             prepared_start,
             **self.presentation.preparation_stats,
         )
-        anchor = self.selector.viewport_anchor()
-        self.list_scroll_y = self.selector.scroll_y
+        reset_top = getattr(self, '_reset_selector_top', False)
+        anchor = (
+            ((entries[0][1], 0) if entries else None)
+            if reset_top
+            else self.selector.viewport_anchor()
+        )
+        self.list_scroll_y = 1 if reset_top else self.selector.scroll_y
         self.selector.entries = tuple(entries)
         self.selector.cards = self.presentation.cards
         self.selector.card_versions = self.presentation.height_keys
         self.selector._pending_anchor = anchor
-        self.selector._geometry_trigger()
         self.selector.scroll_y = self.list_scroll_y
+        self._reset_selector_top = False
+        if reset_top:
+            # Filter changes must publish the new row map and visible pool
+            # atomically. Retained old rows are otherwise still touchable until
+            # the deferred geometry callback, and may refer to removed IDs.
+            self.selector._geometry_trigger.cancel()
+            self.selector._geometry()
+        else:
+            self.selector._geometry_trigger()
         elapsed = (perf_counter() - start) * 1000
         self.emit(
             'performance',
@@ -589,6 +603,7 @@ class ConsoleMenu:
         changed = getattr(self, key) != value
         setattr(self, key, value)
         if changed:
+            self._reset_selector_top = True
             self.list_scroll_y = 1
             self.selector.scroll_y = 1
         self.show()

@@ -160,7 +160,9 @@ class InventoryMenu:
 
     def suspend(self):
         self.card_preparer.cancel('BACKGROUND_OR_STOPPED')
-        self.console.suspend()
+        suspend = getattr(self.console, 'suspend', None)
+        if suspend is not None:
+            suspend()
         self.selector_warmup.cancel('BACKGROUND_OR_STOPPED')
 
     def resume(self):
@@ -178,7 +180,11 @@ class InventoryMenu:
 
     def menu(self):
         started = perf_counter()
-        observer = self.console.output_observer
+        observer = getattr(self.console, 'output_observer', None)
+        if observer is None:
+            # Output timing is optional, never a prerequisite for opening data.
+            self.ensure(self._menu)
+            return
         touch = (
             observer.last_touch
             if observer.last_touch is not None and started - observer.last_touch <= 3

@@ -111,8 +111,10 @@ def keyboard_result(page, rows, kind, cycle):
     expect_list(3)
     page.keyboard.press('Enter')
     stable(page)
-    assert page.get_by_role('button', name='Zurück', exact=True).evaluate(
-        'e=>e===document.activeElement'
+    assert (
+        page.locator('#library-body')
+        .get_by_role('button', name='Zurück', exact=True)
+        .evaluate('e=>e===document.activeElement')
     )
     page.keyboard.press('Enter')
     stable(page)

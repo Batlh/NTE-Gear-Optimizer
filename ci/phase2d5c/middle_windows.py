@@ -12,11 +12,7 @@ from windows_desktop import prepare_ci_desktop
 desktop = prepare_ci_desktop()
 source = root / 'ci/phase2d5c/benchmark_windows.py'
 raw = source.read_text(encoding='utf-8').split('\napp = Probe()')[0]
-raw = raw.replace("KIVY_METRICS_FONTSCALE='1'", 'KIVY_METRICS_FONTSCALE=' + repr(font))
-raw = raw.replace(
-    "[str(source), '411x860', '1']",
-    '[str(source), ' + repr(size) + ', ' + repr(font) + ']',
-)
+os.environ.update(NTE_D5C_PROBE_SIZE=size, NTE_D5C_PROBE_FONT=font)
 out = root / 'build/d5c_middle' / f'{size}_{font}'
 sys.argv = [
     str(source),
@@ -34,6 +30,13 @@ import weakref
 
 
 class Probe(Base):
+    def build(self):
+        # The differential oracle owns detached widget trees. Keep them alive
+        # until after debug-hook teardown, just like live pool rows, so Kivy's
+        # pending weak triggers do not outlive their artificial oracle owners.
+        self.oracle_rows = []
+        return super().build()
+
     def finish(self):
         self.result['differential_evidence'] = self.evidence
         self.result['line_count_changes'] = getattr(self, 'line_changes', 0)
@@ -47,6 +50,7 @@ class Probe(Base):
         for index, row in selector.rows.items():
             name, identifier = selector.entries[index]
             fresh = InventoryCardRow(size_hint=(None, None))
+            self.oracle_rows.append(fresh)
             fresh.size = row.size
             fresh.pos = row.pos
             fresh.refresh_view_attrs(

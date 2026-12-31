@@ -18,13 +18,14 @@ from nte_gear_optimizer_app.inventory_cards import card
 from nte_gear_optimizer_app.inventory_codec import validate_record, evidence
 from nte_gear_optimizer_app.inventory_store import InventoryStore
 from nte_gear_optimizer_app.viewmodel import ComparisonViewModel
+from nte_gear_optimizer_app.legacy_reference import load_extended_catalog
 from nte_gear_optimizer_app.game_names import select_language
 
 
 class Probe(Base):
     def seed(self, group):
         select_language('de')
-        catalog = ComparisonViewModel().catalog
+        catalog = ComparisonViewModel(load_extended_catalog()).catalog
         records = []
         number = 200000
         for kind in ('ARK', 'CARTRIDGE'):

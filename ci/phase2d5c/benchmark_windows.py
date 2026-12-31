@@ -38,13 +38,21 @@ def wrap(cls, name, section):
     @functools.wraps(original)
     def measured(self, *args, **kwargs):
         start = time.perf_counter()
+        cache = getattr(self, '_height_cache', None)
+        misses = cache.misses if cache is not None else None
         try:
             return original(self, *args, **kwargs)
         finally:
             if ACTIVE is not None and ACTIVE.pending is not None:
-                ACTIVE.pending['spans'].append(
-                    {'section': section, 'start': start, 'end': time.perf_counter()}
-                )
+                span = {'section': section, 'start': start, 'end': time.perf_counter()}
+                if section == 'card_preparation':
+                    span['preparation_counts'] = dict(
+                        getattr(self, 'preparation_stats', {})
+                    )
+                if section == 'height_and_geometry' and cache is not None:
+                    span['cards_measured_this_call'] = cache.misses - misses
+                    span['cards_present'] = len(self.cards)
+                ACTIVE.pending['spans'].append(span)
 
     setattr(cls, name, measured)
 

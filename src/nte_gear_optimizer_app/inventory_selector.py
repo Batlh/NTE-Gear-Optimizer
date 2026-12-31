@@ -36,6 +36,7 @@ class InventorySelector(ResponsiveScrollView):
         self.entries = tuple(entries)
         self.current = current
         self.geometry_active = False
+        self._anchor_extent = None
         self._text_geometry = None
         self.row_caches = []
         self.pool = []
@@ -62,7 +63,11 @@ class InventorySelector(ResponsiveScrollView):
     def viewport_anchor(self):
         if not self.entries:
             return None
-        extent = max(0, len(self.entries) * self.stride - self.height)
+        # A parent resize changes height before the deferred geometry callback.
+        # Its existing scroll fraction still belongs to the last drawn extent.
+        extent = getattr(self, '_anchor_extent', None)
+        if extent is None:
+            extent = max(0, len(self.entries) * self.stride - self.height)
         offset = extent * (1 - min(1, max(0, self.scroll_y)))
         index = min(len(self.entries) - 1, max(0, floor(offset / self.stride)))
         return self.entries[index][1], offset - index * self.stride
@@ -75,6 +80,7 @@ class InventorySelector(ResponsiveScrollView):
         )
         if index is not None:
             extent = max(0, len(self.entries) * self.stride - self.height)
+            self._anchor_extent = extent
             self.scroll_y = (
                 1 - min(1, max(0, (index * self.stride + anchor[1]) / extent))
                 if extent
@@ -126,6 +132,7 @@ class InventorySelector(ResponsiveScrollView):
             self.pool_stats['constructed'] += 1
         for row in self.pool:
             row.size = (self.width, self.stride - dp(4))
+        self._anchor_extent = max(0, len(self.entries) * self.stride - self.height)
         if anchor is not None:
             self.restore_anchor(anchor)
         self.geometry_active = False

@@ -15,17 +15,18 @@ export function variableRows(container,rows,{render,activate,rowClass='inventory
  container.virtualAnchor=anchor;container.virtualRestoreAnchor=restoreAnchor;
  const keyboard=keyboardEnabled?virtualKeyboard(container,rows,{height:128,bounds,paint:()=>paint(),activate}):null;
  function schedule(){if(scheduled||disposed)return;scheduled=true;requestAnimationFrame(()=>{scheduled=false;paint();});}
- function paint(){if(painting||disposed)return;painting=true;keyboard?.beforePaint();
+ function paint(){if(painting||disposed)return;const savedIndex=at(container.scrollTop),savedOffset=container.scrollTop-prefix[savedIndex];painting=true;keyboard?.beforePaint();
   try{for(let pass=0;pass<4;pass++){
-   const anchor=at(container.scrollTop),anchorOffset=container.scrollTop-prefix[anchor];
+   const anchor=savedIndex,anchorOffset=savedOffset;
    const first=Math.max(0,anchor-2),last=Math.min(rows.length,at(container.scrollTop+container.clientHeight)+4),size=last-first;
    while(pool.length<size){const tr=document.createElement('tr'),td=document.createElement('td'),button=document.createElement('button');tr.className=rowClass;td.append(button);tr.append(td);pool.push({tr,button});}
    for(let i=0;i<size;i++){const entry=pool[i],row=rows[first+i];if(entry.button.dataset.id!==row.id){entry.button.dataset.id=row.id;render(entry.button,row);}}
    top.td.setAttribute('height',String(prefix[first]));bottom.td.setAttribute('height',String(prefix.at(-1)-prefix[last]));
-   body.replaceChildren(top.tr,...pool.slice(0,size).map(p=>p.tr),bottom.tr);
+   const desired=[top.tr,...pool.slice(0,size).map(p=>p.tr),bottom.tr];
+   if(body.children.length!==desired.length||desired.some((node,i)=>body.children[i]!==node))body.replaceChildren(...desired);
    let changed=false;for(let i=0;i<size;i++){const measured=Math.ceil(pool[i].tr.getBoundingClientRect().height);if(measured>0&&measured!==heights[first+i]){heights[first+i]=measured;changed=true;}}
-   if(!changed)break;offsets();container.scrollTop=prefix[anchor]+anchorOffset;if(pass===3)schedule();
-  }}finally{painting=false;keyboard?.afterPaint();}
+   if(changed)offsets();container.scrollTop=prefix[anchor]+anchorOffset;if(!changed)break;if(pass===3)schedule();
+  }}finally{keyboard?.afterPaint();container.scrollTop=prefix[savedIndex]+savedOffset;painting=false;}
  }
  container.onscroll=schedule;paint();
  let width=container.clientWidth;

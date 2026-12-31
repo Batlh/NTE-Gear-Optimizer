@@ -143,6 +143,8 @@ class InventoryCardSelector(InventorySelector):
         self._line_cache = DisplayMemo()
         self._advance_cache = DisplayMemo(8192)
         self._fonts_key = None
+        self._active_height_style = None
+        self._active_card_heights = {}
         self.measurement_stats = {'cards_measured': 0, 'cards_reused': 0}
         super().__init__(entries, current, callback, debug, **kwargs)
 
@@ -210,8 +212,21 @@ class InventoryCardSelector(InventorySelector):
 
             before = self._height_cache.misses
             heights = []
+            if self._active_height_style != style:
+                self._active_card_heights = {}
+                self._active_height_style = style
+            active_heights = {}
             for identifier, data in self.cards.items():
                 version = self.card_versions.get(identifier)
+                previous = self._active_card_heights.get(identifier)
+                if (
+                    version is not None
+                    and previous is not None
+                    and previous[0] is version
+                ):
+                    heights.append(previous[1])
+                    active_heights[identifier] = previous
+                    continue
                 if version is not None:
                     # Supplied only by ConsolePresentation: it binds checksum,
                     # language, catalog, carriers, duplicate title and state.
@@ -227,12 +242,11 @@ class InventoryCardSelector(InventorySelector):
                     def calculate_height(texts=texts, data=data):
                         return height_for(texts, bool(data['shape']))
 
-                heights.append(
-                    self._height_cache.get(
-                        height_key,
-                        calculate_height,
-                    )
-                )
+                height = self._height_cache.get(height_key, calculate_height)
+                heights.append(height)
+                if version is not None:
+                    active_heights[identifier] = (version, height)
+            self._active_card_heights = active_heights
             measured = self._height_cache.misses - before
             self.measurement_stats = {
                 'cards_measured': measured,

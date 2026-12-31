@@ -30,6 +30,8 @@ class ConsolePresentation:
         self.rows_key = self.summary_key = None
         self.cached_rows = []
         self.cached_summary = None
+        self.bound_bases_key = None
+        self.carriers_key = None
 
     def _sync_catalog(self):
         if self.catalog is not self._display_catalog:
@@ -56,10 +58,16 @@ class ConsolePresentation:
             self.rows_key = key
             from .inventory_cards import equipped_index
 
-            self.carriers = equipped_index(records, self.catalog, archived)
+            carriers_key = (key[0], key[1], key[3], key[4])
+            if carriers_key != self.carriers_key:
+                self.carriers = equipped_index(records, self.catalog, archived)
+                live = {r['id'] for r in records}
+                self.titles = {k: v for k, v in self.titles.items() if k in live}
+                self.carriers_key = carriers_key
             self.placed_ids = {p['item_id'] for p in plan['placements']}
-            live = {r['id'] for r in records}
-            self.titles = {k: v for k, v in self.titles.items() if k in live}
+            # module_rows sorts only by shape availability, equipped character
+            # and record ID. Placement/fit changes never reorder its base rows.
+            self.bound_bases_key = (key[0], key[1], plan['character_id'], *key[3:])
         return self.cached_rows
 
     def summary(self, plan, records, archived=(), *, checksum_matches=None):
@@ -117,16 +125,20 @@ class ConsolePresentation:
         self._sync_catalog()
         stats = {'base_prepared': 0, 'cards_changed': 0, 'cards_reused': 0}
         source_key = (
-            language,
-            self._catalog_generation,
-            tuple(
-                (
-                    row['record']['id'],
-                    row['record']['checksum'],
-                    tuple(self.carriers.get(row['record']['id'], [])),
-                )
-                for row in rows
-            ),
+            ('bound_rows', self.bound_bases_key)
+            if (rows is self.cached_rows and self.bound_bases_key is not None)
+            else (
+                language,
+                self._catalog_generation,
+                tuple(
+                    (
+                        row['record']['id'],
+                        row['record']['checksum'],
+                        tuple(self.carriers.get(row['record']['id'], [])),
+                    )
+                    for row in rows
+                ),
+            )
         )
         if source_key != self.bases_key:
             self.cached_bases = self.prepare_bases(rows, language, stats)
@@ -160,7 +172,7 @@ class ConsolePresentation:
             while len(self.final_cache) > 4096:
                 self.final_cache.popitem(last=False)
             prepared[identifier] = cached[1]
-            height_keys[identifier] = key
+            height_keys[identifier] = cached[0]
             result.append((cached[2], identifier))
         self.cards = prepared
         self.height_keys = height_keys

@@ -2,3 +2,4 @@
 Retry source-bound ALT E04 probe after ZIP container mismatch.
 E04 GREEN, E01 native pair, E02 ALT persistence RED.
 E02 same-byte GREEN and corrected native list-drag pointer target.
+Full E02 ALT/NEW sixteen-case matrix and native visible-row pointer retry.

@@ -7,6 +7,16 @@ from collections import Counter
 import hashlib, json, os, sys
 
 assert os.environ.get('GITHUB_ACTIONS') == 'true' and sys.platform == 'win32'
+STEPS = int(os.environ.get('NTE_E01_STEPS', '500'))
+assert STEPS in (20, 500)
+if os.environ.get('GITHUB_EVENT_PATH'):
+    event = json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_bytes())
+    if (
+        (event.get('head_commit') or {})
+        .get('message', '')
+        .startswith('Phase 2D-5e final:')
+    ):
+        assert STEPS == 500, 'Final E01 must contain all 3 x 500 steps'
 source = Path(__file__).with_name('console_windows.py')
 raw = source.read_text(encoding='utf-8').split('\napp = Probe()')[0]
 ns = {'__file__': str(source), '__name__': '_e01_full_helpers'}
@@ -183,8 +193,16 @@ class Probe(Base):
             + str(expected_summary['occupied'])
             + '/20 · Werte / Zurück'
         )
+        if case.endswith('_SELECT'):
+            expected_footer = C.assignment_notice(
+                con.plan,
+                self.inventory_menu.store.records,
+                self.inventory_menu.store.archived,
+                self.last_selection_request,
+            ) or (con.notice + ' · Werte / Zurück')
         if con.footer.text != expected_footer:
             problems.append('drawn_footer')
+            sample['expected_footer'] = expected_footer
 
         # Compare retained grid drawing against a newly constructed board at
         # exactly the same geometry. Ignore GPU object names, compare content.
@@ -218,8 +236,28 @@ class Probe(Base):
         fresh_board.pos, fresh_board.size = con.board.pos, con.board.size
         fresh_board.redraw()
         grid = signature(con.board)
-        if grid != signature(fresh_board):
+        fresh_grid = signature(fresh_board)
+        if grid != fresh_grid:
             problems.append('retained_grid_drawings')
+            count = getattr(self, 'grid_diagnostics', 0)
+            if count < 3:
+                self.grid_diagnostics = count + 1
+                (OUT / f'GRID_MISMATCH_{count + 1:02}.json').write_text(
+                    json.dumps(
+                        {
+                            'case': case,
+                            'actual': grid,
+                            'fresh': fresh_grid,
+                            'pos': list(con.board.pos),
+                            'size': list(con.board.size),
+                            'selected': con.selected,
+                        },
+                        indent=2,
+                    )
+                    + '\n',
+                    encoding='utf-8',
+                    newline='\n',
+                )
         sample['grid_draw_sha256'] = hashlib.sha256(
             json.dumps(grid).encode()
         ).hexdigest()
@@ -360,6 +398,12 @@ class Probe(Base):
         # Three mixed fixed sequences. Direct handlers exercise the UI/cache;
         # real pointer-only cases 1-3 are already run by the base scenario.
         self.random_coverage = {}
+        (OUT / 'TEST_SCOPE.json').write_text(
+            json.dumps({'steps_per_seed': STEPS, 'seeds': 3, 'complete': STEPS == 500})
+            + '\n',
+            encoding='utf-8',
+            newline='\n',
+        )
         for seed in (205501, 205502, 205503):
             rng = Random(seed)
             con.plan = C.new_plan('AKANE')
@@ -370,9 +414,9 @@ class Probe(Base):
             yield from self.settle()
             earlier = [deepcopy(con.plan)]
             coverage = Counter()
-            for step in range(500):
+            for step in range(STEPS):
                 choice = rng.randrange(21)
-                if step % 50 in (0, 1, 2):
+                if step % 50 in (0, 1, 2, 3):
                     choice = step % 50
                 if step % 10 == 9:
                     popup = self.inventory_menu.settings.popup
@@ -411,11 +455,15 @@ class Probe(Base):
                     con.remove(rng.choice(con.plan['placements'])['item_id'])
                     action = 'REMOVE'
                 elif choice == 3:
-                    con.select_piece(
-                        rng.choice(
-                            [r for r in store.records if r['record_type'] == 'MODULE']
-                        )['id']
-                    )
+                    self.last_selection_request = rng.choice(
+                        [
+                            r
+                            for r in store.records
+                            if r['record_type'] == 'MODULE'
+                            and r['id'] not in store.archived
+                        ]
+                    )['id']
+                    con.select_piece(self.last_selection_request)
                     action = 'SELECT'
                 elif choice == 4:
                     con.plan = deepcopy(con.plan)
@@ -578,11 +626,13 @@ class Probe(Base):
                 'SHAPE_FILTER',
                 'CHARACTER',
                 'REMOVE',
+                'SELECT',
                 'FILTER',
                 'LANGUAGE',
                 'MASK',
             }
-            assert required <= coverage.keys(), (seed, required - coverage.keys())
+            if STEPS == 500:
+                assert required <= coverage.keys(), (seed, required - coverage.keys())
             self.random_coverage[str(seed)] = dict(coverage)
             (OUT / 'RANDOM_COVERAGE.json').write_text(
                 json.dumps(self.random_coverage, indent=2) + '\n',

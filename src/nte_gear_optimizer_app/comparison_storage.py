@@ -948,7 +948,11 @@ class ComparisonStore:
             data_stamp(self.catalog),
             identifier=existing['id'] if existing else None,
         )
-        origin = existing or self.current
+        # A confirmed name replacement saves the active draft, including its
+        # explicitly adopted origin and inventory references. The destination
+        # contributes its ID/name, not stale provenance. With no active draft,
+        # retain the existing origin for the established programmatic API.
+        origin = self.current or existing
         if origin:
             if 'inventory_refs' in origin:
                 record['inventory_refs'] = deepcopy(origin['inventory_refs'])

@@ -228,6 +228,11 @@
     "src/nte_gear_optimizer_app/responsive_scroll.py"
   ],
   "authorized_exception": {
-    "src/nte_gear_optimizer_app/inventory_store.py": "F01/F02 expressly requested; no codec or transport-format change"
+    "src/nte_gear_optimizer_app/inventory_store.py": "F01/F02 expressly requested; no codec or transport-format change",
+    "src/nte_gear_optimizer_app/comparison_storage.py": "D01/F06: confirmed existing name must store current draft state, stamp and inventory references; counterexample CONFIRMED_COLLISION_BEFORE_01.json. Only origin priority changed, no format change."
+  },
+  "authorized_fix_sha256": {
+    "src/nte_gear_optimizer_app/inventory_store.py": "7F03ABE885F60C06AB56C855C9CC98AC778F31FD628A26B3F18B3268BAFF061D",
+    "src/nte_gear_optimizer_app/comparison_storage.py": "5CCAE4341D11B7B82A34FF575B4D638032243023FCF24F6F4468E8BCF348E2D8"
   }
 }

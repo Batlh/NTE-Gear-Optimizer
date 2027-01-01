@@ -17,3 +17,4 @@ E01 complete mixed paths plus real clear callback and fresh grid; bounded neares
 Held-GC only: compare natural frozen-object deltas and complete post-UP policy state.
 Short observer diagnosis: raw grid instructions and selection-specific footer contract.
 Normalize only fresh deferred rectangle points; keep observed mesh authoritative.
+Build the fresh board in an offscreen framebuffer; compare untouched observed geometry.

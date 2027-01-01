@@ -36,6 +36,16 @@ from nte_gear_optimizer_app.game_names import select_language
 from nte_gear_optimizer_app.inventory_store import InventoryStore
 
 
+def draw_reference(board):
+    # Kivy's rectangle Line getters do not expose pending construction data.
+    # Materialize only the fresh reference in an offscreen CI framebuffer.
+    # The observed board's already drawn points are never rebuilt or repaired.
+    image = board.export_as_image()
+    assert image.texture is not None and image.texture.id > 0
+    assert all(value > 0 for value in image.texture.size)
+    return image
+
+
 class Probe(Base):
     extra_test_sha256 = hashlib.sha256(Path(__file__).read_bytes()).hexdigest().upper()
 
@@ -193,6 +203,10 @@ class Probe(Base):
             + str(expected_summary['occupied'])
             + '/20 · Werte / Zurück'
         )
+        if case.startswith('RANDOM_') and case.endswith('_CLEAR'):
+            expected_footer = 'Geleert · 0/20 · Werte / Zurück'
+            if con.plan['placements']:
+                problems.append('clear_did_not_empty_plan')
         if case.endswith('_SELECT'):
             expected_footer = C.assignment_notice(
                 con.plan,
@@ -208,37 +222,10 @@ class Probe(Base):
 
         # Compare retained grid drawing against a newly constructed board at
         # exactly the same geometry. Ignore GPU object names, compare content.
-        def signature(board, *, rendered=False):
+        def signature(board):
             result = []
             for instruction in board.canvas.children:
                 name = type(instruction).__name__
-                if name == 'Line':
-                    points = list(instruction.points)
-                    closed = bool(instruction.close)
-                    # Rectangle points are built lazily by Kivy's renderer.
-                    # Normalize only the fresh reference. Actual observed
-                    # points remain authoritative, including an empty/wrong mesh.
-                    rectangle = getattr(instruction, 'rectangle', None)
-                    if (
-                        not rendered
-                        and not points
-                        and rectangle
-                        and len(rectangle) == 4
-                    ):
-                        x, y, w, h = rectangle
-                        points = [x, y, x + w, y, x + w, y + h, x, y + h]
-                        closed = True
-                    result.append(
-                        (
-                            name,
-                            [
-                                [round(x, 5) for x in points],
-                                round(instruction.width, 5),
-                                closed,
-                            ],
-                        )
-                    )
-                    continue
                 fields = (
                     ('rgba',)
                     if name == 'Color'
@@ -264,8 +251,10 @@ class Probe(Base):
         fresh_board = type(con.board)(con)
         fresh_board.pos, fresh_board.size = con.board.pos, con.board.size
         fresh_board.redraw()
-        grid = signature(con.board, rendered=True)
+        grid = signature(con.board)
+        reference_image = draw_reference(fresh_board)
         fresh_grid = signature(fresh_board)
+        sample['fresh_grid_texture_size'] = list(reference_image.texture.size)
         if grid != fresh_grid:
             problems.append('retained_grid_drawings')
             count = getattr(self, 'grid_diagnostics', 0)

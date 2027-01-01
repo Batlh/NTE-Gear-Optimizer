@@ -47,7 +47,9 @@ def wrap(cls, name, section):
                 span = {'section': section, 'start': start, 'end': time.perf_counter()}
                 if section == 'card_preparation':
                     span['preparation_counts'] = dict(
-                        getattr(self, 'preparation_stats', {})
+                        getattr(
+                            getattr(self, 'presentation', self), 'preparation_stats', {}
+                        )
                     )
                 if section == 'height_and_geometry' and cache is not None:
                     span['cards_measured_this_call'] = cache.misses - misses
@@ -65,6 +67,7 @@ from nte_gear_optimizer_app.console_widgets import ConsoleModuleRow
 from nte_gear_optimizer_app.console_widgets import ConsoleBoard
 from kivy.uix.modalview import ModalView
 from kivy.uix.label import Label
+
 wrap(ConsoleBoard, 'redraw', 'board_rebuild')
 wrap(ConsolePresentation, 'rows', 'module_rows')
 wrap(ConsolePresentation, 'summary', 'summary')
@@ -75,6 +78,13 @@ wrap(ConsoleMenu, 'refresh', 'refresh')
 wrap(ConsoleMenu, 'drop', 'action_place')
 wrap(ConsoleMenu, 'remove', 'action_remove')
 wrap(ConsolePresentation, 'entries', 'card_preparation')
+try:
+    from nte_gear_optimizer_app.console_action_snapshot import ConsoleActionSnapshot
+
+    wrap(ConsoleActionSnapshot, 'update', 'card_preparation')
+except ModuleNotFoundError:
+    pass  # Historical sources have their unchanged entries() path above.
+
 try:
     from nte_gear_optimizer_app.inventory_card_widgets import (
         InventoryCardRow,
@@ -128,7 +138,11 @@ class Probe(Base):
         global ACTIVE
         ACTIVE = self
         super().on_start()
-        Window.bind(on_touch_down=self.touch_started, on_touch_up=self.touch_released, on_draw=self.draw_started)
+        Window.bind(
+            on_touch_down=self.touch_started,
+            on_touch_up=self.touch_released,
+            on_draw=self.draw_started,
+        )
         self.original_flip = Window.flip
         Window.flip = self.presented_flip
 
@@ -255,7 +269,10 @@ class Probe(Base):
                     rect.pos[0] + sx * rect.size[0],
                     rect.pos[1] + sy * rect.size[1],
                 )
-                if not (clip[0] <= math.floor(x) < clip[2] and clip[1] <= math.floor(y) < clip[3]):
+                if not (
+                    clip[0] <= math.floor(x) < clip[2]
+                    and clip[1] <= math.floor(y) < clip[3]
+                ):
                     continue
                 if rgba[k + 3] >= 32:
                     ink.append(
@@ -532,7 +549,8 @@ class Probe(Base):
             'Loaded inventory',
             60,
         )
-        for group in 'AB':
+        groups = 'ABE' if os.environ.get('NTE_D5D_SCALING') == '1' else 'AB'
+        for group in groups:
             if group != 'A':
                 self.inventory_menu.console.close()
                 self.seed(group)

@@ -9,7 +9,11 @@ from kivy.metrics import dp
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.widget import Widget
 from . import console_plans as C
-from .inventory_card_widgets import InventoryCardSelector, InventoryCardRow
+from .inventory_card_widgets import (
+    InventoryCardSelector,
+    InventoryCardRow,
+    measurement_cache,
+)
 from .shape_glyph import ShapeGlyph
 from .recycled_selector import SelectorRow
 from .touch_slop import touch_slop_policy
@@ -53,6 +57,7 @@ class ConsoleModuleList(InventoryCardSelector):
             callback,
             controller.app.debug,
             cards=controller.presentation.cards,
+            display_cache=measurement_cache(controller.app),
             **kwargs,
         )
         self._geometry_trigger()

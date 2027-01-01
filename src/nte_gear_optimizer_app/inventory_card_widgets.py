@@ -12,6 +12,20 @@ from .shape_glyph import ShapeGlyph
 from .card_geometry_cache import DisplayMemo
 
 
+def measurement_cache(app):
+    catalog = getattr(getattr(app, 'vm', None), 'catalog', None)
+    cache = getattr(app, '_inventory_measurements', None)
+    if cache is None or cache['catalog'] is not catalog:
+        cache = {
+            'catalog': catalog,
+            'height': DisplayMemo(),
+            'line': DisplayMemo(),
+            'advance': DisplayMemo(8192),
+        }
+        app._inventory_measurements = cache
+    return cache
+
+
 class InventoryCardRow(SelectorRow):
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
@@ -135,13 +149,28 @@ class InventoryCardRow(SelectorRow):
 class InventoryCardSelector(InventorySelector):
     measure_text_geometry = False
 
-    def __init__(self, entries, current, callback, debug=None, *, cards, **kwargs):
+    def __init__(
+        self,
+        entries,
+        current,
+        callback,
+        debug=None,
+        *,
+        cards,
+        display_cache=None,
+        **kwargs,
+    ):
         self.cards = cards
         self.card_versions = {}
         self._card_geometry = None
-        self._height_cache = DisplayMemo()
-        self._line_cache = DisplayMemo()
-        self._advance_cache = DisplayMemo(8192)
+        cache = display_cache or {
+            'height': DisplayMemo(),
+            'line': DisplayMemo(),
+            'advance': DisplayMemo(8192),
+        }
+        self._height_cache = cache['height']
+        self._line_cache = cache['line']
+        self._advance_cache = cache['advance']
         self._fonts_key = None
         self._active_height_style = None
         self._active_card_heights = {}

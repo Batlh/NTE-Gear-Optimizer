@@ -219,6 +219,7 @@ class WebConsole:
                 plan['mask_id'] = message['id']
             elif action == 'remove':
                 C.remove_piece(plan, message['id'])
+                self.notice = 'Entfernt'
                 self.selected = None
             elif action == 'drop':
                 record = self.record(message['id'])

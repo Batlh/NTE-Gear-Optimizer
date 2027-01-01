@@ -158,7 +158,7 @@ class Probe(Base):
         yield from self.action_named('Abbrechen')
         assert snapshot(self.vm) == original
         yield from self.action_named('Neuer Vergleich')
-        yield from self.action_named('Ohne Speichern neu starten')
+        yield from self.action_named('Ohne Speichern neu beginnen')
         yield from self.wait(
             lambda: self.vm.character_id is None and self.vm.ark_id is None,
             'New empty comparison',

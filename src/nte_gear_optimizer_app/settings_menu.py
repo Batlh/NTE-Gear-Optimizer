@@ -319,8 +319,8 @@ class SettingsMenu:
         self.popup(
             'Neuer Vergleich? Deine bisherigen Eingaben sind noch nicht gespeichert.',
             [
-                ('Speichern und neu starten', self._save_before_new),
-                ('Ohne Speichern neu starten', self._start_new),
+                ('Speichern und neu beginnen', self._save_before_new),
+                ('Ohne Speichern neu beginnen', self._start_new),
                 ('Abbrechen', self.menu),
             ],
         )
@@ -333,11 +333,12 @@ class SettingsMenu:
         )
 
     def _start_new(self):
-        from .comparison_actions import start_new
+        from .comparison_actions import start_new, saved_comparison_notice
         from .comparison_storage import restore
         from .viewmodel import ComparisonViewModel
 
         self.p.flush()
+        saved_notice = saved_comparison_notice(self.app.vm, self.p.store)
         fresh = ComparisonViewModel(self.app.vm.catalog)
 
         def saved(record):
@@ -345,8 +346,23 @@ class SettingsMenu:
             self.p.edited = False
             self.p.last_state = snapshot(self.app.vm)
             self.p.pending = None
-            self.notice('')
+            self.app.persistence_notice._nte_diagnostic_label = (
+                'comparison_saved_notice'
+            )
+            self.app.persistence_notice._nte_textual = True
+            self.notice(saved_notice)
             self.app.render()
+            page = getattr(self.app, 'active_page', None)
+            if page is not None:
+                page['scroll_y'] = 1
+            scroll = self.app.scroll
+            scroll.scroll_y = 1
+
+            def at_top(dt):
+                if self.app.scroll is scroll and self.app.vm.step == 0:
+                    scroll.scroll_y = 1
+
+            Clock.schedule_once(at_top, 0)
 
         self.p.submit(lambda: start_new(fresh, self.p.store), saved)
 

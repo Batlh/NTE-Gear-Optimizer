@@ -53,15 +53,15 @@ def test_slices_pause_for_gestures_and_never_omit_or_duplicate_records():
     records = [{'id': i, 'record_type': 'MODULE'} for i in range(2000)]
     prep.start(records, {}, 'de')
     clock.tick()
-    assert len(index.calls) == 4 and prep.snapshot()['pending'] == 1996
+    assert len(index.calls) == 64 and prep.snapshot()['pending'] == 1936
     busy[0] = True
     clock.tick()
-    assert len(index.calls) == 4
+    assert len(index.calls) == 64
     # A user opens a filtered list immediately; required cards become ready
     # on demand and are not prepared again by the idle job.
     for r in records[100:120]:
         index.get(r, {}, language='de')
-    assert prep.snapshot()['pending'] == 1976
+    assert prep.snapshot()['pending'] == 1916
     busy[0] = False
     while clock.queue:
         clock.tick()

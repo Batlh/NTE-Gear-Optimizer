@@ -59,8 +59,8 @@ class CardPreparation:
             return
         started = self.now()
         calls = visited = 0
-        while self.cursor < len(self.records) and calls < 4 and visited < 64:
-            if self.busy() or self.now() - started >= 0.001:
+        while self.cursor < len(self.records) and calls < 64 and visited < 512:
+            if self.busy() or self.now() - started >= 0.004:
                 break
             record = self.records[self.cursor]
             self.cursor += 1

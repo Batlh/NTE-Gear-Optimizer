@@ -220,6 +220,12 @@ class WebStorage:
             from nte_gear_optimizer_app.comparison_actions import has_unsaved
 
             return {'needs_confirmation': has_unsaved(self.vm, self.comparisons)}
+        if op == 'store_new_notice':
+            from nte_gear_optimizer_app.comparison_actions import (
+                saved_comparison_notice,
+            )
+
+            return {'notice': saved_comparison_notice(self.vm, self.comparisons)}
         if op == 'store_new_comparison':
             from nte_gear_optimizer_app.comparison_actions import start_new
 

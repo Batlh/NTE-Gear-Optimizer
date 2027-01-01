@@ -216,16 +216,14 @@ class InventoryMenu:
         self.ensure(opened)
 
     def _menu(self):
+        different = self.store.different_stamp_count()
+        newer = self.store.newer_count()
         self.settings.popup(
             'Inventar'
+            + (f' – {different} Stücke mit anderem Datenstand' if different else '')
             + (
-                f' – {self.store.different_stamp_count()} Stücke mit anderem Datenstand'
-                if self.store.different_stamp_count()
-                else ''
-            )
-            + (
-                f' – {self.store.newer_count()} Einträge benötigen eine neuere App-Version; bleiben erhalten'
-                if self.store.newer_count()
+                f' – {newer} Einträge benötigen eine neuere App-Version; bleiben erhalten'
+                if newer
                 else ''
             ),
             [
@@ -236,7 +234,7 @@ class InventoryMenu:
                             self.confirm_adopt_all,
                         )
                     ]
-                    if self.store.different_stamp_count()
+                    if different
                     else []
                 ),
                 ('Konsole planen', self.console.enter),

@@ -758,6 +758,8 @@ class ConsoleMenu:
                 started=started,
             )
         C.remove_piece(self.plan, identifier)
+        if placement is not None:
+            self.notice = 'Entfernt'
         self._placement_changed = placement is not None
         self.save()
         self.show()

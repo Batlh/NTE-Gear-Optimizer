@@ -363,9 +363,16 @@ class ComparisonApp(App):
             selector_class = InventorySelector
             if inventory_cards is not None:
                 from functools import partial
-                from .inventory_card_widgets import InventoryCardSelector
+                from .inventory_card_widgets import (
+                    InventoryCardSelector,
+                    measurement_cache,
+                )
 
-                selector_class = partial(InventoryCardSelector, cards=inventory_cards)
+                selector_class = partial(
+                    InventoryCardSelector,
+                    cards=inventory_cards,
+                    display_cache=measurement_cache(self),
+                )
         # A lightweight placeholder preserves the probe interface until rows
         # exist. Heavy RecycleView/pool construction starts after a real flip.
         from .selector_shell import SelectorShell, after_first_flip
@@ -1580,14 +1587,6 @@ class ComparisonApp(App):
             self.vm.ark_id,
             lambda value: self.change(self.vm.choose_ark, value),
         )
-        if self.vm.catalog.get('LegacyReference') is not None:
-            self.body.add_widget(
-                self.button(
-                    'Alte Daten ansehen (ungeprüft)',
-                    self.open_legacy_library,
-                    cache_key='legacy:library',
-                )
-            )
         from .ark_values_display import ark_values
 
         self.ark_values_label = self.label(
@@ -1600,6 +1599,14 @@ class ComparisonApp(App):
             )
         )
         self.update_ark_values()
+        if self.vm.catalog.get('LegacyReference') is not None:
+            self.body.add_widget(
+                self.button(
+                    'Alte Daten ansehen (ungeprüft)',
+                    self.open_legacy_library,
+                    cache_key='legacy:library',
+                )
+            )
         self.body.add_widget(self.label(T.UI['ark_level']))
         self.body.add_widget(self.text_input('level', 'ArkLevel', self.vm.ark_level))
         self.spinner(

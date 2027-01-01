@@ -211,7 +211,7 @@ try:
     )
     ui.choose('Ark', 'ARK_E8_Q')
     labels('ark_without_level')
-    key = 'level:ark_level'
+    key = 'level:ArkLevel'
     rect, s = ui.reach(lambda s: s['inputs'][key]['rect'], lambda s: s['page_scroll'])
     ui.tap(rect, s)
     wait(lambda s: s['inputs'][key]['focus'], 'Actual level editor focused')

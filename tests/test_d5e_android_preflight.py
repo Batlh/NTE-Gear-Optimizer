@@ -34,3 +34,32 @@ def test_synthetic_modules_are_selected_without_treating_assignments_as_shapes()
         "r['record_type'] == 'MODULE'" in ast.unparse(x)
         for x in comprehension.generators[0].ifs
     )
+
+
+def test_level_editor_key_matches_the_actual_app_widget_registration():
+    root = Path(__file__).parents[1]
+    app = ast.parse(
+        (root / 'src/nte_gear_optimizer_app/app.py').read_text(encoding='utf-8')
+    )
+    actual = {
+        n.args[0].value + ':' + n.args[1].value
+        for n in ast.walk(app)
+        if isinstance(n, ast.Call)
+        and isinstance(n.func, ast.Attribute)
+        and n.func.attr == 'text_input'
+        and len(n.args) >= 2
+        and all(
+            isinstance(a, ast.Constant) and isinstance(a.value, str) for a in n.args[:2]
+        )
+    }
+    probe = ast.parse((root / 'ci/phase2d5e/android.py').read_text(encoding='utf-8'))
+    keys = [
+        n.value.value
+        for n in ast.walk(probe)
+        if isinstance(n, ast.Assign)
+        and any(isinstance(t, ast.Name) and t.id == 'key' for t in n.targets)
+        and isinstance(n.value, ast.Constant)
+        and isinstance(n.value.value, str)
+        and ':' in n.value.value
+    ]
+    assert keys and all(key in actual for key in keys), (keys, sorted(actual))

@@ -22,6 +22,12 @@ refs = [
 ]
 roots = {}
 baseline_files = json.loads((ROOT / 'ci/phase2d5d/BASELINE_FILES.json').read_bytes())
+alt = json.loads((ROOT / 'ci/phase2d5e/ALT_SOURCE_FILES.json').read_bytes())
+baseline_files['ALT'] = {
+    'files': alt['files'],
+    'frozen_archive_sha256': '40F2C6F9FD49987D3F2F88049DFD1DF0ABA27E736D7F54D63FB819C2E1E3FD9F',
+}
+refs.append(('ALT', alt['commit'], baseline_files['ALT']['frozen_archive_sha256']))
 for label, ref, expected in refs:
     raw = subprocess.check_output(['git', 'archive', '--format=zip', ref])
     p = OUT / label
@@ -128,8 +134,8 @@ def run(label, round_index, mode):
 
 
 for i in range(5):
-    order = ['2D4', '2D5C', 'CURRENT']
-    order = order[i % 3 :] + order[: i % 3]
+    order = ['2D4', '2D5C', 'ALT', 'CURRENT']
+    order = order[i % 4 :] + order[: i % 4]
     for label in order:
         run(label, i, 'timed')
 for label in roots:
@@ -175,6 +181,34 @@ for (label, key), values in groups.items():
             'status': 'PASS' if median <= 1 and high <= 1.05 else 'OPEN',
         }
     )
+
+
+# Additional baselines are reported with the same pairing and confidence rule.
+additional = []
+for baseline in ('2D5C', 'ALT'):
+    for (label, key), values in groups.items():
+        if label != 'CURRENT' or key[0] == 'E':
+            continue
+        ratios = [values[i] / groups[(baseline, key)][i] for i in range(5)]
+        boot = sorted(statistics.median(v) for v in product(ratios, repeat=5))
+        median = statistics.median(ratios)
+        high = boot[int(0.975 * len(boot))]
+        additional.append(
+            {
+                'baseline': baseline,
+                'group': key[0],
+                'position': key[1],
+                'action': key[2],
+                'round_ratios': ratios,
+                'median_ratio': median,
+                'bootstrap95_low': boot[int(0.025 * len(boot))],
+                'bootstrap95_high': high,
+                'status': 'PASS' if median <= 1 and high <= 1.05 else 'OPEN',
+            }
+        )
+(OUT / 'ADDITIONAL_BASELINES.json').write_text(
+    json.dumps(additional, indent=2) + '\n', encoding='utf-8', newline='\n'
+)
 
 
 def combined_sections(sample):

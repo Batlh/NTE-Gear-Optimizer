@@ -112,7 +112,50 @@ def install_probe(app):
 
     Window.bind(on_flip=flip_count)
 
+    gc_trial = None
+
     def performance_intent(intent):
+        nonlocal gc_trial
+        if intent.hasExtra('nte_ci_gc_trial'):
+            enabled = bool(intent.getBooleanExtra('nte_ci_gc_trial', True))
+
+            def arm_gc_trial(dt):
+                nonlocal gc_trial
+                from .ci_gc_barrier import CheckedLoadTrial
+
+                if gc_trial is None:
+                    gc_trial = CheckedLoadTrial(app, perf_state)
+                gc_trial.arm(enabled)
+
+            Clock.schedule_once(arm_gc_trial, 0)
+        if (
+            intent.getBooleanExtra('nte_ci_gc_trial_release', False)
+            and gc_trial is not None
+        ):
+            gc_trial.release.set()
+        if intent.getBooleanExtra('nte_ci_inventory_gc_check', False):
+
+            def inventory_gc_check(dt):
+                try:
+                    from .inventory_gc_checks import run_checks
+
+                    assert app.debug.gc_policy.mode == 'BASE'
+                    assert app.inventory_menu.store is not None
+                    perf_state['inventory_gc_check'] = run_checks(
+                        app.user_data_dir,
+                        app.vm.catalog,
+                        app.inventory_menu.store.records,
+                    )
+                except Exception as error:
+                    import traceback
+
+                    perf_state['inventory_gc_check'] = {
+                        'status': 'FAIL',
+                        'error': str(error),
+                        'stack': traceback.format_exc(),
+                    }
+
+            Clock.schedule_once(inventory_gc_check, 0)
         if intent.hasExtra('nte_ci_fill_summary'):
             count = int(intent.getIntExtra('nte_ci_fill_summary', 0))
             if not 0 <= count <= 257:
@@ -356,6 +399,19 @@ def install_probe(app):
             'frame': [frame.left, frame.top, frame.right, frame.bottom],
             'header': {name: rect(w) for name, w in app.header_widgets.items()},
             'step': app.vm.step,
+            'page_labels': [
+                {
+                    'text': w.text,
+                    'opacity': w.opacity,
+                    'height': w.height,
+                    'texture': list(w.texture_size),
+                    'rect': rect(w),
+                }
+                for w in app.body.walk()
+                if hasattr(w, 'texture_size')
+                and getattr(w, 'text', '')
+                and type(w).__name__ != 'TextInput'
+            ],
             'scroll_y': app.scroll.scroll_y,
             'page_scroll': rect(app.scroll),
             'ark_filter': {
@@ -369,6 +425,18 @@ def install_probe(app):
             'debug_button': rect(app.debug_button),
             'settings_button': rect(app.settings_button),
             'console': app.inventory_menu.console.snapshot(rect),
+            'console_drawn': {
+                'footer': app.inventory_menu.console.footer.text,
+                'rows': [
+                    {
+                        'id': identifier,
+                        'parts': {k: v.text for k, v in widget.parts.items()},
+                    }
+                    for identifier, _, widget in app.inventory_menu.console.selector.rendered_rows()
+                ],
+            }
+            if app.inventory_menu.console.popup
+            else None,
             'console_data_dir': str(app.user_data_dir),
             'native_touch_cancel': getattr(
                 getattr(app, 'native_touch_cancel', None), 'status', 'NOT_INSTALLED'

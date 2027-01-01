@@ -7,6 +7,7 @@ assert os.environ.get('GITHUB_ACTIONS') == 'true' and sys.platform == 'win32'
 ROOT = Path.cwd()
 OUT = ROOT / sys.argv[1]
 ROUNDS = int(sys.argv[2])
+COUNT = int(sys.argv[3]) if len(sys.argv) > 3 else 2026
 OUT.mkdir(parents=True, exist_ok=False)
 old = json.loads((ROOT / 'ci/phase2d5d/BASELINE_FILES.json').read_bytes())['2D5C']
 alt = json.loads((ROOT / 'ci/phase2d5e/ALT_SOURCE_FILES.json').read_bytes())
@@ -45,6 +46,7 @@ for round_index in range(ROUNDS):
                 str(ROOT / 'ci/phase2d5e/gc_menu_windows.py'),
                 str(sources[label]),
                 str(target),
+                str(COUNT),
             ],
             cwd=sources[label],
             timeout=300,
@@ -98,11 +100,15 @@ for label in ['ALT', 'NEW']:
             'target': 'PASS'
             if ROUNDS >= 11 and statistics.median(ratios) <= 0.75
             else 'OPEN',
+            'F02_every_round_at_most_070': 'PASS'
+            if all(v <= 0.70 for v in ratios)
+            else 'OPEN',
             'memory_target': 'PASS' if not memory or max(memory) <= 1.05 else 'OPEN',
         }
     )
 proof = {
     'rounds': ROUNDS,
+    'count': COUNT,
     'minimum_final_rounds': 11,
     'driver_sha256': hashlib.sha256(
         (ROOT / 'ci/phase2d5e/gc_menu_windows.py').read_bytes()

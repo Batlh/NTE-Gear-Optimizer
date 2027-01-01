@@ -5,7 +5,9 @@ from copy import deepcopy
 import functools, json, os, sys, time, uuid, gc, threading, ctypes
 
 assert os.environ.get('GITHUB_ACTIONS') == 'true' and sys.platform == 'win32'
-ROOT, OUT = map(Path, sys.argv[1:])
+ROOT, OUT = map(Path, sys.argv[1:3])
+COUNT = int(sys.argv[3]) if len(sys.argv) > 3 else 2026
+assert COUNT in (0, 1, 700, 2000, 2026)
 OUT.mkdir(parents=True, exist_ok=False)
 sys.path[:0] = [str(ROOT / 'src'), str(ROOT / 'tools')]
 source = ROOT / 'ci/phase2d2/current_windows.py'
@@ -132,6 +134,7 @@ class Probe(Base):
             row = deepcopy(records[i])
             row['id'] = str(uuid.UUID(int=i + 1, version=4))
             records.append(seal(row))
+        records = records[:COUNT]
         InventoryStore(self.user_data_dir, catalog, 'SYNTHETIC').commit(records=records)
         result = ComparisonApp.build(self)
         # Observe the real hosted OS release, excluding the helper's scheduled
@@ -180,7 +183,7 @@ class Probe(Base):
             20,
         )
         self.measuring = False
-        assert len(self.inventory_menu.store.all_records()) == 2026
+        assert len(self.inventory_menu.store.all_records()) == COUNT
         loads = [s for s in self.spans if s['section'] == 'load']
         assert len(loads) == 1
         assert self.release is not None
@@ -197,6 +200,7 @@ class Probe(Base):
             'gc_enabled': gc.isenabled(),
             'frozen_objects': gc.get_freeze_count(),
             'python_version': sys.version,
+            'record_count': COUNT,
             'load_ms': (loads[0]['end'] - loads[0]['start']) * 1000,
             'load_end_to_output_ms': (self.output - loads[0]['end']) * 1000,
             'endpoint': 'Emitted OS mouse release to first Window.on_flip with complete inventory modal; window output proxy, never physical display timing',

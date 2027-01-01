@@ -84,7 +84,7 @@ jobs:
         if: env.NTE_TEST_BUILD == '1'
         with:
           path: .tools/pyodide
-          key: nte-2D-5D-pyodide-d4-${{ hashFiles('tools/fetch_pyodide.py', 'tools/build_web.py', 'requirements-web.txt') }}
+          key: nte-2D-5E-pyodide-d4-${{ hashFiles('tools/fetch_pyodide.py', 'tools/build_web.py', 'requirements-web.txt') }}
       - run: python -m pip install -r requirements-web.txt -r requirements-dev.txt
       - run: |
           if [ ! -f .tools/pyodide/runtime.tar.bz2 ]; then python tools/fetch_pyodide.py 314.0.8 .tools/pyodide; fi
@@ -131,7 +131,7 @@ jobs:
         if: env.NTE_TEST_BUILD == '1'
         with:
           path: .tools/web-2b3
-          key: nte-2D-5D-pyodide-start-${{ hashFiles('tools/fetch_pyodide.py', 'tools/build_web.py', 'requirements-web.txt') }}
+          key: nte-2D-5E-pyodide-start-${{ hashFiles('tools/fetch_pyodide.py', 'tools/build_web.py', 'requirements-web.txt') }}
       - run: python -m pip install -r requirements-web.txt
       - run: |
           if [ ! -f .tools/web-2b3/runtime.tar.bz2 ]; then python tools/fetch_pyodide.py 314.0.8 .tools/web-2b3; fi
@@ -204,7 +204,7 @@ jobs:
         if: env.NTE_TEST_BUILD == '1'
         with:
           path: product/.tools/pyodide
-          key: nte-2D-5D-pyodide-legacy-console-${{ hashFiles('product/tools/fetch_pyodide.py', 'product/tools/build_web.py', 'product/requirements-web.txt') }}
+          key: nte-2D-5E-pyodide-legacy-console-${{ hashFiles('product/tools/fetch_pyodide.py', 'product/tools/build_web.py', 'product/requirements-web.txt') }}
       - run: python -m pip install -r requirements-web.txt -r requirements-dev.txt
         working-directory: product
       - run: |
@@ -517,7 +517,7 @@ jobs:
         if: env.NTE_TEST_BUILD == '1'
         with:
           path: .tools/pyodide
-          key: nte-2D-5D-pyodide-d4-${{ hashFiles('tools/fetch_pyodide.py', 'tools/build_web.py', 'requirements-web.txt') }}
+          key: nte-2D-5E-pyodide-d4-${{ hashFiles('tools/fetch_pyodide.py', 'tools/build_web.py', 'requirements-web.txt') }}
       - run: python -m pip install -r requirements-web.txt -r requirements-dev.txt
       - run: |
           if [ ! -f .tools/pyodide/runtime.tar.bz2 ]; then python tools/fetch_pyodide.py 314.0.8 .tools/pyodide; fi
@@ -659,7 +659,7 @@ jobs:
         if: env.NTE_TEST_BUILD == '1'
         with:
           path: .tools/pyodide
-          key: nte-2D-5D-pyodide-d4-${{ hashFiles('tools/fetch_pyodide.py', 'tools/build_web.py', 'requirements-web.txt') }}
+          key: nte-2D-5E-pyodide-d4-${{ hashFiles('tools/fetch_pyodide.py', 'tools/build_web.py', 'requirements-web.txt') }}
       - run: python -m pip install -r requirements-web.txt -r requirements-dev.txt
       - run: |
           if [ ! -f .tools/pyodide/runtime.tar.bz2 ]; then python tools/fetch_pyodide.py 314.0.8 .tools/pyodide; fi

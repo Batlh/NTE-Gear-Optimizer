@@ -9,7 +9,7 @@ import pytest
 
 @pytest.mark.parametrize(
     'scope,allowed',
-    [('nte-2D-5C-x86_64-prior', False), ('nte-2D-5D-x86_64-current', True)],
+    [('nte-2D-5C-x86_64-prior', False), ('nte-2D-5E-x86_64-current', True)],
 )
 def test_cache_order_boundary_remains_exact(tmp_path, monkeypatch, scope, allowed):
     source = Path(__file__).parents[1] / '.github/scripts/a10_cache_integrity.py'

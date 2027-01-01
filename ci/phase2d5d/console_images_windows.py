@@ -4,6 +4,8 @@ from pathlib import Path
 import os, sys
 
 assert os.environ.get('GITHUB_ACTIONS') == 'true' and sys.platform == 'win32'
+os.environ['KIVY_METRICS_FONTSCALE'] = sys.argv[2]
+os.environ['KIVY_METRICS_DENSITY'] = '1'
 source = Path('tools/d1_console_windows.py').resolve()
 sys.path.insert(0, str(source.parent))
 raw = source.read_text(encoding='utf-8').split('\napp = ConsoleProbe()')[0]

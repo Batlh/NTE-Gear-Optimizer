@@ -24,6 +24,7 @@ if len(sys.argv) == 1:
     assert results == [0] * (len(sizes) * 2), results
     raise SystemExit(0)
 size, font = sys.argv[1:]
+os.environ.update(KIVY_METRICS_DENSITY='1', KIVY_METRICS_FONTSCALE=font)
 width, height = map(int, size.split('x'))
 base = root / 'build/d1_console_windows'
 base.mkdir(parents=True, exist_ok=True)
@@ -86,6 +87,15 @@ class ConsoleProbe(Base):
         return super().build()
 
     def capture_view(self, out, name):
+        from kivy.metrics import Metrics
+
+        assert abs(Metrics.fontscale - float(font)) < 1e-6
+        (out / ('font_readback_' + name + '.json')).write_text(
+            json.dumps({'requested': float(font), 'readback': Metrics.fontscale})
+            + '\n',
+            encoding='utf-8',
+            newline='\n',
+        )
         super().capture_view(out, name)
         console = getattr(getattr(self, 'inventory_menu', None), 'console', None)
         if console is not None and console.popup is not None:

@@ -1,0 +1,350 @@
+"""Hosted emulator only: released pointers, visible cards, actual Python GC APIs."""
+
+from pathlib import Path
+import hashlib, json, os, subprocess, sys, time, traceback, shlex
+
+assert os.environ.get('GITHUB_ACTIONS') == 'true'
+sys.path[:0] = ['src', 'tests', 'tools']
+source = Path('tools/d1_console_android.py')
+raw = source.read_text(encoding='utf-8').split('\ntry:\n')[0]
+raw = raw.replace('build/d1_console_android', 'build/d5e_android')
+ns = {'__file__': str(source.resolve()), '__name__': '_d5e_android_helpers'}
+exec(compile(raw, str(source), 'exec'), ns)
+(
+    ui,
+    PKG,
+    ACTIVITY,
+    wait,
+    action,
+    settings,
+    tap,
+    launch,
+    capture,
+    cell,
+    drag,
+    visible_point,
+) = [
+    ns[k]
+    for k in (
+        'ui',
+        'PKG',
+        'ACTIVITY',
+        'wait',
+        'action',
+        'settings',
+        'tap',
+        'launch',
+        'capture',
+        'cell',
+        'drag',
+        'visible_list_point',
+    )
+]
+from nte_gear_optimizer_app import console_plans as C
+from nte_gear_optimizer_app.inventory_store import InventoryStore
+from nte_gear_optimizer_app.inventory_cards import card_parts
+from nte_gear_optimizer_app.legacy_reference import load_extended_catalog
+from test_d5c_card_reuse import stock, uncached
+
+checks = []
+failure = None
+catalog = load_extended_catalog()
+records = stock(catalog, 'B')
+
+
+def intent(*args):
+    ui.adb('shell', 'am', 'start', '-n', ACTIVITY, *args)
+
+
+def oracle(name):
+    s = ui.fresh()
+    con = s['console']
+    draw = s['console_drawn']
+    rows = C.module_rows(con['plan'], records, (), None, None)
+    entries, cards = uncached(rows, catalog, records, (), con['plan'], con['selected'])
+    expected = dict(entries)
+    for row in con['rows']:
+        assert row['name'] == expected[row['id']], (name, row['id'], 'row text')
+    for row in draw['rows']:
+        assert row['parts'] == card_parts(cards[row['id']]), (
+            name,
+            row['id'],
+            'drawn text',
+        )
+    if name.startswith('CLEARED'):
+        assert draw['footer'].startswith('Geleert') and not con['plan']['placements']
+    checks.append(
+        {
+            'test': 'E01_' + name,
+            'status': 'PASS',
+            'visible_card_count': len(draw['rows']),
+            'row_count': len(rows),
+            'footer': draw['footer'],
+        }
+    )
+    capture(name)
+
+
+def place_one(by_drag=False):
+    s = ui.fresh()
+    plan = s['console']['plan']
+    choices = [
+        (r, C.possible_places(plan, r['id'], r['native_shape_id']['value']))
+        for r in records
+        if r['id'] not in {p['item_id'] for p in plan['placements']}
+    ]
+    choices = [(r, p) for r, p in choices if p]
+    if not choices:
+        return False
+    # Prefer the currently visible fitting row, then scroll through real events.
+    visible = {r['id'] for r in s['console']['rows']}
+    row, places = next(((r, p) for r, p in choices if r['id'] in visible), choices[0])
+    ident = row['id']
+    start = visible_point(ident)
+    s = ui.fresh()
+    shape = row['native_shape_id']['value']
+    anchor = places[0]
+    if by_drag:
+        # A list drag previews above the finger by its shape height + 48dp.
+        target = list(cell(s, *anchor))
+        unit = s['console']['board'][2] / 5
+        density = s['inventory']['metrics']['density']
+        height = max(r for r, c in C.geometry()['shapes'][shape]['cells'])
+        offset = height * unit + 48 * density - unit / 2
+        target[1] += round(
+            offset * s['native_surface']['screen_rect'][3] / s['window'][1]
+        )
+        drag(start, tuple(target))
+    else:
+        ui.adb('shell', 'input', 'tap', *map(str, start))
+        s = wait(lambda q: q['console']['selected'] == ident, 'Physical row selection')
+        ui.adb(
+            'shell',
+            'input',
+            'tap',
+            *map(str, cell(s, *min(C.occupied(shape, *anchor)))),
+        )
+    wait(
+        lambda q: any(
+            p['item_id'] == ident for p in q['console']['plan']['placements']
+        ),
+        'Released pointer did not place module',
+    )
+    return True
+
+
+def clear():
+    s = ui.fresh()
+    tap(s['console']['plan_actions'], s, 'Plan actions')
+    action('Alles leeren')
+    action('Leeren bestätigen')
+    wait(
+        lambda q: q.get('console') and not q['console']['plan']['placements'],
+        'Clear after confirmation',
+    )
+
+
+def labels(name):
+    s = ui.fresh()
+    bad = [
+        x
+        for x in s['page_labels']
+        if x['opacity'] <= 0 or x['height'] <= 0 or min(x['texture']) <= 0
+    ]
+    assert not bad, (name, bad)
+    checks.append({'test': 'E04_' + name, 'status': 'PASS', 'labels': s['page_labels']})
+    capture(name)
+
+
+try:
+    ns['ns']['prepare_locale']()
+    subprocess.run([sys.executable, 'tools/a10_install_emulator.py'], check=True)
+    s = launch()
+    directory = s['console_data_dir']
+    assert (
+        directory.startswith(('/data/', '/storage/'))
+        and PKG in directory
+        and '..' not in directory
+    )
+    ui.adb('shell', 'am', 'force-stop', PKG)
+    data = ui.out / 'synthetic_app_data'
+    data.mkdir()
+    InventoryStore(data, catalog, 'SYNTHETIC').commit(records=records)
+    C.ConsolePlanStore(data).put(C.new_plan('AKANE', 'Synthetic console'))
+    for p in data.rglob('*'):
+        if p.is_file():
+            target = directory + '/' + p.relative_to(data).as_posix()
+            ui.adb('shell', 'run-as', PKG, 'mkdir', '-p', str(Path(target).parent))
+            subprocess.run(
+                [
+                    'adb',
+                    'exec-in',
+                    'run-as',
+                    PKG,
+                    'sh',
+                    '-c',
+                    'cat > ' + shlex.quote(target),
+                ],
+                input=p.read_bytes(),
+                check=True,
+            )
+    launch()
+    labels('empty')
+    ui.choose('Charakter', 'AKANE')
+    labels('character')
+    s = ui.fresh()
+    if s['ark_filter']['toggle_rect']:
+        tap(s['ark_filter']['toggle_rect'], s, 'All Arks')
+    # Fixed catalog source, no game-rule inference; mismatch is only a warning.
+    from nte_gear_optimizer_app.ark_types import (
+        character_types,
+        character_type,
+        selection_warning,
+    )
+
+    expected = character_type('AKANE', character_types(), 'Akane')
+    wanted = next(
+        a['ArkID']
+        for a in catalog['Arks']
+        if selection_warning(catalog['Arks'], a['ArkID'], expected)
+    )
+    ui.choose('Ark', wanted)
+    labels('ark')
+    settings()
+    action('Inventar')
+    wait(
+        lambda s: s['inventory']['record_count'] == len(records),
+        'Synthetic inventory ready',
+        90,
+    )
+    intent('--ez', 'nte_ci_inventory_gc_check', 'true')
+    s = wait(
+        lambda q: q['performance_probe'].get('inventory_gc_check') is not None,
+        'Actual Android GC contract result',
+        90,
+    )
+    result = s['performance_probe']['inventory_gc_check']
+    assert result['status'] == 'PASS', result
+    assert result['python_version'].startswith('3.14.2'), result['python_version']
+    checks.append(
+        {'test': 'E03_ANDROID_02_03_04_07', 'status': 'PASS', 'result': result}
+    )
+    action('Konsole planen')
+    wait(lambda s: s.get('console') and s['console']['rows'], 'Console ready')
+    place_one()
+    clear()
+    oracle('CLEARED_ONE')
+    for _ in range(10):
+        if not place_one(by_drag=True):
+            break
+    clear()
+    oracle('CLEARED_DRAG')
+    s = ui.fresh()
+    tap(s['console']['plan_actions'], s, 'Plan actions')
+    action('Zurück zum Inventar')
+    action('Konsole planen')
+    wait(lambda s: s.get('console') and s['console']['rows'], 'Console reentry')
+    oracle('REENTER')
+    ui.adb('shell', 'input', 'keyevent', '4')
+    wait(lambda s: not s.get('console'), 'Back from console')
+    checks.append({'test': 'ANDROID_START_BACK', 'status': 'PASS'})
+    # Real held Android DOWN during bounded checked-page scope. Artificial hold
+    # is intentionally excluded from every performance measurement.
+    trials = []
+    for mode in ('BASE', 'FREEZE', 'DEFER', 'BOTH'):
+        pair = []
+        for optimized in (False, True):
+            ui.adb('shell', 'am', 'force-stop', PKG)
+            launch()
+            intent('--es', 'nte_ci_gc_mode', mode)
+            wait(
+                lambda s: s['performance_probe']['gc_policy']['mode'] == mode,
+                'GC trial mode',
+            )
+            intent('--ez', 'nte_ci_gc_trial', 'true' if optimized else 'false')
+            wait(
+                lambda s: s['performance_probe'].get('gc_load_trial', {}).get('armed'),
+                'GC trial arm',
+            )
+            settings()
+            action('Inventar')
+            s = wait(
+                lambda s: (
+                    s['performance_probe'].get('gc_load_trial', {}).get('waiting')
+                ),
+                'Checked-page scope waiting',
+            )
+            sx, sy, sw, sh = ui.screen_rect(s['page_scroll'], s)
+            x, y = round(sx + sw * 0.95), round(sy + sh * 0.5)
+            ui.adb(
+                'shell', 'input', 'motionevent', 'DOWN', str(round(x)), str(round(y))
+            )
+            intent('--ez', 'nte_ci_gc_trial_release', 'true')
+            s = wait(
+                lambda s: (
+                    s['performance_probe'].get('gc_load_trial', {}).get('after')
+                    is not None
+                ),
+                'Checked-page scope restored',
+            )
+            trial = s['performance_probe']['gc_load_trial']
+            assert trial['released']
+            ui.adb('shell', 'input', 'motionevent', 'UP', str(round(x)), str(round(y)))
+            loaded = wait(
+                lambda s: s['inventory']['record_count'] == len(records),
+                'Load during pointer finished',
+            )
+            assert trial['before']['threshold'] == trial['after']['threshold']
+            assert trial['before']['freeze_owned'] == trial['after']['freeze_owned']
+            assert trial['before']['frozen_objects'] == trial['after']['frozen_objects']
+            pair.append(trial)
+        keys = (
+            'enabled',
+            'mode',
+            'pause_owned',
+            'freeze_owned',
+            'deferred_gestures',
+            'idle_collections',
+            'freeze_calls',
+        )
+        assert {k: pair[0]['during'][k] for k in keys} == {
+            k: pair[1]['during'][k] for k in keys
+        }
+        trials.append(
+            {
+                'mode': mode,
+                'baseline_without_acceleration': pair[0],
+                'optimized': pair[1],
+            }
+        )
+    checks.append(
+        {
+            'test': 'E03_04_REAL_ANDROID_DOWN_IN_CHECKED_SCOPE',
+            'status': 'PASS',
+            'trials': trials,
+        }
+    )
+except Exception:
+    failure = traceback.format_exc()
+finally:
+    (ui.out / 'RESULT.json').write_text(
+        json.dumps(
+            {
+                'status': 'FAIL' if failure else 'PASS',
+                'failure': failure,
+                'checks': checks,
+                'test_sha256': hashlib.sha256(Path(__file__).read_bytes())
+                .hexdigest()
+                .upper(),
+            },
+            indent=2,
+        )
+        + '\n',
+        encoding='utf-8',
+        newline='\n',
+    )
+    try:
+        (ui.out / 'app.log').write_text(ui.app_logs(), encoding='utf-8', newline='\n')
+    except Exception:
+        pass
+assert failure is None, failure

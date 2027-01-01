@@ -226,3 +226,142 @@ jobs:
         with:
           name: d5e-e02-full-${{ github.run_attempt }}
           path: build/d5e_e02_full
+
+  e04-full:
+    if: contains(github.event.head_commit.message, 'e04-full')
+    runs-on: windows-2025
+    timeout-minutes: 30
+    env:
+      NTE_TEST_BUILD: '1'
+      KIVY_GL_BACKEND: angle_sdl2
+      KIVY_NO_ARGS: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.14.10'
+      - run: python -m pip install -r requirements-app.txt -r requirements-dev.txt
+      - run: python ci/phase2d5e/extract_alt.py
+      - shell: python
+        run: |
+          from pathlib import Path
+          import subprocess,sys,json
+          root=Path.cwd()
+          for label,source in [('ALT',root/'build/d5e_sources/ALT'),('NEW',root)]:
+              for font in ['1','1.1','1.15','1.3']:
+                  out=root/'build/d5e_e04_full'/label/font
+                  run=subprocess.run([sys.executable,'ci/phase2d5e/selection_full_windows.py',str(source),str(out),font],timeout=600)
+                  result=json.loads((out/'RESULT.json').read_bytes())
+                  assert (run.returncode==0 and result['status']=='PASS') if label=='NEW' else (run.returncode!=0 and result['status']=='FAIL'),result
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: d5e-e04-full-${{ github.run_attempt }}
+          path: build/d5e_e04_full
+
+  gc-before:
+    needs: e02-case6
+    if: contains(github.event.head_commit.message, 'e03-before')
+    runs-on: windows-2025
+    timeout-minutes: 30
+    env:
+      NTE_TEST_BUILD: '1'
+      KIVY_GL_BACKEND: angle_sdl2
+      KIVY_NO_ARGS: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.14.10'
+      - run: python -m pip install -r requirements-app.txt -r requirements-dev.txt
+      - run: python ci/phase2d5e/run_gc_menu.py build/d5e_gc_before 3
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: d5e-gc-before-${{ github.run_attempt }}
+          path: build/d5e_gc_before
+
+  e02-case6:
+    if: contains(github.event.head_commit.message, 'e02-case6')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      NTE_TEST_BUILD: '1'
+      NTE_E02_CASES: '6'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.14.10'
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        if: env.NTE_TEST_BUILD == '1'
+        with:
+          path: .tools/pyodide
+          key: nte-2D-5E-pyodide-${{ hashFiles('tools/fetch_pyodide.py', 'tools/build_web.py', 'requirements-web.txt') }}
+      - run: python -m pip install -r requirements-web.txt -r requirements-dev.txt
+      - run: |
+          if [ ! -f .tools/pyodide/runtime.tar.bz2 ]; then python tools/fetch_pyodide.py 314.0.8 .tools/pyodide; fi
+          python tools/build_web.py build/web-ci-new .tools/pyodide/runtime.tar.bz2 --ci
+          python tools/run_native_parity.py build/native-web-reference.json
+          python -m playwright install --with-deps chromium webkit
+      - run: |
+          python ci/phase2d5e/extract_alt.py
+          python build/d5e_sources/ALT/tools/build_web.py build/web-ci-alt .tools/pyodide/runtime.tar.bz2 --ci
+      - shell: python
+        run: |
+          from pathlib import Path
+          import subprocess,sys,json
+          for label,site in [('ALT','build/web-ci-alt'),('NEW','build/web-ci-new')]:
+              out=Path('build/d5e_e02_case6')/label
+              run=subprocess.run([sys.executable,'ci/phase2d5e/web_full.py',site,str(out),'build/native-web-reference.json'],timeout=1500)
+              result=json.loads((out/'RESULT.json').read_bytes())
+              assert len(result['cases'])==2,result
+              assert (run.returncode==0 and result['failed']==0) if label=='NEW' else (run.returncode!=0 and result['failed']>0),result
+              if label=='ALT': subprocess.run([sys.executable,'ci/phase2d5e/restore_playwright_observer.py',str(out)],check=True)
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: d5e-e02-case6-${{ github.run_attempt }}
+          path: build/d5e_e02_case6
+
+
+  e01-full:
+    if: contains(github.event.head_commit.message, 'e01-full')
+    runs-on: windows-2025
+    timeout-minutes: 40
+    env:
+      NTE_TEST_BUILD: '1'
+      KIVY_GL_BACKEND: angle_sdl2
+      KIVY_NO_ARGS: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.14.10'
+      - run: python -m pip install -r requirements-app.txt -r requirements-dev.txt
+      - run: python ci/phase2d5e/extract_alt.py
+      - shell: python
+        run: |
+          from pathlib import Path
+          import subprocess,sys,json
+          root=Path.cwd()
+          for label,source in [('ALT',root/'build/d5e_sources/ALT'),('NEW',root)]:
+              out=root/'build/d5e_e01_full'/label
+              run=subprocess.run([sys.executable,'ci/phase2d5e/console_full_windows.py',str(source),str(out)],timeout=1800)
+              result=json.loads((out/'RESULT.json').read_bytes())
+              assert len(result['cases'])>=1510,result
+              assert (run.returncode==0 and result['failures']==0) if label=='NEW' else (run.returncode!=0 and result['failures']>0),result
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: d5e-e01-full-${{ github.run_attempt }}
+          path: build/d5e_e01_full
+

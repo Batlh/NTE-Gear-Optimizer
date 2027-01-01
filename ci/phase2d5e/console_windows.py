@@ -195,11 +195,14 @@ class Probe(Base):
         yield from self.action('Konsole planen')
         yield 0.3
         self.oracle('REENTER_AFTER_CLEAR')
+        if hasattr(self, 'extra_scenarios'):
+            yield from self.extra_scenarios()
         result = {
             'source': str(ROOT),
             'test_sha256': hashlib.sha256(Path(__file__).read_bytes())
             .hexdigest()
             .upper(),
+            'extra_test_sha256': getattr(self, 'extra_test_sha256', None),
             'cases': self.samples,
             'failures': sum(bool(x['mismatches']) for x in self.samples),
         }

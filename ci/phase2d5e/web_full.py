@@ -164,11 +164,22 @@ def recover_visible(page):
     )
 
 
+selected_cases = [
+    int(value)
+    for value in os.environ.get(
+        'NTE_E02_CASES', ','.join(str(i) for i in range(1, 17))
+    ).split(',')
+]
+assert (
+    selected_cases
+    and len(set(selected_cases)) == len(selected_cases)
+    and all(1 <= i <= 16 for i in selected_cases)
+)
 results = []
 with ns['ns']['sync_playwright']() as pw:
     for engine in ('chromium', 'webkit'):
         browser = getattr(pw, engine).launch()
-        for case in range(1, 17):
+        for case in selected_cases:
             context = browser.new_context(
                 viewport={'width': 390, 'height': 844}, has_touch=True
             )
@@ -228,9 +239,9 @@ with ns['ns']['sync_playwright']() as pw:
                     page.get_by_role(
                         'button', name='Neuer Vergleich', exact=True
                     ).click()
-                    assert page.get_by_role(
+                    page.get_by_role(
                         'button', name='Speichern und neu beginnen', exact=True
-                    ).is_visible()
+                    ).wait_for(state='visible')
                     unchanged(page, before_state, before_db)
                 elif case == 7:
                     named(page, new=False)
@@ -460,6 +471,7 @@ with ns['ns']['sync_playwright']() as pw:
                         'test_sha256': hashlib.sha256(Path(__file__).read_bytes())
                         .hexdigest()
                         .upper(),
+                        'requested_cases': selected_cases,
                         'cases': results,
                         'failed': sum(x['status'] != 'PASS' for x in results),
                     },

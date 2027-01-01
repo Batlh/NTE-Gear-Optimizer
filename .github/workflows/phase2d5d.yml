@@ -47,6 +47,8 @@ jobs:
           subprocess.run([sys.executable,'ci/phase2d5c/fixtures.py','.','build/d5c_shared_fixtures'],check=True)
           for size,font in [('411x860','1'),('411x860','1.1'),('411x860','1.15'),('411x860','1.3'),('320x640','1.3')]:
               subprocess.run([sys.executable,'ci/phase2d5d/selection_windows.py',size,font],check=True,timeout=420)
+          for font in ['1','1.1','1.15']:
+              subprocess.run([sys.executable,'ci/phase2d5d/console_images_windows.py','411x860',font],check=True,timeout=420)
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: always()
         with:
@@ -54,6 +56,7 @@ jobs:
           path: |
             build/d5c_selection_windows
             build/d5d_selection_windows
+            build/d5d_console_images
             build/d5c_middle
             build/d5c_long_lists
 

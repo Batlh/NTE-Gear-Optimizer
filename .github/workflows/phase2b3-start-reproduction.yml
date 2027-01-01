@@ -6,7 +6,7 @@ name: phase2b3-start-reproduction
 on:
   push:
     branches: [v029-phase2a]
-    paths: [web/**, tools/test_web_start_2b3.py, tools/reproduce_web_start_2b3.py, tools/build_web.py, .github/workflows/phase2b3-start-reproduction.yml]
+    paths: [web/**, tools/test_web_start_2b3.py, tools/reproduce_web_start_2b3.py, tools/build_web.py, .github/workflows/phase2b3-start-reproduction.yml, .github/ci_full_round_2d1c.txt]
 permissions:
   contents: read
   actions: read

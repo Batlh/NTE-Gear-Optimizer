@@ -23,7 +23,7 @@ with metadata.open('x', encoding='utf-8', newline='\n') as target:
             'commit': subprocess.check_output(['git', 'rev-parse', 'HEAD'])
             .decode()
             .strip(),
-            'app_version': '0.29.0 Phase 2D-5c (Test)',
+            'app_version': '0.29.0 Phase 2D-5d (Test)',
             'test_build': True,
             'emulator_test_only': False,
         },

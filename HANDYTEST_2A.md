@@ -700,3 +700,11 @@ Status: PENDING_DEVICE. Der Builder hat nicht am Samsung geprüft und erteilt ke
 10. Nach erstem und zweitem Import mit mindestens 20 Ergebniszeilen: Liste aktiv, dreimal Pfeil abwärts, Tab zu Schließen, Umschalt+Tab zurück zur Liste, nochmals Umschalt+Tab zu Schließen, Tab zur selben Zeile, Enter zu Einzelansicht/Zurück, Enter zurück zur selben Zeile. Der Fokus bleibt im Dialog.
 
 Messwerte und Gerätebericht erst nach tatsächlichem Test eintragen. Keine Veröffentlichung durch diesen Auftrag.
+
+
+## Phase 2D-5d – ausstehender Samsung-Gegentest
+
+Kein Gerätetest durch Builder in dieser Nacht. Die CI-Bilder zeigen ausgegebene Bilder, keine echte Displayzeit.
+Nach Review: Update ohne Deinstallation; vollständige Modulliste (700/2.000 künstliche Module), Setzen/Entfernen an Anfang und Mitte; Filter während Kartenvorbereitung; erneutes Öffnen ohne Mess-Neuaufbau. Neu beginnen mit unverändert gespeichertem, geändertem und leerem Vergleich; Hinweis auf den gespeicherten Namen und Seitenanfang prüfen. Ark-Werte stehen direkt unter der Auswahl; Entfernen zeigt „Entfernt“. Bestehende Namen und Daten bleiben erhalten.
+
+Tempoziele und noch offene Messungen stehen im ERGEBNIS.md der Lieferung; hiermit wird kein Ziel als am Gerät bestanden behauptet.

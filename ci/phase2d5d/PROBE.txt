@@ -1,1 +1,1 @@
-Phase 2D-5d after scoped console changes and reset tests; 1675 local tests passed.
+Phase 2D-5d added real reset UI, exact cache scope, load and preparation probes.

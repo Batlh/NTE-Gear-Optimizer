@@ -7,6 +7,7 @@ permissions:
   contents: read
 jobs:
   paired-benchmark:
+    if: "!contains(github.event.head_commit.message, 'functional-only')"
     runs-on: windows-2025
     timeout-minutes: 90
     env:
@@ -46,6 +47,7 @@ jobs:
           subprocess.run([sys.executable,'ci/phase2d5c/fixtures.py','.','build/d5c_shared_fixtures'],check=True)
           for size,font in [('411x860','1'),('411x860','1.1'),('411x860','1.15'),('411x860','1.3'),('320x640','1.3')]:
               subprocess.run([sys.executable,'ci/phase2d5c/selection_windows.py',size,font],check=True,timeout=420)
+              subprocess.run([sys.executable,'ci/phase2d5d/selection_windows.py',size,font],check=True,timeout=420)
               subprocess.run([sys.executable,'ci/phase2d5c/middle_windows.py',size,font],check=True,timeout=420)
               subprocess.run([sys.executable,'ci/phase2d5c/long_lists_windows.py',size,font],check=True,timeout=420)
           middle=[json.loads(p.read_bytes()) for p in pathlib.Path('build/d5c_middle').glob('*/result.json')]
@@ -57,5 +59,56 @@ jobs:
           name: d5c-native-${{ github.run_attempt }}
           path: |
             build/d5c_selection_windows
+            build/d5d_selection_windows
             build/d5c_middle
             build/d5c_long_lists
+
+  storage-load:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.14.10'
+      - run: python ci/phase2d5d/run_load.py
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: d5d-storage-load-${{ github.run_attempt }}
+          path: build/d5d_load
+
+  web-reset:
+    if: "!contains(github.event.head_commit.message, 'interaction-only') && !contains(github.event.head_commit.message, 'benchmark-only') && !contains(github.event.head_commit.message, 'observe-legacy-open') && !contains(github.event.head_commit.message, 'legacy-console-only')"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      NTE_TEST_BUILD: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.14.10'
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        if: env.NTE_TEST_BUILD == '1'
+        with:
+          path: .tools/pyodide
+          key: nte-2D-5D-pyodide-${{ hashFiles('tools/fetch_pyodide.py', 'tools/build_web.py', 'requirements-web.txt') }}
+      - run: python -m pip install -r requirements-web.txt -r requirements-dev.txt
+      - run: |
+          if [ ! -f .tools/pyodide/runtime.tar.bz2 ]; then python tools/fetch_pyodide.py 314.0.8 .tools/pyodide; fi
+          python tools/build_web.py build/web .tools/pyodide/runtime.tar.bz2
+          python tools/build_web.py build/web-ci .tools/pyodide/runtime.tar.bz2 --ci
+          python tools/run_native_parity.py build/native-web-reference.json
+          python -m playwright install --with-deps chromium webkit
+      - run: python ci/phase2d5d/web.py
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: d5d-web-reset-${{ github.run_attempt }}
+          path: |
+            build/d5d_web
+            build/web
+            build/web_headers.txt

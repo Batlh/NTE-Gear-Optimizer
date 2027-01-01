@@ -678,6 +678,14 @@ class ComparisonApp(App):
     def resize_ark_values(label, size):
         label.height = max(dp(32), size[1] + dp(8)) if label.text else 0
 
+    @staticmethod
+    def resize_legacy_library_width(button, width):
+        button.text_size = (max(dp(1), width - dp(16)), None)
+
+    @staticmethod
+    def resize_legacy_library_height(button, texture_size):
+        button.height = max(dp(52), texture_size[1] + dp(16))
+
     def update_ark_values(self):
         from .ark_values_display import ark_values
 
@@ -1604,13 +1612,21 @@ class ComparisonApp(App):
             self.ark_values_label._nte_ark_values_bound = True
         self.update_ark_values()
         if self.vm.catalog.get('LegacyReference') is not None:
-            self.body.add_widget(
-                self.button(
-                    'Alte Daten ansehen (ungeprüft)',
-                    self.open_legacy_library,
-                    cache_key='legacy:library',
-                )
+            legacy_button = self.button(
+                'Alte Daten ansehen (ungeprüft)',
+                self.open_legacy_library,
+                cache_key='legacy:library',
             )
+            if not getattr(legacy_button, '_nte_legacy_wrapped', False):
+                legacy_button.bind(
+                    width=self.resize_legacy_library_width,
+                    texture_size=self.resize_legacy_library_height,
+                )
+                legacy_button._nte_legacy_wrapped = True
+            self.resize_legacy_library_width(legacy_button, legacy_button.width)
+            legacy_button.texture_update()
+            self.resize_legacy_library_height(legacy_button, legacy_button.texture_size)
+            self.body.add_widget(legacy_button)
         self.body.add_widget(self.label(T.UI['ark_level']))
         self.body.add_widget(self.text_input('level', 'ArkLevel', self.vm.ark_level))
         self.spinner(

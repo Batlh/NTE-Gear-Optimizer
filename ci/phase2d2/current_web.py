@@ -536,7 +536,32 @@ try:
                 stored = a.evaluate(
                     "async()=>{const io=await import('./database.js');const db=await io.openDatabase();const result=await io.readFiles(db);db.close();return result;}"
                 )
-                b.evaluate('async m=>await window.__nte_rpc(m)', message_b)
+                comparison_before = b.evaluate(
+                    "()=>{const s=window.__nte_state();return Object.fromEntries(['step','character_id','ark_id','profile_id','branch_id','ark_level','white_panel_base','current','x','y','profile','result'].map(k=>[k,s[k]]));}"
+                )
+                named_before = b.evaluate('()=>window.__nte_state().storage.named')
+                outcome = b.evaluate(
+                    'async m=>{try{await window.__nte_rpc(m);return {rejected:false};}catch(e){return {rejected:true,message:String(e.message||e)};}}',
+                    message_b,
+                )
+                # E02 makes a failed explicit comparison save reject instead
+                # of returning a speculative success. Keep all original DB and
+                # visible-conflict assertions, plus draft/named-list identity.
+                if message_b['op'] == 'store_named':
+                    assert (
+                        outcome['rejected']
+                        and 'In einem anderen Tab geändert' in outcome['message']
+                    ), outcome
+                    comparison_after = b.evaluate(
+                        "()=>{const s=window.__nte_state();return Object.fromEntries(['step','character_id','ark_id','profile_id','branch_id','ark_level','white_panel_base','current','x','y','profile','result'].map(k=>[k,s[k]]));}"
+                    )
+                    assert comparison_after == comparison_before
+                    assert (
+                        b.evaluate('()=>window.__nte_state().storage.named')
+                        == named_before
+                    )
+                else:
+                    assert not outcome['rejected'], outcome
                 after = b.evaluate(
                     "async()=>{const io=await import('./database.js');const db=await io.openDatabase();const result=await io.readFiles(db);db.close();return result;}"
                 )
@@ -559,6 +584,9 @@ try:
                     {
                         'browser': browser_name,
                         'case': 'two_tabs_' + kind,
+                        'explicit_rejection': outcome['rejected'],
+                        'database_bytes_unchanged': True,
+                        'comparison_draft_unchanged': message_b['op'] == 'store_named',
                         'result': 'PASS',
                     }
                 )

@@ -134,6 +134,7 @@ class WebStorage:
             'token': token,
             'files': changed,
             'removed': removed,
+            'comparison_transaction': self.comparison_attempt is not None,
         }
 
     def ack(self, token):
@@ -156,6 +157,7 @@ class WebStorage:
         # Snapshot only this explicit command, not the inventory on every input.
         self.comparison_attempt = {
             'vm': S.snapshot(self.vm),
+            'visible_result': deepcopy(self.vm.last_result),
             'metadata': {
                 name: deepcopy(getattr(self.comparisons, name))
                 for name in (
@@ -178,6 +180,9 @@ class WebStorage:
         for name, value in attempt['metadata'].items():
             setattr(self.comparisons, name, value)
         S.restore(self.vm, attempt['vm'])
+        # Retain this runtime-only view result with its unchanged inputs. It is
+        # never written to a comparison file or exported as stored output.
+        self.vm.last_result = attempt['visible_result']
         # MEMFS is speculative until the browser transaction completes. Restore
         # its confirmed raw bytes as well as the named records, so a later read
         # or retry cannot accidentally persist the failed command.
@@ -299,7 +304,13 @@ class WebStorage:
         ] + ['Konsole: ' + name for name in self.console.store.references(identifier)]
 
     def operation(self, message):
-        critical = message['op'] in ('store_named', 'store_new_comparison')
+        critical = message['op'] in (
+            'store_named',
+            'store_new_comparison',
+            'store_rename',
+            'store_delete_named',
+            'store_adopt_stamp',
+        ) or (message['op'] == 'store_import' and message.get('type') == 'comparisons')
         if critical:
             self.begin_comparison()
         try:

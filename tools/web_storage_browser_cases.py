@@ -309,14 +309,21 @@ def full_storage(
     page.evaluate(
         "()=>{window.__nte_quota_next=true;const original=IDBObjectStore.prototype.put;IDBObjectStore.prototype.put=function(...args){if(window.__nte_quota_next){window.__nte_quota_next=false;throw new DOMException('CI quota full','QuotaExceededError');}return original.apply(this,args);}}"
     )
-    page.evaluate(
-        "async()=>await window.__nte_rpc({op:'store_named',name:'Quota-Sicherung'})"
+    rejected = page.evaluate(
+        "async()=>{try{await window.__nte_rpc({op:'store_named',name:'Quota-Sicherung'});return false;}catch(error){return error.storage_failure===true;}}"
     )
+    assert rejected and dump_database(page) == before
     assert page.locator('#next').is_enabled()
     exported = page.evaluate(
-        "async()=>await window.__nte_rpc({op:'store_export',type:'comparisons'})"
+        "async()=>await window.__nte_rpc({op:'store_recovery_export',name:'Quota-Sicherung'})"
     )
-    assert json.loads(exported['payload']['files'][0])['records']
+    recovered = json.loads(exported['payload']['files'][0])['records'][0]
+    assert recovered['name'] == 'Quota-Sicherung'
+    assert recovered['state']['current']['ScaleDirect'] == '100'
+    assert not any(
+        row['name'] == 'Quota-Sicherung'
+        for row in page.evaluate('window.__nte_state().storage.named')
+    )
     assert not errors, errors
     results.append(
         {
@@ -343,11 +350,16 @@ def full_storage(
         in page.locator('#storage-status').inner_text()
     )
     assert page.locator('#next').is_enabled()
-    page.evaluate(
-        "async()=>await window.__nte_rpc({op:'store_named',name:'Nur im Speicher'})"
+    rejected = page.evaluate(
+        "async()=>{try{await window.__nte_rpc({op:'store_named',name:'Nur im Speicher'});return false;}catch(error){return error.storage_failure===true;}}"
     )
-    exported = page.evaluate(
+    assert rejected and page.locator('#next').is_enabled()
+    confirmed = page.evaluate(
         "async()=>await window.__nte_rpc({op:'store_export',type:'comparisons'})"
+    )
+    assert json.loads(confirmed['payload']['files'][0])['records'] == []
+    exported = page.evaluate(
+        "async()=>await window.__nte_rpc({op:'store_recovery_export',name:'Nur im Speicher'})"
     )
     assert (
         json.loads(exported['payload']['files'][0])['records'][0]['name']

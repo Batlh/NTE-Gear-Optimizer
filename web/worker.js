@@ -60,7 +60,7 @@ def web_dispatch(raw):
         payload=storage.operation(message)
         readonly={'store_new_check','store_new_notice','store_recovery_export','store_new_local','store_export','store_inventory_index','store_draft','store_draft_field','store_delete_preview','store_take_preview','store_console_state','store_console_select','store_console_filter','store_console_leave','store_console_export'}
         if op not in readonly:changes=storage.stage(scope='comparisons' if op.startswith('store_console_') else 'all')
-        if op in ('store_named','store_new_comparison') and changes is None:storage.comparison_attempt=None
+        if op not in readonly and changes is None:storage.comparison_attempt=None
     else:
         adapter.dispatch(raw)
         if op not in ('state','init'):

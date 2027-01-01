@@ -108,9 +108,13 @@ class Probe(Base):
         yield 0.2
         yield from self.action('Gespeicherte Vergleiche')
         yield from self.wait(
-            lambda: self.active_selector is not None, 'Saved comparison selector'
+            lambda: (
+                self.active_selector is not None
+                and hasattr(self.active_selector[2], 'rendered_rows')
+            ),
+            'Saved comparison selector fully promoted',
         )
-        selector = self.active_selector[1]
+        selector = self.active_selector[2]
         identifier = saved['id']
         yield from self.wait(
             lambda: any(r[0] == identifier for r in selector.rendered_rows()),

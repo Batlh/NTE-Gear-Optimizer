@@ -114,3 +114,43 @@ def test_local_new_does_not_change_raw_files_or_named_records(tmp_path):
     s.operation({'op': 'store_new_local'})
     assert s.vm.character_id is None and s.comparisons.current is None
     assert s.comparisons.records == named and s.raw_files() == durable
+
+
+def test_failed_reset_preserves_visible_result(tmp_path):
+    s = store(tmp_path)
+    s.hydrate({})
+    s.vm.choose_character('AKANE')
+    s.vm.set_override('ProfileType', 'DAMAGE')
+    s.vm.set_override('ScalingStat', 'ANG')
+    s.vm.step = 3
+    s.vm.calculate()
+    result = deepcopy(s.vm.last_result)
+    assert result is not None
+    s.autosave(edited=True)
+    durable = {}
+    persist(s, durable)
+    s.operation({'op': 'store_new_comparison'})
+    pending = s.stage()
+    s.reject_comparison(pending['token'])
+    assert s.vm.last_result == result
+    assert s.raw_files() == durable
+
+
+@pytest.mark.parametrize('operation', ['store_rename', 'store_delete_named'])
+def test_other_named_mutations_cannot_leave_unconfirmed_phantom_names(
+    tmp_path, operation
+):
+    s = store(tmp_path)
+    s.hydrate({})
+    s.vm.choose_character('AKANE')
+    s.autosave(edited=True)
+    durable = {}
+    persist(s, durable)
+    record = s.operation({'op': 'store_named', 'name': 'Synthetic confirmed'})
+    persist(s, durable)
+    before = deepcopy(s.comparisons.records)
+    s.operation({'op': operation, 'id': record['id'], 'name': 'Synthetic unconfirmed'})
+    pending = s.stage()
+    assert pending['comparison_transaction'] is True
+    s.reject_comparison(pending['token'])
+    assert s.comparisons.records == before and s.raw_files() == durable

@@ -291,7 +291,7 @@ jobs:
     timeout-minutes: 40
     env:
       NTE_TEST_BUILD: '1'
-      NTE_E02_CASES: '6'
+      NTE_E02_CASES: '3,6'
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -321,7 +321,7 @@ jobs:
               out=Path('build/d5e_e02_case6')/label
               run=subprocess.run([sys.executable,'ci/phase2d5e/web_full.py',site,str(out),'build/native-web-reference.json'],timeout=1500)
               result=json.loads((out/'RESULT.json').read_bytes())
-              assert len(result['cases'])==2,result
+              assert len(result['cases'])==4,result
               assert (run.returncode==0 and result['failed']==0) if label=='NEW' else (run.returncode!=0 and result['failed']>0),result
               if label=='ALT': subprocess.run([sys.executable,'ci/phase2d5e/restore_playwright_observer.py',str(out)],check=True)
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
@@ -365,3 +365,61 @@ jobs:
           name: d5e-e01-full-${{ github.run_attempt }}
           path: build/d5e_e01_full
 
+  gc-after:
+    if: contains(github.event.head_commit.message, 'e03-after')
+    runs-on: windows-2025
+    timeout-minutes: 30
+    env:
+      NTE_TEST_BUILD: '1'
+      KIVY_GL_BACKEND: angle_sdl2
+      KIVY_NO_ARGS: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.14.10'
+      - run: python -m pip install -r requirements-app.txt -r requirements-dev.txt
+      - run: python ci/phase2d5e/run_gc_menu.py build/d5e_gc_after 3
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: d5e-gc-after-${{ github.run_attempt }}
+          path: build/d5e_gc_after
+
+
+  e05-red:
+    if: contains(github.event.head_commit.message, 'e05-red')
+    runs-on: windows-2025
+    timeout-minutes: 25
+    env:
+      NTE_TEST_BUILD: '1'
+      KIVY_GL_BACKEND: angle_sdl2
+      KIVY_NO_ARGS: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.14.10'
+      - run: python -m pip install -r requirements-app.txt -r requirements-dev.txt
+      - run: python ci/phase2d5e/extract_alt.py
+      - shell: python
+        run: |
+          from pathlib import Path
+          import subprocess,sys,json
+          root=Path.cwd(); results=[]
+          for font in ['1','1.1','1.15']:
+              out=root/'build/d5e_e05_red'/font
+              run=subprocess.run([sys.executable,'ci/phase2d5e/font_windows.py',str(root/'build/d5e_sources/ALT'),str(out),font],timeout=600)
+              result=json.loads((out/'FONT_RESULT.json').read_bytes());results.append(result)
+              assert (run.returncode==0) if font=='1' else (run.returncode!=0 and result['status']=='FAIL'),result
+          assert {r['readback'] for r in results}=={1.0},results
+          assert len({r['image_sha256'] for r in results})==1,results
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: d5e-e05-red-${{ github.run_attempt }}
+          path: build/d5e_e05_red

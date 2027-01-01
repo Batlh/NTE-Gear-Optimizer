@@ -11,7 +11,7 @@ function rpc(message){
  const operation=rpcTail.catch(()=>{}).then(async()=>{
   let value=await send(message);
   if(value&&typeof value==='object'&&value.files){
-   const files=value.files,critical=['store_named','store_new_comparison'].includes(message.op);
+   const files=value.files,critical=files.comparison_transaction===true;
    let committed=false;
    try{
     if(!db)throw Error('Lokaler Browserspeicher nicht verfügbar');

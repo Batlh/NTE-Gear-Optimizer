@@ -207,6 +207,12 @@ with ns['ns']['sync_playwright']() as pw:
                     )
                     assert page.evaluate('window.scrollY') == 0
                 elif case in (2, 3, 4):
+                    result_before = None
+                    if case == 3:
+                        rpc(page, op='next')
+                        result_before = page.evaluate('window.__nte_state().result')
+                        assert result_before is not None
+                        before_state, before_db = view(page), database(page)
                     if case == 2:
                         other = context.new_page()
                         other.goto(origin + '/')
@@ -218,6 +224,12 @@ with ns['ns']['sync_playwright']() as pw:
                     named(page)
                     recover_visible(page)
                     unchanged(page, before_state, before_db)
+                    if case == 3:
+                        assert (
+                            page.evaluate('window.__nte_state().result')
+                            == result_before
+                        )
+                        row['visible_result_preserved'] = True
                 elif case == 5:
                     fault(page, 'reset')
                     named(page)

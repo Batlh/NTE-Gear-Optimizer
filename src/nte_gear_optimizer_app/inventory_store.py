@@ -8,6 +8,7 @@ generations and .bak remain intact; no partial generation is ever promoted.
 from .data_stamps import is_current_stamp
 
 from copy import deepcopy
+from contextlib import nullcontext
 from datetime import datetime, timezone
 import hashlib
 import json
@@ -170,18 +171,19 @@ class InventoryStore:
             # Raw bytes are authenticated by the private generation metadata.
             # Imported files never enter this path; commit fully validated them.
             if trusted_pages:
-                try:
-                    doc = json.loads(payload)
-                except ValueError:
-                    # Preserve valid very large integer tokens without changing
-                    # the interpreter-wide digit limit or the import contract.
-                    doc = json.loads(
-                        payload,
-                        object_pairs_hook=I._unique_pairs,
-                        parse_float=I._no_float,
-                        parse_constant=I._no_float,
-                        parse_int=I.integer_token,
-                    )
+                with getattr(self, 'validated_page_context', nullcontext)():
+                    try:
+                        doc = json.loads(payload)
+                    except ValueError:
+                        # Preserve valid very large integer tokens without changing
+                        # the interpreter-wide digit limit or the import contract.
+                        doc = json.loads(
+                            payload,
+                            object_pairs_hook=I._unique_pairs,
+                            parse_float=I._no_float,
+                            parse_constant=I._no_float,
+                            parse_int=I.integer_token,
+                        )
             else:
                 doc = json.loads(
                     payload.decode('utf-8'),

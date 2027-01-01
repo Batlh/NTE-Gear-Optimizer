@@ -113,9 +113,13 @@ class InventoryMenu:
         def load():
             started = perf_counter()
             try:
-                store = InventoryStore(
-                    directory, catalog, version, build_ids=builds
-                ).load()
+                from functools import partial
+                from .inventory_load_gc import ValidatedLoadGC
+
+                store = InventoryStore(directory, catalog, version, build_ids=builds)
+                policy = getattr(getattr(self.app, 'debug', None), 'gc_policy', None)
+                store.validated_page_context = partial(ValidatedLoadGC, policy=policy)
+                store.load()
                 return store, (perf_counter() - started) * 1000, None
             except Exception as error:
                 return None, (perf_counter() - started) * 1000, str(error)

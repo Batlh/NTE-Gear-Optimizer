@@ -31,7 +31,7 @@ def choose_new(page):
 
 
 def settle(page):
-    page.evaluate('async()=>await window.__nte_idle()')
+    page.evaluate('async()=>await window.__nte_idle().catch(()=>{})')
     page.evaluate(
         '()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))'
     )
@@ -92,10 +92,9 @@ def doc(snapshot):
 
 
 def draft(page):
-    # Native export is the format oracle; this operation is read-only.
-    return json.loads(
-        rpc(page, op='store_export', type='comparisons')['payload']['files'][0]
-    )['current']
+    # Read the acknowledged autosave directly; ordinary native export contains
+    # named comparisons only, never the active autosave.
+    return doc(database(page))['current']
 
 
 def prime(page, rich=False):

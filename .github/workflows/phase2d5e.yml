@@ -220,6 +220,7 @@ jobs:
               result=json.loads((out/'RESULT.json').read_bytes())
               assert len(result['cases'])==32,result
               assert (run.returncode==0 and result['failed']==0) if label=='NEW' else (run.returncode!=0 and result['failed']>0),result
+              if label=='ALT': subprocess.run([sys.executable,'ci/phase2d5e/restore_playwright_observer.py',str(out)],check=True)
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: always()
         with:

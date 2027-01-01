@@ -101,8 +101,8 @@ def place_one(by_drag=False):
     visible = {r['id'] for r in s['console']['rows']}
     row, places = next(((r, p) for r, p in choices if r['id'] in visible), choices[0])
     ident = row['id']
-    start = visible_point(ident)
-    s = ui.fresh()
+    start, s = visible_point(ident)
+    assert len(start) == 2 and all(isinstance(v, (int, float)) for v in start)
     shape = row['native_shape_id']['value']
     anchor = places[0]
     if by_drag:
@@ -236,6 +236,10 @@ try:
     labels('remove_ark')
     ui.choose('Charakter', None)
     labels('remove_character')
+    from nte_gear_optimizer_app import texts as T
+
+    ui.choose(T.UI['type'], 'DAMAGE')
+    ui.choose(T.UI['scale'], 'ANG')
     for step in (1, 2, 3):
         s = ui.fresh()
         tap(s['next'], s, 'Next')
@@ -315,17 +319,35 @@ try:
             ui.adb(
                 'shell', 'input', 'motionevent', 'DOWN', str(round(x)), str(round(y))
             )
-            intent('--ez', 'nte_ci_gc_trial_release', 'true')
-            s = wait(
-                lambda s: (
-                    s['performance_probe'].get('gc_load_trial', {}).get('after')
-                    is not None
-                ),
-                'Checked-page scope restored',
-            )
-            trial = s['performance_probe']['gc_load_trial']
-            assert trial['released']
-            ui.adb('shell', 'input', 'motionevent', 'UP', str(round(x)), str(round(y)))
+            try:
+                contact = wait(
+                    lambda s: (
+                        s['performance_probe']['active_contacts'] > 0
+                        and s['performance_probe']
+                        .get('gc_load_trial', {})
+                        .get('waiting')
+                    ),
+                    'App acknowledged held DOWN while checked-page scope is active',
+                )
+                intent('--ez', 'nte_ci_gc_trial_release', 'true')
+                s = wait(
+                    lambda s: (
+                        s['performance_probe'].get('gc_load_trial', {}).get('after')
+                        is not None
+                    ),
+                    'Checked-page scope restored',
+                )
+                trial = s['performance_probe']['gc_load_trial']
+                assert trial['released']
+                trial['touch_acknowledged_before_release'] = {
+                    'active_contacts': contact['performance_probe']['active_contacts'],
+                    'waiting': contact['performance_probe']['gc_load_trial']['waiting'],
+                }
+            finally:
+                intent('--ez', 'nte_ci_gc_trial_release', 'true')
+                ui.adb(
+                    'shell', 'input', 'motionevent', 'UP', str(round(x)), str(round(y))
+                )
             loaded = wait(
                 lambda s: s['inventory']['record_count'] == len(records),
                 'Load during pointer finished',

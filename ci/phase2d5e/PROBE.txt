@@ -10,3 +10,4 @@ E02 case6 repair; E03 measurement waits for it; full native transition oracles.
 
 
 
+Unpack native row helper point/state; acknowledge held DOWN before release.

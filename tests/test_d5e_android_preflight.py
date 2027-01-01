@@ -63,3 +63,26 @@ def test_level_editor_key_matches_the_actual_app_widget_registration():
         and ':' in n.value.value
     ]
     assert keys and all(key in actual for key in keys), (keys, sorted(actual))
+
+
+def test_visible_row_helper_returns_point_and_state_not_two_coordinates():
+    root = Path(__file__).parents[1]
+    tree = ast.parse((root / 'tools/d1_console_android.py').read_text(encoding='utf-8'))
+    helper = next(
+        n
+        for n in tree.body
+        if isinstance(n, ast.FunctionDef) and n.name == 'visible_list_point'
+    )
+    returned = [n.value for n in ast.walk(helper) if isinstance(n, ast.Return)]
+    assert len(returned) == 1 and isinstance(returned[0], ast.Tuple)
+    assert ast.unparse(returned[0]) == '(point(clipped, state), state)'
+    probe = ast.parse((root / 'ci/phase2d5e/android.py').read_text(encoding='utf-8'))
+    assignment = next(
+        n
+        for n in ast.walk(probe)
+        if isinstance(n, ast.Assign)
+        and isinstance(n.value, ast.Call)
+        and isinstance(n.value.func, ast.Name)
+        and n.value.func.id == 'visible_point'
+    )
+    assert ast.unparse(assignment.targets[0]) == '(start, s)'

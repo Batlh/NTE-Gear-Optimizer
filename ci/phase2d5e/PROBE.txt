@@ -18,3 +18,4 @@ Held-GC only: compare natural frozen-object deltas and complete post-UP policy s
 Short observer diagnosis: raw grid instructions and selection-specific footer contract.
 Normalize only fresh deferred rectangle points; keep observed mesh authoritative.
 Build the fresh board in an offscreen framebuffer; compare untouched observed geometry.
+Validate actual fresh-reference rendering in the isolated Windows observer.

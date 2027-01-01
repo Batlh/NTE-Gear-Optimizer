@@ -62,6 +62,15 @@ from nte_gear_optimizer_app.console_presentation import ConsolePresentation
 from nte_gear_optimizer_app.inventory_selector import InventorySelector
 from nte_gear_optimizer_app.console_widgets import ConsoleModuleRow
 
+from nte_gear_optimizer_app.console_widgets import ConsoleBoard
+from kivy.uix.modalview import ModalView
+from kivy.uix.label import Label
+wrap(ConsoleBoard, 'redraw', 'board_rebuild')
+wrap(ConsolePresentation, 'rows', 'module_rows')
+wrap(ConsolePresentation, 'summary', 'summary')
+wrap(ModalView, 'open', 'modal_open')
+wrap(ModalView, 'dismiss', 'modal_close')
+wrap(Label, 'texture_update', 'label_texture')
 wrap(ConsoleMenu, 'refresh', 'refresh')
 wrap(ConsoleMenu, 'drop', 'action_place')
 wrap(ConsoleMenu, 'remove', 'action_remove')

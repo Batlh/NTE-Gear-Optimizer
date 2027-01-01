@@ -88,6 +88,16 @@ class ConsoleMenu:
         return fact_value(record.get('native_shape_id'))
 
     def record(self, identifier):
+        action = getattr(self, '_action_snapshot', None)
+        if action is not None and action.records is self.inventory.store.records:
+            record = action.all_records.get(identifier)
+            return (
+                record
+                if record is not None
+                and record['record_type'] == 'MODULE'
+                and identifier not in self.inventory.store.archived
+                else None
+            )
         return next(
             (
                 r
@@ -258,9 +268,27 @@ class ConsoleMenu:
         start = perf_counter()
         records = self.inventory.store.records
         archived = self.inventory.store.archived
+        action = getattr(self, '_action_snapshot', None)
+        incremental = bool(
+            getattr(self, '_placement_changed', False)
+            and action is not None
+            and action.matches(
+                self.plan, records, archived, self.shape_filter, self.type_filter
+            )
+        )
+        self._placement_changed = False
+        summary_records = (
+            [
+                action.all_records[placement['item_id']]
+                for placement in self.plan['placements']
+                if placement['item_id'] in action.all_records
+            ]
+            if incremental
+            else records
+        )
         self._summary = self.presentation.summary(
             self.plan,
-            records,
+            summary_records,
             archived,
             checksum_matches=self.inventory.store.checksum_matches,
         )
@@ -293,12 +321,47 @@ class ConsoleMenu:
         )
         self.footer.height = dp(48)
         self.board.redraw()
-        rows = self.presentation.rows(
-            self.plan, records, archived, self.shape_filter, self.type_filter
-        )
-        self.row_by_id = {r['record']['id']: r for r in rows}
         prepared_start = perf_counter()
-        entries = self.presentation.entries(rows, self.selected)
+        changed_cards = None
+        if incremental:
+            entries, changed_cards = action.update(self.plan, self.selected)
+            rows = action.rows
+            self.row_by_id = action.rows_by_id
+        else:
+            rows = self.presentation.rows(
+                self.plan, records, archived, self.shape_filter, self.type_filter
+            )
+            entries = self.presentation.entries(rows, self.selected)
+            if hasattr(self.presentation, 'cached_bases'):
+                from .console_action_snapshot import ConsoleActionSnapshot
+
+                action = ConsoleActionSnapshot(
+                    self.presentation,
+                    rows,
+                    entries,
+                    self.plan,
+                    records,
+                    archived,
+                    self.shape_filter,
+                    self.type_filter,
+                    self.selected,
+                )
+            else:
+                action = (
+                    None  # Optional display optimization; full rendering still works.
+                )
+            self._action_snapshot = action
+            self.row_by_id = (
+                action.rows_by_id
+                if action is not None
+                else {r['record']['id']: r for r in rows}
+            )
+        self.selector.entry_positions = (
+            action.positions
+            if action is not None
+            else {r['record']['id']: i for i, r in enumerate(rows)}
+        )
+        self.selector._changed_card_ids = changed_cards
         self.app.debug.performance.record(
             'console_card_preparation',
             prepared_start,
@@ -472,6 +535,7 @@ class ConsoleMenu:
             self.emit('console_drop_rejected', reason=reason)
         else:
             notice = self.assignment_notice(identifier)
+            self._placement_changed = True
             self.notice = 'Gesetzt' + (' · ' + notice if notice else '')
             self.selected = None
             self.save()
@@ -694,6 +758,7 @@ class ConsoleMenu:
                 started=started,
             )
         C.remove_piece(self.plan, identifier)
+        self._placement_changed = placement is not None
         self.save()
         self.show()
 

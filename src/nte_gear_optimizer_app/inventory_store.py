@@ -195,14 +195,11 @@ class InventoryStore:
         # against all imported items, without a false per-page orphan failure.
         archives = meta.get('archived', [])
         cache = meta.get('validated')
-        if (
-            not force_full
-            and cache
-            and {
-                k: v for k, v in cache.get('context', {}).items() if k != 'app_version'
-            }
-            == self._validation_context(records)
-        ):
+        # trusted_pages already binds the checked metadata context to the
+        # current schema, catalog and referenced-build presence. Each page hash
+        # was verified above; _cached_group additionally checks exact ID coverage.
+        # Do not rescan all records or hash the schema twice on this own-data path.
+        if trusted_pages:
             result = self._cached_group(records, cache)
         else:
             # Full validation remains mandatory for legacy/changed contexts.

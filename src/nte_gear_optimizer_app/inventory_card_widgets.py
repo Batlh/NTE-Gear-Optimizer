@@ -145,6 +145,10 @@ class InventoryCardSelector(InventorySelector):
         self._fonts_key = None
         self._active_height_style = None
         self._active_card_heights = {}
+        from .card_height_index import CardHeightIndex
+
+        self._height_index = CardHeightIndex()
+        self._changed_card_ids = None
         self.measurement_stats = {'cards_measured': 0, 'cards_reused': 0}
         super().__init__(entries, current, callback, debug, **kwargs)
 
@@ -158,13 +162,32 @@ class InventoryCardSelector(InventorySelector):
             or getattr(row, '_row_style', None) != (sp(18), dp(1))
         )
 
+    def restore_anchor(self, anchor):
+        positions = getattr(self, 'entry_positions', {})
+        index = positions.get(anchor[0]) if anchor is not None else None
+        if (
+            index is None
+            or index >= len(self.entries)
+            or self.entries[index][1] != anchor[0]
+        ):
+            return super().restore_anchor(anchor)
+        extent = max(0, len(self.entries) * self.stride - self.height)
+        self._anchor_extent = extent
+        self.scroll_y = (
+            1 - min(1, max(0, (index * self.stride + anchor[1]) / extent))
+            if extent
+            else 1
+        )
+
     def _geometry(self, *args):
         started = perf_counter()
         if getattr(self, '_pending_anchor', None) is None:
             self._pending_anchor = self.viewport_anchor()
         style = (self.width, sp(18), dp(1))
         key = (style, self.entries)
-        if self._card_geometry != key and self.width > dp(100):
+        if (
+            self._changed_card_ids is not None or self._card_geometry != key
+        ) and self.width > dp(100):
             if self._fonts_key != style:
                 self._fonts = {
                     name: CoreLabel(font_name='NTEText', font_size=sp(size), bold=bold)
@@ -211,12 +234,25 @@ class InventoryCardSelector(InventorySelector):
                 return height
 
             before = self._height_cache.misses
+            incremental = (
+                self._changed_card_ids is not None
+                and self._active_height_style == style
+            )
             heights = []
             if self._active_height_style != style:
                 self._active_card_heights = {}
                 self._active_height_style = style
-            active_heights = {}
-            for identifier, data in self.cards.items():
+            active_heights = self._active_card_heights if incremental else {}
+            items = (
+                (
+                    (identifier, self.cards[identifier])
+                    for identifier in self._changed_card_ids
+                    if identifier in self.cards
+                )
+                if incremental
+                else self.cards.items()
+            )
+            for identifier, data in items:
                 version = self.card_versions.get(identifier)
                 previous = self._active_card_heights.get(identifier)
                 if (
@@ -250,9 +286,28 @@ class InventoryCardSelector(InventorySelector):
             measured = self._height_cache.misses - before
             self.measurement_stats = {
                 'cards_measured': measured,
-                'cards_reused': len(heights) - measured,
+                'cards_reused': len(self.cards) - measured,
             }
-            self.stride = max(dp(144), max(heights, default=dp(144))) + dp(4)
+            if incremental:
+                self._height_index.update(
+                    {
+                        identifier: active_heights[identifier][1]
+                        for identifier in self._changed_card_ids
+                        if identifier in active_heights
+                    }
+                )
+            else:
+                self._height_index.replace(
+                    {
+                        identifier: value[1]
+                        for identifier, value in active_heights.items()
+                    }
+                )
+                # Non-versioned inventory cards also need their measured heights.
+                if len(active_heights) != len(self.cards):
+                    self._height_index.replace(dict(zip(self.cards, heights)))
+            self._changed_card_ids = None
+            self.stride = max(dp(144), self._height_index.maximum(dp(144))) + dp(4)
             self._card_geometry = key
         super()._geometry(*args)
         if self.performance is not None:

@@ -190,3 +190,54 @@ def test_windows_console_targets_controller_plan_button():
     assert references and all(
         isinstance(n.value, ast.Name) and n.value.id == 'con' for n in references
     )
+
+
+def test_frozen_object_comparison_uses_reference_effect_not_constant_live_count():
+    from copy import deepcopy
+    import pytest
+
+    root = Path(__file__).parents[1]
+    tree = ast.parse((root / 'ci/phase2d5e/android.py').read_text(encoding='utf-8'))
+    function = next(
+        n
+        for n in tree.body
+        if isinstance(n, ast.FunctionDef) and n.name == 'check_trial_pair'
+    )
+    phase = {
+        'enabled': True,
+        'mode': 'FREEZE',
+        'pause_owned': False,
+        'freeze_owned': True,
+        'deferred_gestures': 0,
+        'idle_collections': 1,
+        'freeze_calls': 1,
+        'frozen_objects': 76734,
+    }
+    trial = {
+        'before': deepcopy(phase),
+        'during': deepcopy(phase),
+        'after': deepcopy(phase),
+    }
+    trial['after_touch_release'] = {
+        **phase,
+        'automatic_gc_paused': False,
+        'automatic_gc_enabled': True,
+    }
+    trial['during']['frozen_objects'] -= 20
+    trial['after']['frozen_objects'] -= 20
+    scope = {}
+    exec(
+        compile(
+            ast.Module(body=[function], type_ignores=[]), '<gc-pair-oracle>', 'exec'
+        ),
+        scope,
+    )
+    pair = [deepcopy(trial), deepcopy(trial)]
+    assert scope['check_trial_pair'](pair)
+    pair[1]['after']['frozen_objects'] -= 1
+    with pytest.raises(AssertionError, match='Different foreign frozen-object effects'):
+        scope['check_trial_pair'](pair)
+    pair = [deepcopy(trial), deepcopy(trial)]
+    pair[1]['after']['freeze_calls'] += 1
+    with pytest.raises(AssertionError):
+        scope['check_trial_pair'](pair)

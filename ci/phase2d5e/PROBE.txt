@@ -20,3 +20,5 @@ Normalize only fresh deferred rectangle points; keep observed mesh authoritative
 Build the fresh board in an offscreen framebuffer; compare untouched observed geometry.
 Validate actual fresh-reference rendering in the isolated Windows observer.
 Legacy two-tab probe accepts only the expected explicit comparison-save rejection and unchanged draft/database.
+
+E04 localized legacy-button wrapping GREEN: unchanged observer bytes, actual full-text bounds, original font/action and52dp minimum.

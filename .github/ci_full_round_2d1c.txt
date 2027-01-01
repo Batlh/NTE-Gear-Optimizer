@@ -7,3 +7,5 @@ Phase 2D-5e complete common-commit final round: E01/E02/E03/E04/E05, unchanged f
 Phase 2D-5e corrected common-commit final round: legacy browser probes now assert explicit stale-save rejection, unchanged draft/database and truthful quota warning. Product runtime unchanged from the first round. Every required suite and delivered package binds to this new head; earlier round retained only as history.
 
 Phase 2D-5e final common round after mechanically proven narrow legacy-button wrapping. All suites and delivered packages bind to this head; no composite evidence. Original font, action and minimum height preserved.
+
+Phase 2D-5e final common round with causal real-GC scope audit: positive real builtin getter witnesses, exact zero foreign mutators, original state/counter/threshold/DOWN/UP checks retained. No numerical tolerance, optimizer unchanged. All proof and packages from this head.

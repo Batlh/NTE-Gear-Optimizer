@@ -192,7 +192,7 @@ def test_windows_console_targets_controller_plan_button():
     )
 
 
-def test_frozen_object_comparison_uses_reference_effect_not_constant_live_count():
+def test_foreign_gc_comparison_uses_real_scope_trace_not_process_population_delta():
     from copy import deepcopy
     import pytest
 
@@ -205,6 +205,7 @@ def test_frozen_object_comparison_uses_reference_effect_not_constant_live_count(
     )
     phase = {
         'enabled': True,
+        'threshold': [2000, 10, 0],
         'mode': 'FREEZE',
         'pause_owned': False,
         'freeze_owned': True,
@@ -217,6 +218,16 @@ def test_frozen_object_comparison_uses_reference_effect_not_constant_live_count(
         'before': deepcopy(phase),
         'during': deepcopy(phase),
         'after': deepcopy(phase),
+        'optimized': True,
+        'scope_entered': {'owned': False, 'promoted': False},
+        'scope_after': {'owned': False, 'promoted': False},
+        'scope_api_events': [],
+        'scope_api_real': True,
+        'scope_trace_complete': True,
+        'scope_api_reads': [
+            {'operation': name, 'real_builtin': True, 'module': 'gc', 'thread': 1}
+            for name in ['get_threshold', 'isenabled', 'get_freeze_count']
+        ],
     }
     trial['after_touch_release'] = {
         **phase,
@@ -234,10 +245,52 @@ def test_frozen_object_comparison_uses_reference_effect_not_constant_live_count(
     )
     pair = [deepcopy(trial), deepcopy(trial)]
     assert scope['check_trial_pair'](pair)
-    pair[1]['after']['frozen_objects'] -= 1
-    with pytest.raises(AssertionError, match='Different foreign frozen-object effects'):
-        scope['check_trial_pair'](pair)
-    pair = [deepcopy(trial), deepcopy(trial)]
-    pair[1]['after']['freeze_calls'] += 1
-    with pytest.raises(AssertionError):
-        scope['check_trial_pair'](pair)
+    # Independent processes may lose different naturally refcounted objects.
+    # This never excuses a mutator: even a net-zero operation must be rejected.
+    pair[1]['after']['frozen_objects'] -= 3
+    assert scope['check_trial_pair'](pair)
+    mutations = [
+        (
+            'scope_api_events',
+            [
+                {
+                    'operation': 'set_threshold',
+                    'args': [2000, 10, 0],
+                    'real_builtin': True,
+                    'module': 'gc',
+                }
+            ],
+        ),
+        (
+            'scope_api_events',
+            [
+                {'operation': 'unfreeze', 'real_builtin': True, 'module': 'gc'},
+                {'operation': 'freeze', 'real_builtin': True, 'module': 'gc'},
+            ],
+        ),
+        ('scope_trace_complete', False),
+        ('scope_api_real', False),
+        ('scope_api_reads', []),
+        (
+            'scope_api_reads',
+            [{'operation': 'get_threshold', 'real_builtin': False, 'module': 'gc'}],
+        ),
+        ('scope_entered', {'owned': True, 'promoted': False}),
+        ('scope_after', {'owned': False, 'promoted': True}),
+    ]
+    for key, value in mutations:
+        bad = [deepcopy(trial), deepcopy(trial)]
+        bad[1][key] = value
+        with pytest.raises(AssertionError):
+            scope['check_trial_pair'](bad)
+    for phase_name, key, value in [
+        ('after', 'freeze_calls', 2),
+        ('after', 'threshold', [0, 10, 0]),
+        ('during', 'enabled', False),
+        ('during', 'frozen_objects', 0),
+        ('after_touch_release', 'automatic_gc_enabled', False),
+    ]:
+        bad = [deepcopy(trial), deepcopy(trial)]
+        bad[1][phase_name][key] = value
+        with pytest.raises(AssertionError):
+            scope['check_trial_pair'](bad)

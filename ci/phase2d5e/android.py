@@ -182,20 +182,49 @@ def check_trial_pair(pair):
         'idle_collections',
         'freeze_calls',
     )
+    for trial in pair:
+        assert trial['scope_trace_complete'] is True, 'Missing completed GC scope trace'
+        assert trial['scope_api_real'] is True, 'GC scope trace is not a real API delegate'
+        assert all(
+            event.get('real_builtin') is True and event.get('module') == 'gc'
+            for event in trial['scope_api_events']
+        ), 'Non-real GC mutator observation'
+        reads = trial['scope_api_reads']
+        assert reads and all(
+            r['real_builtin'] is True and r['module'] == 'gc' for r in reads
+        ), 'Missing real GC getter witness'
+        required = {'get_threshold', 'isenabled'} if trial['optimized'] else {'get_threshold'}
+        if trial['optimized'] and trial['before']['enabled'] and trial['before']['threshold'][0]:
+            required.add('get_freeze_count')
+        assert required <= {r['operation'] for r in reads}, 'Incomplete GC getter witness'
     for phase in ('during', 'after'):
         assert {k: pair[0][phase][k] for k in keys} == {
             k: pair[1][phase][k] for k in keys
         }, (phase, pair)
-        deltas = [
-            trial[phase]['frozen_objects'] - trial['before']['frozen_objects']
-            for trial in pair
-        ]
-        assert deltas[0] == deltas[1], (
-            'Different foreign frozen-object effects',
-            phase,
-            deltas,
-            pair,
-        )
+        for trial in pair:
+            if phase == 'during' and trial['optimized'] and trial['scope_entered']['owned']:
+                assert trial['before']['mode'] == 'BASE'
+                assert trial[phase]['threshold'] == [0, *trial['before']['threshold'][1:]], (
+                    'Owned collection deferral threshold differs', phase, trial
+                )
+            else:
+                assert trial[phase]['threshold'] == trial['before']['threshold'], (
+                    'GC threshold was not preserved or restored', phase, trial
+                )
+            # Foreign ownership must remain untouched. Count changes from
+            # refcounting in two fresh processes are observations, not causal
+            # evidence of this scope's actions. Require the exact real API
+            # mutation trace as well as policy state and positive frozen stock.
+            if trial['before']['mode'] != 'BASE' or trial['before']['frozen_objects']:
+                assert trial['scope_api_events'] == [], (
+                    'Scope mutated foreign GC state', trial
+                )
+                assert trial['scope_entered'] == {'owned': False, 'promoted': False}
+                assert trial['scope_after'] == {'owned': False, 'promoted': False}
+            if trial['before']['frozen_objects']:
+                assert trial[phase]['frozen_objects'] > 0, (
+                    'Foreign frozen population disappeared', phase, trial
+                )
     release_keys = (
         'mode',
         'automatic_gc_paused',
@@ -422,6 +451,7 @@ try:
                     lambda s: (
                         s['performance_probe'].get('gc_load_trial', {}).get('after')
                         is not None
+                        and s['performance_probe'].get('gc_load_trial', {}).get('scope_trace_complete') is True
                     ),
                     'Checked-page scope restored',
                 )

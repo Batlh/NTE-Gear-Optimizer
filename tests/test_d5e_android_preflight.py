@@ -86,3 +86,45 @@ def test_visible_row_helper_returns_point_and_state_not_two_coordinates():
         and n.value.func.id == 'visible_point'
     )
     assert ast.unparse(assignment.targets[0]) == '(start, s)'
+
+
+def test_android_oracle_compares_labels_by_record_identifier():
+    from types import SimpleNamespace
+
+    root = Path(__file__).parents[1]
+    tree = ast.parse((root / 'ci/phase2d5e/android.py').read_text(encoding='utf-8'))
+    function = next(
+        n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == 'oracle'
+    )
+    state = {
+        'console': {
+            'plan': {'placements': []},
+            'selected': None,
+            'rows': [{'id': 'synthetic', 'name': 'Expected row'}],
+        },
+        'console_drawn': {
+            'rows': [{'id': 'synthetic', 'parts': {'title': 'Expected row'}}],
+            'footer': 'Geleert',
+        },
+    }
+    scope = {
+        'ui': SimpleNamespace(fresh=lambda: state),
+        'C': SimpleNamespace(module_rows=lambda *args: []),
+        'records': [],
+        'catalog': {},
+        'uncached': lambda *args: (
+            [('Expected row', 'synthetic')],
+            {'synthetic': {'title': 'Expected row'}},
+        ),
+        'card_parts': lambda card: card,
+        'checks': [],
+        'capture': lambda name: None,
+    }
+    exec(
+        compile(
+            ast.Module(body=[function], type_ignores=[]), '<android-oracle>', 'exec'
+        ),
+        scope,
+    )
+    scope['oracle']('CLEARED_FIXTURE')
+    assert scope['checks'][0]['status'] == 'PASS'

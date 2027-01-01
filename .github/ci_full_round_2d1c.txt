@@ -5,3 +5,5 @@ Phase 2D-5d complete common-commit regression after proven D01 confirmed-name or
 Phase 2D-5e complete common-commit final round: E01/E02/E03/E04/E05, unchanged full native/core/web suites, exact end-commit artifacts. No composite evidence, publication or release approval.
 
 Phase 2D-5e corrected common-commit final round: legacy browser probes now assert explicit stale-save rejection, unchanged draft/database and truthful quota warning. Product runtime unchanged from the first round. Every required suite and delivered package binds to this new head; earlier round retained only as history.
+
+Phase 2D-5e final common round after mechanically proven narrow legacy-button wrapping. All suites and delivered packages bind to this head; no composite evidence. Original font, action and minimum height preserved.

@@ -872,10 +872,19 @@ try:
             blocked_page.get_by_role('button', name='Konsole', exact=True).click()
             blocked_page.get_by_role('button', name='Neuer Plan', exact=True).click()
             blocked_page.locator('#console-grid').wait_for()
-            assert (
-                'Bitte als JSON sichern'
-                in blocked_page.locator('#storage-status').inner_text()
+            blocked_notice = blocked_page.locator('#storage-status').inner_text()
+            (ns['out'] / (browser_name + '_blocked_storage_notice.json')).write_text(
+                json.dumps({'notice': blocked_notice}, ensure_ascii=False, indent=2)
+                + '\n',
+                encoding='utf-8',
+                newline='\n',
             )
+            # E02 makes the failed write explicit; the permanent footer still
+            # offers JSON as the backup. Never accept a false storage success.
+            assert 'Nicht gespeichert. Deine Eingaben sind noch da.' in blocked_notice
+            assert 'Synthetic quota fixture' in blocked_notice
+            assert 'JSON' in blocked_notice
+            assert 'Lokal gespeichert.' not in blocked_notice
             exported_blocked = blocked_page.evaluate(
                 "async()=>{const s=await window.__nte_rpc({op:'store_console_export'});return s.payload.files;}"
             )

@@ -4,6 +4,16 @@ from pathlib import Path
 import hashlib, json, os, subprocess, sys, time, traceback, shlex
 
 assert os.environ.get('GITHUB_ACTIONS') == 'true'
+SCOPE = os.environ.get('NTE_D5E_ANDROID_SCOPE', 'all')
+assert SCOPE in ('all', 'console-and-held-gc')
+if os.environ.get('GITHUB_EVENT_PATH'):
+    event = json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_bytes())
+    if (
+        (event.get('head_commit') or {})
+        .get('message', '')
+        .startswith('Phase 2D-5e final:')
+    ):
+        assert SCOPE == 'all', 'Final Android evidence must be complete'
 sys.path[:0] = ['src', 'tests', 'tools']
 source = Path('tools/d1_console_android.py')
 raw = source.read_text(encoding='utf-8').split('\ntry:\n')[0]
@@ -62,7 +72,7 @@ def oracle(name):
     draw = s['console_drawn']
     rows = C.module_rows(con['plan'], records, (), None, None)
     entries, cards = uncached(rows, catalog, records, (), con['plan'], con['selected'])
-    expected = dict(entries)
+    expected = {identifier: text for text, identifier in entries}
     for row in con['rows']:
         assert row['name'] == expected[row['id']], (name, row['id'], 'row text')
     for row in draw['rows']:
@@ -190,85 +200,98 @@ try:
                 check=True,
             )
     launch()
-    labels('empty')
-    ui.choose('Charakter', 'AKANE')
-    labels('character')
-    s = ui.fresh()
-    if s['ark_filter']['toggle_rect']:
-        tap(s['ark_filter']['toggle_rect'], s, 'All Arks')
-    # Fixed catalog source, no game-rule inference; mismatch is only a warning.
-    from nte_gear_optimizer_app.ark_types import (
-        load_character_ark_types,
-        character_type,
-        selection_warning,
-    )
-
-    expected = character_type('AKANE', load_character_ark_types(), 'Akane')
-    wanted = next(
-        a['ArkID']
-        for a in catalog['Arks']
-        if selection_warning(catalog['Arks'], a['ArkID'], expected)
-    )
-    ui.choose('Ark', 'ARK_E8_Q')
-    labels('ark_without_level')
-    key = 'level:ArkLevel'
-    rect, s = ui.reach(lambda s: s['inputs'][key]['rect'], lambda s: s['page_scroll'])
-    ui.tap(rect, s)
-    wait(lambda s: s['inputs'][key]['focus'], 'Actual level editor focused')
-    ui.adb('shell', 'input', 'text', '80')
-    s = wait(lambda s: s['inputs'][key]['text'] == '80', 'Actual Android text80')
-    from nte_gear_optimizer_app.ark_values_display import ark_values
-
-    expected_text = ark_values(catalog, 'ARK_E8_Q', '80')
-    assert expected_text and any(x['text'] == expected_text for x in s['page_labels'])
-    labels('ark_level80')
-    ui.adb('shell', 'input', 'keyevent', '4')
-    ui.choose('Ark', wanted)
-    labels('mismatch')
-    counts = []
-    for i in range(20):
-        ui.choose('Charakter', None if i % 2 == 0 else 'AKANE')
+    if SCOPE == 'all':
+        labels('empty')
+        ui.choose('Charakter', 'AKANE')
+        labels('character')
         s = ui.fresh()
-        counts.append(s['ark_values_bindings'])
-        labels('character_switch_' + str(i))
-    assert len(set(counts)) == 1, counts
-    ui.choose('Ark', None)
-    labels('remove_ark')
-    ui.choose('Charakter', None)
-    labels('remove_character')
-    from nte_gear_optimizer_app import texts as T
+        if s['ark_filter']['toggle_rect']:
+            tap(s['ark_filter']['toggle_rect'], s, 'All Arks')
+        # Fixed catalog source, no game-rule inference; mismatch is only a warning.
+        from nte_gear_optimizer_app.ark_types import (
+            load_character_ark_types,
+            character_type,
+            selection_warning,
+        )
 
-    ui.choose(T.UI['type'], 'DAMAGE')
-    ui.choose(T.UI['scale'], 'ANG')
-    for step in (1, 2, 3):
-        s = ui.fresh()
-        tap(s['next'], s, 'Next')
-        wait(lambda s: s['step'] == step, 'Actual step button')
-        labels('step_' + str(step))
-    for step in (2, 1, 0):
-        s = ui.fresh()
-        tap(s['back'], s, 'Previous')
-        wait(lambda s: s['step'] == step, 'Actual back button')
-        labels('back_' + str(step))
-    settings()
-    action('Inventar')
-    wait(
-        lambda s: s['inventory']['record_count'] == len(records),
-        'Synthetic inventory ready',
-        90,
-    )
-    intent('--ez', 'nte_ci_inventory_gc_check', 'true')
-    s = wait(
-        lambda q: q['performance_probe'].get('inventory_gc_check') is not None,
-        'Actual Android GC contract result',
-        90,
-    )
-    result = s['performance_probe']['inventory_gc_check']
-    assert result['status'] == 'PASS', result
-    assert result['python_version'].startswith('3.14.2'), result['python_version']
-    checks.append(
-        {'test': 'E03_ANDROID_02_03_04_07', 'status': 'PASS', 'result': result}
-    )
+        expected = character_type('AKANE', load_character_ark_types(), 'Akane')
+        wanted = next(
+            a['ArkID']
+            for a in catalog['Arks']
+            if selection_warning(catalog['Arks'], a['ArkID'], expected)
+        )
+        ui.choose('Ark', 'ARK_E8_Q')
+        labels('ark_without_level')
+        key = 'level:ArkLevel'
+        rect, s = ui.reach(
+            lambda s: s['inputs'][key]['rect'], lambda s: s['page_scroll']
+        )
+        ui.tap(rect, s)
+        wait(lambda s: s['inputs'][key]['focus'], 'Actual level editor focused')
+        ui.adb('shell', 'input', 'text', '80')
+        s = wait(lambda s: s['inputs'][key]['text'] == '80', 'Actual Android text80')
+        from nte_gear_optimizer_app.ark_values_display import ark_values
+
+        expected_text = ark_values(catalog, 'ARK_E8_Q', '80')
+        assert expected_text and any(
+            x['text'] == expected_text for x in s['page_labels']
+        )
+        labels('ark_level80')
+        ui.adb('shell', 'input', 'keyevent', '4')
+        ui.choose('Ark', wanted)
+        labels('mismatch')
+        counts = []
+        for i in range(20):
+            ui.choose('Charakter', None if i % 2 == 0 else 'AKANE')
+            s = ui.fresh()
+            counts.append(s['ark_values_bindings'])
+            labels('character_switch_' + str(i))
+        assert len(set(counts)) == 1, counts
+        ui.choose('Ark', None)
+        labels('remove_ark')
+        ui.choose('Charakter', None)
+        labels('remove_character')
+        from nte_gear_optimizer_app import texts as T
+
+        ui.choose(T.UI['type'], 'DAMAGE')
+        ui.choose(T.UI['scale'], 'ANG')
+        for step in (1, 2, 3):
+            s = ui.fresh()
+            tap(s['next'], s, 'Next')
+            wait(lambda s: s['step'] == step, 'Actual step button')
+            labels('step_' + str(step))
+        for step in (2, 1, 0):
+            s = ui.fresh()
+            tap(s['back'], s, 'Previous')
+            wait(lambda s: s['step'] == step, 'Actual back button')
+            labels('back_' + str(step))
+        settings()
+        action('Inventar')
+        wait(
+            lambda s: s['inventory']['record_count'] == len(records),
+            'Synthetic inventory ready',
+            90,
+        )
+        intent('--ez', 'nte_ci_inventory_gc_check', 'true')
+        s = wait(
+            lambda q: q['performance_probe'].get('inventory_gc_check') is not None,
+            'Actual Android GC contract result',
+            90,
+        )
+        result = s['performance_probe']['inventory_gc_check']
+        assert result['status'] == 'PASS', result
+        assert result['python_version'].startswith('3.14.2'), result['python_version']
+        checks.append(
+            {'test': 'E03_ANDROID_02_03_04_07', 'status': 'PASS', 'result': result}
+        )
+    else:
+        settings()
+        action('Inventar')
+        wait(
+            lambda s: s['inventory']['record_count'] == len(records),
+            'Tail inventory ready',
+            90,
+        )
     action('Konsole planen')
     wait(lambda s: s.get('console') and s['console']['rows'], 'Console ready')
     place_one()
@@ -356,6 +379,14 @@ try:
             assert trial['before']['freeze_owned'] == trial['after']['freeze_owned']
             assert trial['before']['frozen_objects'] == trial['after']['frozen_objects']
             pair.append(trial)
+            (ui.out / 'GC_TRIAL_PROGRESS.json').write_text(
+                json.dumps(
+                    {'mode': mode, 'pair': pair, 'completed_modes': trials}, indent=2
+                )
+                + '\n',
+                encoding='utf-8',
+                newline='\n',
+            )
         keys = (
             'enabled',
             'mode',
@@ -389,6 +420,8 @@ finally:
         json.dumps(
             {
                 'status': 'FAIL' if failure else 'PASS',
+                'scope': SCOPE,
+                'scope_is_complete': SCOPE == 'all',
                 'failure': failure,
                 'checks': checks,
                 'test_sha256': hashlib.sha256(Path(__file__).read_bytes())
@@ -401,6 +434,12 @@ finally:
         encoding='utf-8',
         newline='\n',
     )
+    try:
+        (ui.out / 'LAST_STATE.json').write_text(
+            json.dumps(ui.state(), indent=2) + '\n', encoding='utf-8', newline='\n'
+        )
+    except Exception:
+        pass
     try:
         (ui.out / 'app.log').write_text(ui.app_logs(), encoding='utf-8', newline='\n')
     except Exception:

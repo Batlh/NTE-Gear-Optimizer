@@ -42,9 +42,10 @@ class Probe(Base):
         prep.tick = observed
         started = perf_counter()
         prep.start(stock, self.vm.catalog, 'de')
+        assert len(prep.records) == 700  # ASSIGNMENT rows intentionally have no card.
         try:
             yield from self.wait(
-                lambda: prep.cursor == len(stock),
+                lambda: prep.cursor == len(prep.records),
                 'Optional preparation completes without hiding any row',
                 5,
             )
@@ -118,6 +119,7 @@ class Probe(Base):
             == 'Der vorherige Vergleich ist gespeichert als „Synthetic later“.'
         )
         assert self.scroll.scroll_y == 1
+        assert 'Synthetic later' not in json.dumps(self.debug.journal.events())
         assert json.dumps(store.records, sort_keys=True) == before
         self.evidence.append(
             {
@@ -145,6 +147,90 @@ class Probe(Base):
         self.evidence.append(
             {'case': 'D01_EMPTY_NO_QUESTION_NO_HINT', 'status': 'PASS'}
         )
+
+        # Exercise cancellation through actual OS clicks; test setup only uses model/store APIs.
+        from nte_gear_optimizer_app.comparison_storage import restore, canonical
+        from nte_gear_optimizer_app.viewmodel import ComparisonViewModel
+
+        restore(self.vm, snapshot(ComparisonViewModel(self.vm.catalog)))
+        self.vm.choose_character('AKANE')
+        self.vm.choose_ark('ARK_E8_Q')
+        self.vm.ark_level = '80'
+        self.vm.step = 2
+        self.render()
+        self.persistence.completed_change()
+        self.persistence.flush()
+        yield 0.2
+        draft = snapshot(self.vm)
+        named = canonical(store.records)
+        for cancel in ('button', 'outside'):
+            self.click(self.settings_button)
+            yield from self.wait(
+                lambda: self.active_debug and 'Neuer Vergleich' in self.active_debug[1],
+                'Settings for cancellation',
+            )
+            yield from self.action_named('Neuer Vergleich')
+            yield from self.wait(
+                lambda: (
+                    self.active_debug
+                    and 'Ohne Speichern neu beginnen' in self.active_debug[1]
+                ),
+                'Unsaved draft asks before replacement',
+            )
+            if cancel == 'outside':
+                yield from self.tap_point(ns['Window'].width / 2, 2)
+                assert snapshot(self.vm) == draft and canonical(store.records) == named
+            yield from self.action_named('Abbrechen')
+            assert snapshot(self.vm) == draft and canonical(store.records) == named
+            assert store.current['state'] == draft
+            yield from self.action_named('Schließen')
+            self.evidence.append(
+                {'case': 'D01_CANCEL_' + cancel.upper(), 'status': 'PASS'}
+            )
+        # Invalid empty/long names must retain every input, then a valid save goes through the name field.
+        self.click(self.settings_button)
+        yield from self.wait(
+            lambda: self.active_debug and 'Neuer Vergleich' in self.active_debug[1],
+            'Settings before named save',
+        )
+        yield from self.action_named('Neuer Vergleich')
+        yield from self.action_named('Speichern und neu beginnen')
+        menu = self.settings_menu
+        for raw in ('', 'X' * 41):
+            field = menu.name_input
+            self.click(field)
+            yield from self.wait(lambda: field.focus, 'Name field focused by OS click')
+            yield from ns['ns']['paste'](field, raw)
+            yield from self.action_named('Speichern')
+            yield from self.wait(
+                lambda: menu.name_input is not field,
+                'Invalid name is rejected without reset',
+            )
+            assert snapshot(self.vm) == draft and canonical(store.records) == named
+            self.evidence.append(
+                {'case': 'D01_INVALID_NAME_' + str(len(raw)), 'status': 'PASS'}
+            )
+        field = menu.name_input
+        self.click(field)
+        yield from self.wait(
+            lambda: field.focus, 'Valid name field focused by OS click'
+        )
+        yield from ns['ns']['paste'](field, 'Synthetic new saved')
+        yield from self.action_named('Speichern')
+        yield from self.wait(
+            lambda: self.vm.character_id is None and self.vm.step == 0,
+            'Successful named save then fresh comparison',
+        )
+        yield 0.2
+        result = next(
+            row for row in store.records if row['name'] == 'Synthetic new saved'
+        )
+        assert result['state'] == draft
+        assert canonical([r for r in store.records if r['id'] != result['id']]) == named
+        assert self.scroll.scroll_y == 1
+        assert 'Synthetic new saved' in self.persistence_notice.text
+        self.evidence.append({'case': 'D01_REAL_NAME_SAVE_THEN_NEW', 'status': 'PASS'})
+        self.root.export_to_png(str(out / 'named_save_new.png'))
 
 
 app = Probe()

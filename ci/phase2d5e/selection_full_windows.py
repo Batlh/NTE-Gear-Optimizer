@@ -31,12 +31,20 @@ class Probe(Base):
                     'text': widget.text,
                     'opacity': widget.opacity,
                     'height': widget.height,
+                    'width': widget.width,
+                    'font_size': widget.font_size,
+                    'text_size': list(widget.text_size),
                     'texture': list(widget.texture_size),
                     'pos': list(widget.pos),
                 }
             )
             if widget.opacity <= 0 or widget.height <= 0 or widget.texture_size[1] <= 0:
                 self.failures.append({'case': case, 'hidden': measured[-1]})
+            if widget.text == 'Alte Daten ansehen (ungeprüft)' and (
+                widget.texture_size[0] > widget.width
+                or widget.texture_size[1] > widget.height
+            ):
+                self.failures.append({'case': case, 'clipped_control': measured[-1]})
         self.samples.append(
             {
                 'case': case,
@@ -45,7 +53,12 @@ class Probe(Base):
                 'font_readback': Metrics.fontscale,
             }
         )
-        self.root.export_to_png(str(OUT / f'{case}_font_{FONT}.png'))
+        image = OUT / f'{case}_font_{FONT}.png'
+        self.root.export_to_png(str(image))
+        self.samples[-1]['image'] = str(image)
+        self.samples[-1]['image_sha256'] = (
+            hashlib.sha256(image.read_bytes()).hexdigest().upper()
+        )
 
     def scenarios(self):
         OUT.mkdir(parents=True, exist_ok=True)

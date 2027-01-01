@@ -113,6 +113,8 @@ class Probe(Base):
                         con.plan,
                         self.inventory_menu.store.records,
                         self.inventory_menu.store.archived,
+                        con.shape_filter,
+                        con.type_filter,
                     )
                     if not C.placement(con.plan, r['record']['id']) and r['fits']
                 ),
@@ -183,10 +185,24 @@ class Probe(Base):
         yield from self.place_one()
         yield from self.clear()
         self.oracle('CLEARED_ONE')
+        self.click(self.plan_button)
+        yield 0.2
+        yield from self.action('Zurück zum Inventar')
+        yield from self.action('Konsole planen')
+        yield 0.3
+        self.oracle('REENTER_AFTER_ONE')
         for i in range(10):
             if not (yield from self.place_one(drag=True)):
                 break
         assert con.plan['placements'], 'Drag fixture did not place a module'
+        assert not any(
+            row['fits'] and not C.placement(con.plan, row['record']['id'])
+            for row in C.module_rows(
+                con.plan,
+                self.inventory_menu.store.records,
+                self.inventory_menu.store.archived,
+            )
+        ), 'Drag fixture stopped while another module still fits'
         yield from self.clear()
         self.oracle('CLEARED_DRAG')
         self.click(con.plan_button)
@@ -195,6 +211,11 @@ class Probe(Base):
         yield from self.action('Konsole planen')
         yield 0.3
         self.oracle('REENTER_AFTER_CLEAR')
+        yield from self.place_one()
+        placed = con.plan['placements'][-1]['item_id']
+        con.remove(placed)
+        yield 0.3
+        self.oracle('PLACE_REMOVE_AFTER_DRAG_CLEAR')
         if hasattr(self, 'extra_scenarios'):
             yield from self.extra_scenarios()
         result = {

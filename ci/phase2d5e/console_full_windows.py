@@ -3,6 +3,7 @@
 from pathlib import Path
 from copy import deepcopy
 from random import Random
+from collections import Counter
 import hashlib, json, os, sys
 
 assert os.environ.get('GITHUB_ACTIONS') == 'true' and sys.platform == 'win32'
@@ -11,6 +12,7 @@ raw = source.read_text(encoding='utf-8').split('\napp = Probe()')[0]
 ns = {'__file__': str(source), '__name__': '_e01_full_helpers'}
 exec(compile(raw, str(source), 'exec'), ns)
 Base = ns['Probe']
+Window = ns['ns']['Window']
 ROOT = ns['ROOT']
 OUT = ns['OUT']
 C = ns['C']
@@ -209,6 +211,21 @@ class Probe(Base):
         con.copy_plan()
         yield from self.settle()
         self.oracle('COPY_PLAN')
+        copied_id = con.plan['id']
+        yield from self.wait(
+            lambda: all(f.done() for f in self.persistence.futures), 'Copied plan saved'
+        )
+        con.confirm_delete()
+        yield 0.2
+        yield from self.action('Löschen bestätigen')
+        yield from self.wait(
+            lambda: (
+                con.plan['id'] != copied_id
+                and all(p['id'] != copied_id for p in con.store.plans)
+            ),
+            'Copied plan deleted',
+        )
+        self.oracle('DELETE_OTHER_PLAN')
         con.plan = deepcopy(old)
         con.show()
         yield from self.settle()
@@ -240,6 +257,17 @@ class Probe(Base):
         con.show()
         yield from self.settle()
         self.oracle('MASK_BACK')
+        for character in ('ADLER', 'AKANE'):
+            selector = self.inventory_menu.select
+            try:
+                self.inventory_menu.select = lambda title, entries, chosen, **kw: (
+                    chosen(character)
+                )
+                con.choose_character()
+            finally:
+                self.inventory_menu.select = selector
+            yield from self.settle()
+            self.oracle('CHARACTER_' + character)
         # Case 8: archived, edited, then freshly loaded inventory objects.
         target = next(r for r in store.records if r['record_type'] == 'MODULE')
         store.archive(target['id'])
@@ -286,6 +314,7 @@ class Probe(Base):
             con.store.put = original_put
         # Three mixed fixed sequences. Direct handlers exercise the UI/cache;
         # real pointer-only cases 1-3 are already run by the base scenario.
+        self.random_coverage = {}
         for seed in (205501, 205502, 205503):
             rng = Random(seed)
             con.plan = C.new_plan('AKANE')
@@ -294,8 +323,12 @@ class Probe(Base):
             con.notice = ''
             con.show()
             yield from self.settle()
+            earlier = [deepcopy(con.plan)]
+            coverage = Counter()
             for step in range(500):
-                choice = rng.randrange(9)
+                choice = rng.randrange(21)
+                if step % 50 in (0, 1, 2):
+                    choice = step % 50
                 if step % 10 == 9:
                     con.plan['placements'] = []
                     con.selected = None
@@ -303,6 +336,13 @@ class Probe(Base):
                     con._placement_changed = False
                     con.show()
                     action = 'CLEAR'
+                elif choice in (0, 1) and step % 50 in (0, 1):
+                    if step % 50 == 0:
+                        con.shape_filter = con.type_filter = None
+                        con.show()
+                        yield from self.settle()
+                    yield from self.place_one(drag=choice == 1)
+                    action = 'PHYSICAL_DRAG' if choice else 'PHYSICAL_TAP'
                 elif choice in (0, 1):
                     possible = [
                         r
@@ -344,11 +384,114 @@ class Probe(Base):
                     con._placement_changed = False
                     con.show()
                     action = 'MASK'
+                elif choice == 9:
+                    module = rng.choice(
+                        [r for r in store.records if r['record_type'] == 'MODULE']
+                    )
+                    if module['id'] in store.archived:
+                        store.restore(module['id'])
+                    else:
+                        store.archive(module['id'])
+                    con.show()
+                    action = 'ARCHIVE_RESTORE'
+                elif choice == 10:
+                    module = deepcopy(
+                        rng.choice(
+                            [r for r in store.records if r['record_type'] == 'MODULE']
+                        )
+                    )
+                    node = module['main_stats']['STAT_ATK']['value']
+                    node['value'] = str(int(node['value']) + 1)
+                    store.put(seal(module), edited=True)
+                    con.show()
+                    action = 'EDIT'
+                elif choice == 11:
+                    store = InventoryStore(
+                        self.user_data_dir, self.vm.catalog, 'SYNTHETIC'
+                    ).load()
+                    self.inventory_menu.store = store
+                    con.show()
+                    action = 'RELOAD'
+                elif choice in (12, 13):
+                    earlier.append(deepcopy(con.plan))
+                    (con.create_plan if choice == 12 else con.copy_plan)()
+                    action = 'NEW_PLAN' if choice == 12 else 'COPY_PLAN'
+                elif choice == 14:
+                    con.plan = deepcopy(rng.choice(earlier))
+                    con.selected = None
+                    con._placement_changed = False
+                    con.show()
+                    action = 'RETURN_EARLIER_PLAN'
+                elif choice == 15:
+                    yield from self.wait(
+                        lambda: all(f.done() for f in self.persistence.futures),
+                        'Before delete',
+                    )
+                    old_id = con.plan['id']
+                    con.confirm_delete()
+                    yield 0.05
+                    yield from self.action('Löschen bestätigen')
+                    yield from self.wait(
+                        lambda: (
+                            con.plan['id'] != old_id
+                            and all(p['id'] != old_id for p in con.store.plans)
+                        ),
+                        'Random delete completed',
+                    )
+                    action = 'DELETE_PLAN'
+                elif choice == 16:
+                    before = deepcopy(con.plan)
+                    con.confirm_clear()
+                    yield 0.05
+                    yield from self.action('Abbrechen')
+                    assert con.plan == before
+                    action = 'CANCEL_CLEAR'
+                elif choice == 17:
+                    yield from self.wait(
+                        lambda: all(f.done() for f in self.persistence.futures),
+                        'Before failed save',
+                    )
+                    original_put = con.store.put
+                    con.notice = ''
+                    con.store.put = fail
+                    try:
+                        con.save()
+                        yield from self.wait(
+                            lambda: 'nicht gesichert' in con.notice,
+                            'Random save failure shown',
+                        )
+                        con.show()
+                    finally:
+                        con.store.put = original_put
+                    action = 'SAVE_FAILURE'
+                elif choice == 18:
+                    Window.size = (rng.choice([320, 411, 500]), 860)
+                    con.show()
+                    yield 0.15
+                    action = 'RESIZE'
+                elif choice == 19:
+                    con.set_filter(
+                        'shape_filter',
+                        rng.choice([None] + list(C.geometry()['shapes'])),
+                    )
+                    action = 'SHAPE_FILTER'
+                elif choice == 20:
+                    character = rng.choice(['AKANE', 'ADLER', None])
+                    selector = self.inventory_menu.select
+                    try:
+                        self.inventory_menu.select = (
+                            lambda title, entries, chosen, **kw: chosen(character)
+                        )
+                        con.choose_character()
+                    finally:
+                        self.inventory_menu.select = selector
+                    action = 'CHARACTER'
                 else:
                     con._placement_changed = False
                     con.refresh()
                     con.selector.scroll_y = rng.random()
                     action = 'REFRESH_SCROLL'
+                coverage[action] += 1
                 yield from self.settle()
                 self.oracle(f'RANDOM_{seed}_{step}_{action}')
                 if step % 100 == 99:
@@ -367,6 +510,35 @@ class Probe(Base):
                         encoding='utf-8',
                         newline='\n',
                     )
+
+            required = {
+                'CLEAR',
+                'PHYSICAL_TAP',
+                'PHYSICAL_DRAG',
+                'ARCHIVE_RESTORE',
+                'EDIT',
+                'RELOAD',
+                'NEW_PLAN',
+                'COPY_PLAN',
+                'RETURN_EARLIER_PLAN',
+                'DELETE_PLAN',
+                'CANCEL_CLEAR',
+                'SAVE_FAILURE',
+                'RESIZE',
+                'SHAPE_FILTER',
+                'CHARACTER',
+                'REMOVE',
+                'FILTER',
+                'LANGUAGE',
+                'MASK',
+            }
+            assert required <= coverage.keys(), (seed, required - coverage.keys())
+            self.random_coverage[str(seed)] = dict(coverage)
+            (OUT / 'RANDOM_COVERAGE.json').write_text(
+                json.dumps(self.random_coverage, indent=2) + '\n',
+                encoding='utf-8',
+                newline='\n',
+            )
 
 
 app = Probe()

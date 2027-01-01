@@ -297,9 +297,25 @@ try:
     place_one()
     clear()
     oracle('CLEARED_ONE')
+    s = ui.fresh()
+    tap(s['console']['plan_actions'], s, 'Plan actions')
+    action('Zurück zum Inventar')
+    action('Konsole planen')
+    wait(
+        lambda s: s.get('console') and s['console']['rows'], 'Console reentry after one'
+    )
+    oracle('REENTER_AFTER_ONE')
     for _ in range(10):
         if not place_one(by_drag=True):
             break
+    s = ui.fresh()
+    assert s['console']['plan']['placements'], 'No physical drag placement'
+    assert not any(
+        C.possible_places(s['console']['plan'], r['id'], r['native_shape_id']['value'])
+        for r in records
+        if r['record_type'] == 'MODULE'
+        and r['id'] not in {p['item_id'] for p in s['console']['plan']['placements']}
+    ), 'Drag fixture stopped before no-fit'
     clear()
     oracle('CLEARED_DRAG')
     s = ui.fresh()

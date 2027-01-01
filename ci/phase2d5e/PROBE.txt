@@ -12,3 +12,4 @@ E02 case6 repair; E03 measurement waits for it; full native transition oracles.
 
 Unpack native row helper point/state; acknowledge held DOWN before release.
 Android tail only: label/id oracle mapping, preserve completed independent checks.
+Complete E01 contractual mixed actions, both reentries and explicit no-fit.

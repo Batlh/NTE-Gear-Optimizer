@@ -1,3 +1,4 @@
 2D-5e E04 same-byte ALT hosted RED probe, no full round.
 Retry source-bound ALT E04 probe after ZIP container mismatch.
 E04 GREEN, E01 native pair, E02 ALT persistence RED.
+E02 same-byte GREEN and corrected native list-drag pointer target.

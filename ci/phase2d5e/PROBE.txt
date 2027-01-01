@@ -6,3 +6,4 @@ Full E02 ALT/NEW sixteen-case matrix and native visible-row pointer retry.
 Full E02 matrix with acknowledged autosave fixture and independent observer setup.
 E02 case6 repair; E03 measurement waits for it; full native transition oracles.
 
+

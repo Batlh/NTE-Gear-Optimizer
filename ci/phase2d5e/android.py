@@ -198,12 +198,12 @@ try:
         tap(s['ark_filter']['toggle_rect'], s, 'All Arks')
     # Fixed catalog source, no game-rule inference; mismatch is only a warning.
     from nte_gear_optimizer_app.ark_types import (
-        character_types,
+        load_character_ark_types,
         character_type,
         selection_warning,
     )
 
-    expected = character_type('AKANE', character_types(), 'Akane')
+    expected = character_type('AKANE', load_character_ark_types(), 'Akane')
     wanted = next(
         a['ArkID']
         for a in catalog['Arks']

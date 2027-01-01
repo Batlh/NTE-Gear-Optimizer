@@ -125,10 +125,19 @@ def run(label, round_index, mode):
         'file': str(dest.relative_to(OUT) / 'result.json'),
     }
     if (dest / 'result.json').exists():
+        result['raw_sha256'] = (
+            hashlib.sha256((dest / 'result.json').read_bytes()).hexdigest().upper()
+        )
         result['result'] = json.loads((dest / 'result.json').read_bytes())
     results.append(result)
     (OUT / 'RUNS.json').write_text(
-        json.dumps(results, indent=2) + '\n', encoding='utf-8', newline='\n'
+        json.dumps(
+            [{k: v for k, v in row.items() if k != 'result'} for row in results],
+            indent=2,
+        )
+        + '\n',
+        encoding='utf-8',
+        newline='\n',
     )
     assert p.returncode == 0, {k: v for k, v in result.items() if k != 'result'}
 

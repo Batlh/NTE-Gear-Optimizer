@@ -84,6 +84,15 @@ class ConsoleProbe(Base):
 
     def build(self):
         prepare(out / 'app_data')
+        from kivy.metrics import Metrics
+
+        assert abs(Metrics.fontscale - float(font)) < 1e-6
+        (out / 'FONT_PROCESS.json').write_text(
+            json.dumps({'requested': float(font), 'readback': Metrics.fontscale})
+            + '\n',
+            encoding='utf-8',
+            newline='\n',
+        )
         return super().build()
 
     def capture_view(self, out, name):

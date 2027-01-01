@@ -18,6 +18,9 @@ ns = {'__file__': str(source), '__name__': '_shared_load_menu'}
 exec(compile(raw, str(source), 'exec'), ns)
 Base = ns['Probe']
 Window = ns['Window']
+from kivy.metrics import Metrics
+
+assert abs(Metrics.fontscale - 1.0) < 1e-6
 from nte_gear_optimizer_app.app import ComparisonApp
 from nte_gear_optimizer_app.inventory_store import InventoryStore
 from nte_gear_optimizer_app.inventory_canonical import seal
@@ -180,6 +183,8 @@ class Probe(Base):
                 and min(widget.texture_size) > 0
                 and widget.texture is not None
                 and widget.texture.id > 0
+                and widget.texture_size[0] <= widget.width + 0.5
+                and widget.texture_size[1] <= widget.height + 0.5
                 and widget.get_root_window() is not None
             )
             if not ready:
@@ -232,6 +237,8 @@ class Probe(Base):
         assert self.release is not None
         self.measurement = {
             'main_thread': self.main_thread,
+            'font_requested': 1.0,
+            'font_readback': Metrics.fontscale,
             'complete_menu_observations': self.ready_menu,
             'release_to_output_ms': (self.output - self.release) * 1000,
             'release': self.release,

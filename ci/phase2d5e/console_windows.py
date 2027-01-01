@@ -199,6 +199,10 @@ class Probe(Base):
             yield from self.extra_scenarios()
         result = {
             'source': str(ROOT),
+            'font_requested': 1.0,
+            'font_readback': __import__(
+                'kivy.metrics', fromlist=['Metrics']
+            ).Metrics.fontscale,
             'test_sha256': hashlib.sha256(Path(__file__).read_bytes())
             .hexdigest()
             .upper(),

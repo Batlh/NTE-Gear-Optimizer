@@ -22,6 +22,27 @@ for i in range(26):
     record['id'] = str(uuid.UUID(int=i + 1, version=4))
     records.append(seal(record))
 result = run_checks(out, load_extended_catalog(), records)
+samples = next(
+    c['detail']['memory_readings']
+    for c in result['cases']
+    if c['test'] == 'E03_07_PAGE_AND_DATA_IDENTITY'
+)
+assert len(samples) == 20
+change = samples[-1]['traced_current_bytes'] - samples[0]['traced_current_bytes']
+result['functional_status'] = result['status']
+result['performance_status'] = 'OPEN' if change > 0 else 'PASS'
+result['cases'].append(
+    {
+        'test': 'E03_06_TWENTY_RELOAD_MEMORY_TREND',
+        'status': result['performance_status'],
+        'detail': {
+            'growth_bytes': change,
+            'readings': samples,
+            'interpretation': 'Positive traced allocation growth includes observer/runtime effects. It is not proof of a leak; strict absence of ongoing growth is not demonstrated.',
+        },
+    }
+)
+
 (out / 'RESULT.json').write_text(
     json.dumps(result, indent=2) + '\n', encoding='utf-8', newline='\n'
 )

@@ -708,3 +708,31 @@ Kein Gerätetest durch Builder in dieser Nacht. Die CI-Bilder zeigen ausgegebene
 Nach Review: Update ohne Deinstallation; vollständige Modulliste (700/2.000 künstliche Module), Setzen/Entfernen an Anfang und Mitte; Filter während Kartenvorbereitung; erneutes Öffnen ohne Mess-Neuaufbau. Neu beginnen mit unverändert gespeichertem, geändertem und leerem Vergleich; Hinweis auf den gespeicherten Namen und Seitenanfang prüfen. Ark-Werte stehen direkt unter der Auswahl; Entfernen zeigt „Entfernt“. Bestehende Namen und Daten bleiben erhalten.
 
 Tempoziele und noch offene Messungen stehen im ERGEBNIS.md der Lieferung; hiermit wird kein Ziel als am Gerät bestanden behauptet.
+
+
+## Phase 2D-5e – Gegentest erst nach Review
+
+Noch kein Samsung-Test durch den Builder. Die CI misst ausgegebene Fensterbilder,
+keine physische Displayzeit. Die Ziele 90 ms, 118 Bilder/s und 600 ms bleiben bis
+zum tatsächlichen Gerätebericht UNVERIFIED. Auch ein bestandener Median beim
+Öffnen ersetzt nicht das getrennte strenge F02-Ziel je Runde.
+
+1. Update über den bisherigen Teststand ohne Deinstallation; vorhandene Stücke,
+   Vergleiche und Pläne bleiben erhalten. Keine echten Namen in exportierte Testberichte übernehmen.
+2. Konsole: ein Modul setzen, „Alles leeren“ bestätigen; Raster, Liste, Umrisse,
+   Auswahl, Werte und Text „Geleert“ müssen zusammenpassen. Nach Setzen per Ziehen
+   wieder leeren. Konsole verlassen und denselben früheren Plan erneut öffnen.
+3. Schritt 1: ohne und mit Charakter, Ark ohne/mit Stufe 80, alle Arks, unpassende
+   Ark, Ark entfernen und Charakter entfernen. Ark-Auswahl und Warnung bleiben
+   sichtbar. Stufe direkt tippen; Werte folgen. Vor/zurück und Vergleich laden.
+4. Inventar bei rund 2.026 künstlichen Stücken mehrfach über Einstellungen öffnen.
+   Ladezeit und fertiges Menü getrennt beachten. Bei einer Störung bleibt der
+   Vergleich bedienbar; keine echten Inventardateien für den Test verändern.
+5. Browser nur nach separater Freigabe: bei fehlgeschlagenem Speichern darf kein
+   Erfolg erscheinen und nichts geleert werden. „Als JSON sichern“, „Trotzdem neu
+   beginnen“ und „Abbrechen“ prüfen. Einen unveränderten gespeicherten Vergleich,
+   einen geänderten und einen berechneten Entwurf testen; auch in einem zweiten Tab.
+6. Fußzeile „Entfernt“ und Ark-/Warntexte bei Schrift 1,0, 1,1 und 1,15 ansehen.
+   Bilder allein gelten nicht als Nachweis, wenn die wirkliche Schriftgröße nicht stimmt.
+
+Erst echte Ergebnisse nachtragen. Keine Veröffentlichung oder Release-Freigabe.

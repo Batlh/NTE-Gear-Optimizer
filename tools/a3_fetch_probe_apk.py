@@ -17,8 +17,18 @@ artifact_name = sys.argv[1] if len(sys.argv) > 1 else 'android-emulator-only-apk
 expected_probe = artifact_name == 'android-emulator-only-apk'
 out = Path('build/a3_download')
 out.mkdir(parents=True, exist_ok=True)
+from native_probe_binding import required_commit, artifact_commit_matches
+
+event_path = os.environ.get('GITHUB_EVENT_PATH')
+event = json.loads(Path(event_path).read_text(encoding='utf-8')) if event_path else {}
+required = required_commit(
+    event,
+    os.environ,
+    subprocess.check_output(['git', 'rev-parse', 'HEAD']).decode().strip(),
+)
 seen = set()
-for attempt in range(50):
+# Artifact availability is a build precondition, not an input/gesture deadline.
+for attempt in range(120 if required else 50):
     listing = json.loads(
         subprocess.check_output(
             [
@@ -30,6 +40,8 @@ for attempt in range(50):
     )
     for item in listing['artifacts']:
         if item['id'] in seen or item['expired']:
+            continue
+        if not artifact_commit_matches(item, required):
             continue
         if item['workflow_run']['head_branch'] != 'v029-phase2a':
             continue
@@ -64,6 +76,10 @@ for attempt in range(50):
                 fileobj=io.BytesIO(z.read('assets/private.tar')), mode='r:*'
             ) as t:
                 metadata = json.load(t.extractfile('BUILD_METADATA.json'))
+
+        if required and metadata.get('commit') != required:
+            print('Waiting for exact final producer commit', item['id'])
+            continue
 
         def staged(p):
             return not any(
@@ -126,6 +142,9 @@ for attempt in range(50):
                     'metadata': metadata,
                     'artifact': item,
                     'test_driver_commit': os.environ['GITHUB_SHA'],
+                    'required_exact_commit': required,
+                    'exact_commit_matched': required is not None
+                    and metadata.get('commit') == required,
                 },
                 indent=2,
             ),

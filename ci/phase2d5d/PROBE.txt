@@ -1,1 +1,1 @@
-Phase2D-5d step3 BEFORE: five paired fresh processes per source, release/output endpoints, pixel tolerance2. No device.
+Phase 2D-5d after scoped console changes and reset tests; 1675 local tests passed.

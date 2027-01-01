@@ -15,7 +15,9 @@ def test_menu_computes_each_count_once_and_keeps_all_actions():
         calls['newer'] += 1
         return 2
 
-    noop = lambda *a: None
+    def noop(*args):
+        return None
+
     controller.store = NS(different_stamp_count=stamp, newer_count=newer)
     controller.settings = NS(popup=lambda *args: shown.append(args), menu=noop)
     controller.console = NS(enter=noop)

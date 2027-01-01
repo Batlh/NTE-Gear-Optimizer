@@ -14,3 +14,4 @@ Unpack native row helper point/state; acknowledge held DOWN before release.
 Android tail only: label/id oracle mapping, preserve completed independent checks.
 Complete E01 contractual mixed actions, both reentries and explicit no-fit.
 E01 complete mixed paths plus real clear callback and fresh grid; bounded nearest Android row.
+Held-GC only: compare natural frozen-object deltas and complete post-UP policy state.

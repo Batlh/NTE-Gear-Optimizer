@@ -5,7 +5,7 @@ import hashlib, json, os, subprocess, sys, time, traceback, shlex
 
 assert os.environ.get('GITHUB_ACTIONS') == 'true'
 SCOPE = os.environ.get('NTE_D5E_ANDROID_SCOPE', 'all')
-assert SCOPE in ('all', 'console-and-held-gc')
+assert SCOPE in ('all', 'console-and-held-gc', 'held-gc-only')
 if os.environ.get('GITHUB_EVENT_PATH'):
     event = json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_bytes())
     if (
@@ -172,6 +172,45 @@ def labels(name):
     capture(name)
 
 
+def check_trial_pair(pair):
+    keys = (
+        'enabled',
+        'mode',
+        'pause_owned',
+        'freeze_owned',
+        'deferred_gestures',
+        'idle_collections',
+        'freeze_calls',
+    )
+    for phase in ('during', 'after'):
+        assert {k: pair[0][phase][k] for k in keys} == {
+            k: pair[1][phase][k] for k in keys
+        }, (phase, pair)
+        deltas = [
+            trial[phase]['frozen_objects'] - trial['before']['frozen_objects']
+            for trial in pair
+        ]
+        assert deltas[0] == deltas[1], (
+            'Different foreign frozen-object effects',
+            phase,
+            deltas,
+            pair,
+        )
+    release_keys = (
+        'mode',
+        'automatic_gc_paused',
+        'automatic_gc_enabled',
+        'freeze_owned',
+        'deferred_gestures',
+        'idle_collections',
+        'freeze_calls',
+    )
+    assert {k: pair[0]['after_touch_release'][k] for k in release_keys} == {
+        k: pair[1]['after_touch_release'][k] for k in release_keys
+    }, ('Post-UP state differs', pair)
+    return True
+
+
 try:
     ns['ns']['prepare_locale']()
     subprocess.run([sys.executable, 'tools/a10_install_emulator.py'], check=True)
@@ -297,41 +336,46 @@ try:
             'Tail inventory ready',
             90,
         )
-    action('Konsole planen')
-    wait(lambda s: s.get('console') and s['console']['rows'], 'Console ready')
-    place_one()
-    clear()
-    oracle('CLEARED_ONE')
-    s = ui.fresh()
-    tap(s['console']['plan_actions'], s, 'Plan actions')
-    action('Zurück zum Inventar')
-    action('Konsole planen')
-    wait(
-        lambda s: s.get('console') and s['console']['rows'], 'Console reentry after one'
-    )
-    oracle('REENTER_AFTER_ONE')
-    for _ in range(10):
-        if not place_one(by_drag=True):
-            break
-    s = ui.fresh()
-    assert s['console']['plan']['placements'], 'No physical drag placement'
-    assert not any(
-        C.possible_places(s['console']['plan'], r['id'], r['native_shape_id']['value'])
-        for r in records
-        if r['record_type'] == 'MODULE'
-        and r['id'] not in {p['item_id'] for p in s['console']['plan']['placements']}
-    ), 'Drag fixture stopped before no-fit'
-    clear()
-    oracle('CLEARED_DRAG')
-    s = ui.fresh()
-    tap(s['console']['plan_actions'], s, 'Plan actions')
-    action('Zurück zum Inventar')
-    action('Konsole planen')
-    wait(lambda s: s.get('console') and s['console']['rows'], 'Console reentry')
-    oracle('REENTER')
-    ui.adb('shell', 'input', 'keyevent', '4')
-    wait(lambda s: not s.get('console'), 'Back from console')
-    checks.append({'test': 'ANDROID_START_BACK', 'status': 'PASS'})
+    if SCOPE != 'held-gc-only':
+        action('Konsole planen')
+        wait(lambda s: s.get('console') and s['console']['rows'], 'Console ready')
+        place_one()
+        clear()
+        oracle('CLEARED_ONE')
+        s = ui.fresh()
+        tap(s['console']['plan_actions'], s, 'Plan actions')
+        action('Zurück zum Inventar')
+        action('Konsole planen')
+        wait(
+            lambda s: s.get('console') and s['console']['rows'],
+            'Console reentry after one',
+        )
+        oracle('REENTER_AFTER_ONE')
+        for _ in range(10):
+            if not place_one(by_drag=True):
+                break
+        s = ui.fresh()
+        assert s['console']['plan']['placements'], 'No physical drag placement'
+        assert not any(
+            C.possible_places(
+                s['console']['plan'], r['id'], r['native_shape_id']['value']
+            )
+            for r in records
+            if r['record_type'] == 'MODULE'
+            and r['id']
+            not in {p['item_id'] for p in s['console']['plan']['placements']}
+        ), 'Drag fixture stopped before no-fit'
+        clear()
+        oracle('CLEARED_DRAG')
+        s = ui.fresh()
+        tap(s['console']['plan_actions'], s, 'Plan actions')
+        action('Zurück zum Inventar')
+        action('Konsole planen')
+        wait(lambda s: s.get('console') and s['console']['rows'], 'Console reentry')
+        oracle('REENTER')
+        ui.adb('shell', 'input', 'keyevent', '4')
+        wait(lambda s: not s.get('console'), 'Back from console')
+        checks.append({'test': 'ANDROID_START_BACK', 'status': 'PASS'})
     # Real held Android DOWN during bounded checked-page scope. Artificial hold
     # is intentionally excluded from every performance measurement.
     trials = []
@@ -396,9 +440,21 @@ try:
                 lambda s: s['inventory']['record_count'] == len(records),
                 'Load during pointer finished',
             )
+            settled = wait(
+                lambda s: (
+                    s['performance_probe']['active_contacts'] == 0
+                    and not s['performance_probe']['gc_policy']['automatic_gc_paused']
+                    and s['performance_probe']['gc_policy']['automatic_gc_enabled']
+                ),
+                'UP acknowledged and automatic GC restored by its owner',
+            )
+            trial['after_touch_release'] = settled['performance_probe']['gc_policy']
             assert trial['before']['threshold'] == trial['after']['threshold']
             assert trial['before']['freeze_owned'] == trial['after']['freeze_owned']
-            assert trial['before']['frozen_objects'] == trial['after']['frozen_objects']
+            if not trial['before']['freeze_owned']:
+                assert trial['after']['frozen_objects'] == 0
+            else:
+                assert trial['after']['frozen_objects'] > 0
             pair.append(trial)
             (ui.out / 'GC_TRIAL_PROGRESS.json').write_text(
                 json.dumps(
@@ -408,18 +464,7 @@ try:
                 encoding='utf-8',
                 newline='\n',
             )
-        keys = (
-            'enabled',
-            'mode',
-            'pause_owned',
-            'freeze_owned',
-            'deferred_gestures',
-            'idle_collections',
-            'freeze_calls',
-        )
-        assert {k: pair[0]['during'][k] for k in keys} == {
-            k: pair[1]['during'][k] for k in keys
-        }
+        check_trial_pair(pair)
         trials.append(
             {
                 'mode': mode,

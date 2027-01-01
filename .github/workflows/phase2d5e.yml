@@ -497,7 +497,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 100
     env:
-      NTE_D5E_ANDROID_SCOPE: ${{ contains(github.event.head_commit.message, 'android-tail-only') && 'console-and-held-gc' || 'all' }}
+      NTE_D5E_ANDROID_SCOPE: ${{ contains(github.event.head_commit.message, 'android-gc-only') && 'held-gc-only' || contains(github.event.head_commit.message, 'android-tail-only') && 'console-and-held-gc' || 'all' }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1

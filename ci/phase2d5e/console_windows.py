@@ -86,7 +86,7 @@ class Probe(Base):
         )
         self.capture_view(OUT, case)
 
-    def place_one(self, drag=False):
+    def place_one(self, drag=False, exclude=()):
         con = self.inventory_menu.console
 
         def visible(widget):
@@ -100,6 +100,7 @@ class Probe(Base):
                 x
                 for x in con.selector.rendered_rows()
                 if visible(x[2])
+                and x[0] not in exclude
                 and not C.placement(con.plan, x[0])
                 and C.possible_places(con.plan, x[0], con.row_by_id[x[0]]['shape_id'])
             ),
@@ -116,7 +117,9 @@ class Probe(Base):
                         con.shape_filter,
                         con.type_filter,
                     )
-                    if not C.placement(con.plan, r['record']['id']) and r['fits']
+                    if r['record']['id'] not in exclude
+                    and not C.placement(con.plan, r['record']['id'])
+                    and r['fits']
                 ),
                 None,
             )
@@ -203,6 +206,7 @@ class Probe(Base):
                 self.inventory_menu.store.archived,
             )
         ), 'Drag fixture stopped while another module still fits'
+        dragged_ids = {p['item_id'] for p in con.plan['placements']}
         yield from self.clear()
         self.oracle('CLEARED_DRAG')
         self.click(con.plan_button)
@@ -211,7 +215,7 @@ class Probe(Base):
         yield from self.action('Konsole planen')
         yield 0.3
         self.oracle('REENTER_AFTER_CLEAR')
-        yield from self.place_one()
+        yield from self.place_one(exclude=dragged_ids)
         placed = con.plan['placements'][-1]['item_id']
         con.remove(placed)
         yield 0.3

@@ -902,6 +902,7 @@ class ConsoleMenu:
     def confirm_clear(self):
         def yes():
             self.plan['placements'] = []
+            self.notice = 'Geleert'
             self.save()
             self.show()
 

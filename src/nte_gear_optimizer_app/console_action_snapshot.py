@@ -111,6 +111,10 @@ class ConsoleActionSnapshot:
             self.entries[position] = (cached[2], identifier)
         self.placed, self.available, self.selected = placed, available, selected
         p.placed_ids = placed
+        # Delta mutates cached_rows in place: its old full-plan key is no longer
+        # valid, including when a later full refresh returns to an earlier plan.
+        # The next delta still uses this snapshot without scanning the inventory.
+        p.rows_key = None
         p.preparation_stats = {
             'base_prepared': 0,
             'cards_changed': len(changed),

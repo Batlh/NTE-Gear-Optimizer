@@ -178,6 +178,51 @@ class Probe(Base):
         )
         if con._summary != expected_summary:
             problems.append('sums_or_notices')
+        expected_footer = (
+            (con.notice + ' · ' if con.notice else '')
+            + str(expected_summary['occupied'])
+            + '/20 · Werte / Zurück'
+        )
+        if con.footer.text != expected_footer:
+            problems.append('drawn_footer')
+
+        # Compare retained grid drawing against a newly constructed board at
+        # exactly the same geometry. Ignore GPU object names, compare content.
+        def signature(board):
+            result = []
+            for instruction in board.canvas.children:
+                name = type(instruction).__name__
+                fields = (
+                    ('rgba',)
+                    if name == 'Color'
+                    else ('pos', 'size')
+                    if name == 'Rectangle'
+                    else ('points', 'width', 'close')
+                    if name == 'Line'
+                    else ()
+                )
+                if not fields:
+                    continue
+                values = []
+                for field in fields:
+                    value = getattr(instruction, field)
+                    if isinstance(value, (tuple, list)):
+                        value = [round(x, 5) for x in value]
+                    elif isinstance(value, float):
+                        value = round(value, 5)
+                    values.append(value)
+                result.append((name, values))
+            return result
+
+        fresh_board = type(con.board)(con)
+        fresh_board.pos, fresh_board.size = con.board.pos, con.board.size
+        fresh_board.redraw()
+        grid = signature(con.board)
+        if grid != signature(fresh_board):
+            problems.append('retained_grid_drawings')
+        sample['grid_draw_sha256'] = hashlib.sha256(
+            json.dumps(grid).encode()
+        ).hexdigest()
         if not 0 <= selector.scroll_y <= 1:
             problems.append('scroll_position_range')
         sample['height_map_sha256'] = hashlib.sha256(
@@ -330,11 +375,16 @@ class Probe(Base):
                 if step % 50 in (0, 1, 2):
                     choice = step % 50
                 if step % 10 == 9:
-                    con.plan['placements'] = []
-                    con.selected = None
-                    con.notice = 'Geleert'
-                    con._placement_changed = False
-                    con.show()
+                    popup = self.inventory_menu.settings.popup
+                    try:
+                        # Invoke the actual confirmation callback; preserve the
+                        # product's selection/save/notice semantics exactly.
+                        self.inventory_menu.settings.popup = lambda title, actions: (
+                            dict(actions)['Leeren bestätigen']()
+                        )
+                        con.confirm_clear()
+                    finally:
+                        self.inventory_menu.settings.popup = popup
                     action = 'CLEAR'
                 elif choice in (0, 1) and step % 50 in (0, 1):
                     if step % 50 == 0:

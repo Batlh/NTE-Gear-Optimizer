@@ -109,9 +109,14 @@ def place_one(by_drag=False):
         return False
     # Prefer the currently visible fitting row, then scroll through real events.
     visible = {r['id'] for r in s['console']['rows']}
-    row, places = next(((r, p) for r, p in choices if r['id'] in visible), choices[0])
+    order = {r['record']['id']: i for i, r in enumerate(C.module_rows(plan, records))}
+    attached = [order[key] for key in visible if key in order]
+    assert attached
+    center = sum(attached) / len(attached)
+    nearest = min(choices, key=lambda pair: abs(order[pair[0]['id']] - center))
+    row, places = next(((r, p) for r, p in choices if r['id'] in visible), nearest)
     ident = row['id']
-    start, s = visible_point(ident)
+    start, s = visible_point(ident, positions=order)
     assert len(start) == 2 and all(isinstance(v, (int, float)) for v in start)
     shape = row['native_shape_id']['value']
     anchor = places[0]

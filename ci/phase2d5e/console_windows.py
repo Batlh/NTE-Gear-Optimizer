@@ -185,7 +185,7 @@ class Probe(Base):
         yield from self.place_one()
         yield from self.clear()
         self.oracle('CLEARED_ONE')
-        self.click(self.plan_button)
+        self.click(con.plan_button)
         yield 0.2
         yield from self.action('Zurück zum Inventar')
         yield from self.action('Konsole planen')

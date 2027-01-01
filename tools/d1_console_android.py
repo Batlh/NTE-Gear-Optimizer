@@ -81,7 +81,7 @@ def drag(start, target):
     return ui.fresh()
 
 
-def visible_list_point(identifier):
+def visible_list_point(identifier, positions=None):
     # Rows may exceed the viewport height: use the stable visible intersection,
     # never the centre of an offscreen/pooled row. Scroll via physical gestures.
     previous = None
@@ -117,6 +117,16 @@ def visible_list_point(identifier):
             continue
         previous = None
         reverse = bool(row and row['rect'] and row['rect'][1] > view[1])
+        if row is None and positions is not None:
+            attached = [
+                positions[r['id']]
+                for r in state['console']['rows']
+                if r['id'] in positions
+            ]
+            assert attached and identifier in positions, (
+                'Missing bounded list-order evidence'
+            )
+            reverse = positions[identifier] < min(attached)
         ui.swipe(view, state, reverse=reverse)
     raise AssertionError(('Visible list ID unreachable', identifier, trail))
 

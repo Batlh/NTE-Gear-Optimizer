@@ -200,16 +200,45 @@ class Probe(Base):
                 self.inventory_menu.store.archived,
                 self.last_selection_request,
             ) or (con.notice + ' · Werte / Zurück')
+        if case.endswith('_NO_FIT_NO_CHANGE'):
+            expected_footer = self.unchanged_footer
         if con.footer.text != expected_footer:
             problems.append('drawn_footer')
             sample['expected_footer'] = expected_footer
 
         # Compare retained grid drawing against a newly constructed board at
         # exactly the same geometry. Ignore GPU object names, compare content.
-        def signature(board):
+        def signature(board, *, rendered=False):
             result = []
             for instruction in board.canvas.children:
                 name = type(instruction).__name__
+                if name == 'Line':
+                    points = list(instruction.points)
+                    closed = bool(instruction.close)
+                    # Rectangle points are built lazily by Kivy's renderer.
+                    # Normalize only the fresh reference. Actual observed
+                    # points remain authoritative, including an empty/wrong mesh.
+                    rectangle = getattr(instruction, 'rectangle', None)
+                    if (
+                        not rendered
+                        and not points
+                        and rectangle
+                        and len(rectangle) == 4
+                    ):
+                        x, y, w, h = rectangle
+                        points = [x, y, x + w, y, x + w, y + h, x, y + h]
+                        closed = True
+                    result.append(
+                        (
+                            name,
+                            [
+                                [round(x, 5) for x in points],
+                                round(instruction.width, 5),
+                                closed,
+                            ],
+                        )
+                    )
+                    continue
                 fields = (
                     ('rgba',)
                     if name == 'Color'
@@ -235,7 +264,7 @@ class Probe(Base):
         fresh_board = type(con.board)(con)
         fresh_board.pos, fresh_board.size = con.board.pos, con.board.size
         fresh_board.redraw()
-        grid = signature(con.board)
+        grid = signature(con.board, rendered=True)
         fresh_grid = signature(fresh_board)
         if grid != fresh_grid:
             problems.append('retained_grid_drawings')
@@ -450,7 +479,10 @@ class Probe(Base):
                             C.possible_places(con.plan, identifier, row['shape_id'])
                         )
                         con.drop(identifier, *place)
-                    action = 'PLACE_OR_NO_FIT'
+                        action = 'PLACE_HANDLER'
+                    else:
+                        self.unchanged_footer = con.footer.text
+                        action = 'NO_FIT_NO_CHANGE'
                 elif choice == 2 and con.plan['placements']:
                     con.remove(rng.choice(con.plan['placements'])['item_id'])
                     action = 'REMOVE'

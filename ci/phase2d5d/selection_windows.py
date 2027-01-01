@@ -15,6 +15,25 @@ out = ns['out']
 
 
 class Probe(Base):
+    def action_named(self, label):
+        yield from self.wait(
+            lambda: self.active_debug and label in self.active_debug[1], label
+        )
+        sequence = max(
+            (event.get('seq', 0) for event in self.debug.trace.events), default=0
+        )
+        button = self.active_debug[1][label]
+        self.click(button)
+        yield from self.wait(
+            lambda: any(
+                event.get('seq', 0) > sequence and event.get('event') == 'motion_end'
+                for event in self.debug.trace.events
+            ),
+            'Actual released OS click: ' + label,
+            3,
+        )
+        yield 0.05
+
     def scenarios(self):
         yield 0.3
         from time import perf_counter
@@ -142,6 +161,10 @@ class Probe(Base):
                 and all(f.done() for f in self.persistence.futures)
             ),
             'Empty reset has no question',
+        )
+        yield from self.wait(
+            lambda: self.persistence_notice.text == '' and self.scroll.scroll_y == 1,
+            'Empty reset callback visibly clears hint and returns to top',
         )
         assert self.persistence_notice.text == '' and self.scroll.scroll_y == 1
         self.evidence.append(

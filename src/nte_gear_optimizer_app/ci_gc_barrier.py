@@ -96,7 +96,11 @@ class CheckedLoadTrial:
             scope._ci_api_audit = ScopeGCAudit(scope.api)
             scope.api = scope._ci_api_audit
             try:
-                assert list(scope.api.get_threshold()) == before['threshold']
+                # Android compiles optimized bytecode: never put an observed
+                # API call inside assert, which -O removes completely.
+                threshold = list(scope.api.get_threshold())
+                if threshold != before['threshold']:
+                    raise AssertionError('GC threshold changed before scope entry')
                 if self.optimized:
                     enter(scope)
             except BaseException:

@@ -284,3 +284,61 @@ def test_comparator_accepts_owned_base_deferral_but_preserves_foreign_threshold(
     bad[1]['during']['threshold'] = [123, 10, 0]
     with pytest.raises(AssertionError):
         compare(bad)
+
+
+@pytest.mark.parametrize('optimization', [0, 1, 2])
+def test_baseline_getter_witness_survives_android_optimized_bytecode(optimization):
+    import gc
+    from types import SimpleNamespace
+    from nte_gear_optimizer_app.inventory_load_gc import ValidatedLoadGC
+
+    root = Path(__file__).parents[1]
+    source = (root / 'src/nte_gear_optimizer_app/ci_gc_barrier.py').read_text(
+        encoding='utf-8'
+    )
+    namespace = {
+        '__name__': 'nte_gear_optimizer_app.ci_gc_barrier_probe',
+        '__package__': 'nte_gear_optimizer_app',
+    }
+    exec(
+        compile(source, '<android-optimized-observer>', 'exec', optimize=optimization),
+        namespace,
+    )
+    original_enter, original_exit = ValidatedLoadGC.__enter__, ValidatedLoadGC.__exit__
+    policy = SimpleNamespace(
+        mode='BASE',
+        pause_owned=False,
+        freeze_owned=False,
+        deferred_gestures=0,
+        idle_collections=0,
+        freeze_calls=0,
+    )
+    observed = {}
+    try:
+        trial = namespace['CheckedLoadTrial'](
+            SimpleNamespace(debug=SimpleNamespace(gc_policy=policy)), observed
+        )
+        trial.optimized = False
+        trial.armed = True
+        trial.release.set()
+        scope = ValidatedLoadGC(api=gc)
+        with scope:
+            pass
+        evidence = observed['gc_load_trial']
+        assert evidence['scope_trace_complete'] is True
+        assert evidence['scope_api_real'] is True
+        assert evidence['scope_api_events'] == []
+        assert evidence['scope_api_reads']
+        assert all(
+            r['real_builtin'] and r['module'] == 'gc'
+            for r in evidence['scope_api_reads']
+        )
+        assert {r['operation'] for r in evidence['scope_api_reads']} == {
+            'get_threshold'
+        }
+        assert scope.api is gc
+    finally:
+        ValidatedLoadGC.__enter__, ValidatedLoadGC.__exit__ = (
+            original_enter,
+            original_exit,
+        )

@@ -9,3 +9,5 @@ Phase 2D-5e corrected common-commit final round: legacy browser probes now asser
 Phase 2D-5e final common round after mechanically proven narrow legacy-button wrapping. All suites and delivered packages bind to this head; no composite evidence. Original font, action and minimum height preserved.
 
 Phase 2D-5e final common round with causal real-GC scope audit: positive real builtin getter witnesses, exact zero foreign mutators, original state/counter/threshold/DOWN/UP checks retained. No numerical tolerance, optimizer unchanged. All proof and packages from this head.
+
+Phase 2D-5e round5: unconditional real getter observation survives Android optimized bytecode; same strict GC contracts, no optimizer or product changes. All proof/packages from common head.

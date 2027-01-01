@@ -182,3 +182,46 @@ jobs:
         with:
           name: d5e-e02-new-green-${{ github.run_attempt }}
           path: build/d5e_e02_new
+
+  e02-full:
+    if: contains(github.event.head_commit.message, 'e02-full')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      NTE_TEST_BUILD: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.14.10'
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        if: env.NTE_TEST_BUILD == '1'
+        with:
+          path: .tools/pyodide
+          key: nte-2D-5E-pyodide-${{ hashFiles('tools/fetch_pyodide.py', 'tools/build_web.py', 'requirements-web.txt') }}
+      - run: python -m pip install -r requirements-web.txt -r requirements-dev.txt
+      - run: |
+          if [ ! -f .tools/pyodide/runtime.tar.bz2 ]; then python tools/fetch_pyodide.py 314.0.8 .tools/pyodide; fi
+          python tools/build_web.py build/web-ci-new .tools/pyodide/runtime.tar.bz2 --ci
+          python tools/run_native_parity.py build/native-web-reference.json
+          python -m playwright install --with-deps chromium webkit
+      - run: |
+          python ci/phase2d5e/extract_alt.py
+          python build/d5e_sources/ALT/tools/build_web.py build/web-ci-alt .tools/pyodide/runtime.tar.bz2 --ci
+      - shell: python
+        run: |
+          from pathlib import Path
+          import subprocess,sys,json
+          for label,site in [('ALT','build/web-ci-alt'),('NEW','build/web-ci-new')]:
+              out=Path('build/d5e_e02_full')/label
+              run=subprocess.run([sys.executable,'ci/phase2d5e/web_full.py',site,str(out),'build/native-web-reference.json'],timeout=1500)
+              result=json.loads((out/'RESULT.json').read_bytes())
+              assert len(result['cases'])==32,result
+              assert (run.returncode==0 and result['failed']==0) if label=='NEW' else (run.returncode!=0 and result['failed']>0),result
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: d5e-e02-full-${{ github.run_attempt }}
+          path: build/d5e_e02_full

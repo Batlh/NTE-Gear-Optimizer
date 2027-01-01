@@ -88,11 +88,19 @@ class Probe(Base):
 
     def place_one(self, drag=False):
         con = self.inventory_menu.console
+
+        def visible(widget):
+            x, y = con.selector.to_widget(
+                *widget.to_window(widget.center_x, widget.center_y), relative=True
+            )
+            return 8 < x < con.selector.width - 8 and 8 < y < con.selector.height - 8
+
         entry = next(
             (
                 x
                 for x in con.selector.rendered_rows()
-                if not C.placement(con.plan, x[0])
+                if visible(x[2])
+                and not C.placement(con.plan, x[0])
                 and C.possible_places(con.plan, x[0], con.row_by_id[x[0]]['shape_id'])
             ),
             None,

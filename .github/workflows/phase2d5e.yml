@@ -40,3 +40,107 @@ jobs:
         with:
           name: d5e-e04-alt-red-${{ github.run_attempt }}
           path: build/d5e_e04_alt
+
+  e04-new-green:
+    if: contains(github.event.head_commit.message, 'e04-green')
+    runs-on: windows-2025
+    timeout-minutes: 40
+    env:
+      NTE_TEST_BUILD: '1'
+      KIVY_GL_BACKEND: angle_sdl2
+      KIVY_NO_ARGS: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.14.10'
+      - run: python -m pip install -r requirements-app.txt -r requirements-dev.txt
+      - shell: python
+        run: |
+          from pathlib import Path
+          import subprocess,sys,json
+          root=Path.cwd()
+          for font in ['1','1.1','1.15','1.3']:
+              out=root/'build/d5e_e04_new'/font
+              subprocess.run([sys.executable,'ci/phase2d5e/selection_windows.py',str(root),str(out),font],timeout=300,check=True)
+              result=json.loads((out/'RESULT.json').read_bytes())
+              assert result['status']=='PASS'
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: d5e-e04-new-green-${{ github.run_attempt }}
+          path: build/d5e_e04_new
+
+  e01-native:
+    if: contains(github.event.head_commit.message, 'e01-native')
+    runs-on: windows-2025
+    timeout-minutes: 40
+    env:
+      NTE_TEST_BUILD: '1'
+      KIVY_GL_BACKEND: angle_sdl2
+      KIVY_NO_ARGS: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.14.10'
+      - run: python -m pip install -r requirements-app.txt -r requirements-dev.txt
+      - run: python ci/phase2d5e/extract_alt.py
+      - shell: python
+        run: |
+          from pathlib import Path
+          import subprocess,sys,json
+          root=Path.cwd()
+          for label,source in [('ALT',root/'build/d5e_sources/ALT'),('NEW',root)]:
+              out=root/'build/d5e_e01_native'/label
+              run=subprocess.run([sys.executable,'ci/phase2d5e/console_windows.py',str(source),str(out)],timeout=600)
+              result=json.loads((out/'RESULT.json').read_bytes())
+              assert (run.returncode==0 and result['failures']==0) if label=='NEW' else (run.returncode!=0 and result['failures']>0),result
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: d5e-e01-native-${{ github.run_attempt }}
+          path: build/d5e_e01_native
+
+  e02-alt-red:
+    if: contains(github.event.head_commit.message, 'e02-red')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      NTE_TEST_BUILD: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.14.10'
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        if: env.NTE_TEST_BUILD == '1'
+        with:
+          path: .tools/pyodide
+          key: nte-2D-5E-pyodide-${{ hashFiles('tools/fetch_pyodide.py', 'tools/build_web.py', 'requirements-web.txt') }}
+      - run: python -m pip install -r requirements-web.txt -r requirements-dev.txt
+      - run: |
+          if [ ! -f .tools/pyodide/runtime.tar.bz2 ]; then python tools/fetch_pyodide.py 314.0.8 .tools/pyodide; fi
+          python ci/phase2d5e/extract_alt.py
+          python build/d5e_sources/ALT/tools/build_web.py build/web-ci-alt .tools/pyodide/runtime.tar.bz2 --ci
+          python tools/run_native_parity.py build/native-web-reference.json
+          python -m playwright install --with-deps chromium webkit
+      - shell: python
+        run: |
+          from pathlib import Path
+          import subprocess,sys,json
+          run=subprocess.run([sys.executable,'ci/phase2d5e/web_recovery.py','build/web-ci-alt','build/d5e_e02_alt','build/native-web-reference.json'],timeout=1500)
+          result=json.loads(Path('build/d5e_e02_alt/RESULT.json').read_bytes())
+          assert run.returncode!=0 and result['failed']==6,result
+          assert all(x['status']=='FAIL' and 'draft_lost_or_changed' in x['problems'] for x in result['cases']),result
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: d5e-e02-alt-red-${{ github.run_attempt }}
+          path: build/d5e_e02_alt

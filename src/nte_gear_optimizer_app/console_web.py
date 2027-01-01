@@ -210,6 +210,7 @@ class WebConsole:
                     raise ValueError('Leeren bestätigen')
                 plan['placements'] = []
                 self.selected = None
+                self.notice = 'Geleert'
             elif action == 'character':
                 plan['character_id'] = message.get('id')
                 ch = C.character_geometry(plan['character_id'])

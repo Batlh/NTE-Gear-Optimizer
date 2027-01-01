@@ -10,6 +10,18 @@ raw = subprocess.check_output(
 bound = json.loads((Path(__file__).parent / 'ALT_SOURCE_FILES.json').read_bytes())
 target = Path('build/d5e_sources/ALT').resolve()
 assert not target.exists()
+subprocess.run(
+    [
+        'git',
+        'worktree',
+        'add',
+        '--no-checkout',
+        '--detach',
+        str(target),
+        bound['commit'],
+    ],
+    check=True,
+)
 with zipfile.ZipFile(io.BytesIO(raw)) as z:
     actual = {
         n: hashlib.sha256(z.read(n)).hexdigest().upper()

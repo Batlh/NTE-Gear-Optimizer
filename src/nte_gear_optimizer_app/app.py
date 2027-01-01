@@ -674,6 +674,10 @@ class ComparisonApp(App):
         self.vm.ark_level = value
         self.update_ark_values()
 
+    @staticmethod
+    def resize_ark_values(label, size):
+        label.height = max(dp(32), size[1] + dp(8)) if label.text else 0
+
     def update_ark_values(self):
         from .ark_values_display import ark_values
 
@@ -1590,14 +1594,14 @@ class ComparisonApp(App):
         from .ark_values_display import ark_values
 
         self.ark_values_label = self.label(
-            ark_values(self.vm.catalog, self.vm.ark_id, self.vm.ark_level), 14
+            ark_values(self.vm.catalog, self.vm.ark_id, self.vm.ark_level),
+            14,
+            cache_key='selection:ark_values',
         )
         self.body.add_widget(self.ark_values_label)
-        self.ark_values_label.bind(
-            texture_size=lambda w, size: setattr(
-                w, 'height', max(dp(32), size[1] + dp(8)) if w.text else 0
-            )
-        )
+        if not getattr(self.ark_values_label, '_nte_ark_values_bound', False):
+            self.ark_values_label.bind(texture_size=self.resize_ark_values)
+            self.ark_values_label._nte_ark_values_bound = True
         self.update_ark_values()
         if self.vm.catalog.get('LegacyReference') is not None:
             self.body.add_widget(

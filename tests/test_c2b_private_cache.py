@@ -79,6 +79,15 @@ def test_page_hash_deviation_diagnoses_and_restores_fully_checked_backup(
 
 def test_context_change_runs_full_validation(prepared, monkeypatch):
     s, catalog, row = prepared
+    # Phase2D-5d: only an actually referenced build affects validation.
+    fixture = json.loads(
+        (
+            Path(__file__).parent
+            / 'fixtures/inventory_2c2/inventory_examples/05_equipped_and_planned.json'
+        ).read_bytes()
+    )
+    s.build_ids = {'synthetic-build-1'}
+    s.commit(records=fixture['records'])
     calls = []
     original = InventoryStore._validate_group
 
@@ -90,7 +99,9 @@ def test_context_change_runs_full_validation(prepared, monkeypatch):
     loaded = InventoryStore(
         s.directory.parent, catalog, '2C2B', build_ids=['new-reference']
     ).load()
-    assert calls and loaded.records == s.records
+    assert calls
+    assert len(loaded.deferred) == 1
+    assert loaded.deferred[0]['record']['build_id']['value'] == 'synthetic-build-1'
 
 
 def test_legacy_generation_still_loads_full(prepared, monkeypatch):

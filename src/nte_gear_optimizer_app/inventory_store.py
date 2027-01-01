@@ -45,15 +45,46 @@ class InventoryStore:
         value = json.loads(payload.decode('utf-8'), object_pairs_hook=I._unique_pairs)
         return value, payload
 
-    def _validation_context(self):
+    def _validation_context(self, records):
         # A cache is valid only for the same rules/catalog and build references.
         # It is derived on commit, never supplied by an inventory import.
         return {
-            'cache_version': 'INVENTORY_VALIDATOR_2',
+            'cache_version': 'INVENTORY_VALIDATOR_3',
             'schema_sha256': hashlib.sha256(canonical(I.contract())).hexdigest(),
             'data_stamp': data_stamp(self.catalog),
-            'build_ids': sorted(self.build_ids),
+            'build_references': {
+                identifier: identifier in self.build_ids
+                for identifier in sorted(
+                    {
+                        I.fact_value(record.get('build_id'))
+                        for record in records
+                        if record.get('record_type') == 'ASSIGNMENT'
+                        and record.get('relationship') == 'PLANNED'
+                        and I.fact_value(record.get('build_id')) is not None
+                    }
+                )
+            },
         }
+
+    def _matching_cache_context(self, cache):
+        context = cache.get('context', {})
+        references = context.get('build_references')
+        if not isinstance(references, dict) or any(
+            not isinstance(key, str) or not isinstance(value, bool)
+            for key, value in references.items()
+        ):
+            return False
+        # Metadata bytes have already passed their pointer-bound checksum.
+        # Recheck the recorded reference presence before reading trusted pages.
+        records = [
+            {
+                'record_type': 'ASSIGNMENT',
+                'relationship': 'PLANNED',
+                'build_id': {'state': 'KNOWN', 'value': key},
+            }
+            for key in references
+        ]
+        return context == self._validation_context(records)
 
     def _validation_cache(self, result):
         groups, indexes, diagnostics = [], {}, {}
@@ -64,7 +95,11 @@ class InventoryStore:
                 groups.append(warnings)
             diagnostics[identifier] = indexes[key]
         return {
-            'context': self._validation_context(),
+            'context': self._validation_context(
+                result['records']
+                + result.get('held', [])
+                + [entry['record'] for entry in result['deferred']]
+            ),
             'accepted': [r['id'] for r in result['records']],
             'held': [r['id'] for r in result.get('held', [])],
             'deferred': [
@@ -115,6 +150,12 @@ class InventoryStore:
         meta, meta_bytes = self._read_json(directory / 'metadata.json')
         if hashlib.sha256(meta_bytes).hexdigest() != pointer.get('metadata_sha256'):
             raise I.InventoryError('INV-T01', 'Private Metadaten-Prüfsumme abweichend')
+        cache = meta.get('validated')
+        trusted_pages = (
+            not force_full
+            and isinstance(cache, dict)
+            and self._matching_cache_context(cache)
+        )
         records = []
         for i, page in enumerate(meta.get('pages', [])):
             with (directory / f'part_{i + 1:06d}.json').open('rb') as stream:
@@ -128,13 +169,27 @@ class InventoryStore:
                 raise I.InventoryError('INV-T01', 'Private Seiten-Prüfsumme abweichend')
             # Raw bytes are authenticated by the private generation metadata.
             # Imported files never enter this path; commit fully validated them.
-            doc = json.loads(
-                payload.decode('utf-8'),
-                object_pairs_hook=I._unique_pairs,
-                parse_float=I._no_float,
-                parse_constant=I._no_float,
-                parse_int=I.integer_token,
-            )
+            if trusted_pages:
+                try:
+                    doc = json.loads(payload)
+                except ValueError:
+                    # Preserve valid very large integer tokens without changing
+                    # the interpreter-wide digit limit or the import contract.
+                    doc = json.loads(
+                        payload,
+                        object_pairs_hook=I._unique_pairs,
+                        parse_float=I._no_float,
+                        parse_constant=I._no_float,
+                        parse_int=I.integer_token,
+                    )
+            else:
+                doc = json.loads(
+                    payload.decode('utf-8'),
+                    object_pairs_hook=I._unique_pairs,
+                    parse_float=I._no_float,
+                    parse_constant=I._no_float,
+                    parse_int=I.integer_token,
+                )
             records.extend(doc['records'])
         # Relations span transport pages. Validate each once, then resolve
         # against all imported items, without a false per-page orphan failure.
@@ -146,7 +201,7 @@ class InventoryStore:
             and {
                 k: v for k, v in cache.get('context', {}).items() if k != 'app_version'
             }
-            == self._validation_context()
+            == self._validation_context(records)
         ):
             result = self._cached_group(records, cache)
         else:

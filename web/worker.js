@@ -50,10 +50,17 @@ def web_dispatch(raw):
     message=json.loads(raw);op=message['op'];payload=None;changes=None
     if op=='store_ack':
         storage.ack(message['token']);return 'true'
+    if op=='store_reject':
+        storage.reject_comparison(message['token'])
+        result=adapter.state();result['storage']=storage.status();result['payload']=None
+        return json.dumps(wire(result),ensure_ascii=False,default=str)
+    if op=='store_confirm_recover':
+        storage.hydrate(message['files']);return 'true'
     if op.startswith('store_'):
         payload=storage.operation(message)
-        readonly={'store_new_check','store_export','store_inventory_index','store_draft','store_draft_field','store_delete_preview','store_take_preview','store_console_state','store_console_select','store_console_filter','store_console_leave','store_console_export'}
+        readonly={'store_new_check','store_new_notice','store_recovery_export','store_new_local','store_export','store_inventory_index','store_draft','store_draft_field','store_delete_preview','store_take_preview','store_console_state','store_console_select','store_console_filter','store_console_leave','store_console_export'}
         if op not in readonly:changes=storage.stage(scope='comparisons' if op.startswith('store_console_') else 'all')
+        if op in ('store_named','store_new_comparison') and changes is None:storage.comparison_attempt=None
     else:
         adapter.dispatch(raw)
         if op not in ('state','init'):

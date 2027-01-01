@@ -7,7 +7,47 @@ const log=(event,data={})=>{events.push({event,...data,ms:performance.now()});if
 const text=(tag,value,parent,cls)=>{const e=document.createElement(tag);e.textContent=value;if(cls)e.className=cls;parent.append(e);return e;};
 function send(message){return new Promise((resolve,reject)=>{const id=++sequence;waiting.set(id,{resolve,reject});worker.postMessage({...message,request_id:id});});}
 function storageStatus(){let stampButton=$('data-stamp-notice');if(!stampButton){stampButton=document.createElement('button');stampButton.id='data-stamp-notice';stampButton.type='button';stampButton.textContent='Mit älteren Daten gespeichert – antippen';$('storage-status').before(stampButton);stampButton.onclick=async()=>{if(confirm('Diesen Vergleich ausdrücklich auf den aktuellen Datenstand übernehmen?')){try{await library.call({op:'store_adopt_stamp',confirmed:true});}catch(error){library.error(error);}}};}stampButton.hidden=!state?.storage?.current_foreign;const notices=state?.storage?.notices||[],messages=[storageNote,...(state?.storage?.warnings||[]),...(notices.length>1?['Weitere Hinweise unter Speichern und Inventar → Hinweise.']:notices)].filter(Boolean);$('storage-status').textContent=([...new Set(messages)].join(' · ')+(messages.length?' · ':'')+(persistent?'Lokal gespeichert. JSON-Export ist die Sicherung.':'Dauerhafte Speicherung nicht zugesagt. Bitte JSON als Sicherung exportieren.'));$('storage-status').classList.toggle('storage-attention',!persistent);}
-function rpc(message){const operation=rpcTail.catch(()=>{}).then(async()=>{const value=await send(message);if(value&&typeof value==='object'&&value.files){try{if(!db)throw Error('Lokaler Browserspeicher nicht verfügbar');databaseRevision=await writeFiles(db,{...value.files,expected_revision:databaseRevision},tx=>{activeTransaction=tx;if(library)library.commitBoundary();});activeTransaction=null;await send({op:'store_ack',token:value.files.token});storageNote='';log('storage_committed',{files:Object.keys(value.files.files).length});}catch(error){activeTransaction=null;storageNote=error.code==='NTE_STALE_STORAGE'?error.message:'Nicht gespeichert: '+(error.message||String(error))+'. Bitte als JSON sichern.';log('storage_error',{message:String(error),stack:error.stack});}delete value.files;}if(value&&typeof value==='object'&&value.storage)value.storage.persistence_notice=storageNote;storageStatus();return value;});rpcTail=operation;return operation;}
+function rpc(message){
+ const operation=rpcTail.catch(()=>{}).then(async()=>{
+  let value=await send(message);
+  if(value&&typeof value==='object'&&value.files){
+   const files=value.files,critical=['store_named','store_new_comparison'].includes(message.op);
+   let committed=false;
+   try{
+    if(!db)throw Error('Lokaler Browserspeicher nicht verfügbar');
+    databaseRevision=await writeFiles(db,{...files,expected_revision:databaseRevision},tx=>{activeTransaction=tx;if(library)library.commitBoundary();});
+    committed=true;activeTransaction=null;
+    try{await send({op:'store_ack',token:files.token});}
+    catch(ackError){
+     // The transaction already completed: never undo or call it unsaved.
+     const confirmed=await readSnapshot(db);
+     if(confirmed.revision!==databaseRevision)throw ackError;
+     await send({op:'store_confirm_recover',files:confirmed.files});
+     log('storage_ack_recovered');
+    }
+    storageNote='';log('storage_committed',{files:Object.keys(files.files).length});
+   }catch(error){
+    activeTransaction=null;
+    if(committed){
+     storageNote='Im Browser gespeichert; die Bestätigung konnte nicht abgeschlossen werden. Bitte neu laden.';
+     error.storage_committed=true;
+    }else{
+     storageNote='Nicht gespeichert. Deine Eingaben sind noch da. '+(error.code==='NTE_STALE_STORAGE'?error.message:(error.message||String(error)));
+     if(critical){value=await send({op:'store_reject',token:files.token});state=value;}
+    }
+    log('storage_error',{message:String(error),stack:error.stack,committed});
+    if(critical){
+     value.storage.persistence_notice=storageNote;
+     error.storage_failure=!committed;error.restoredState=value;
+     storageStatus();throw error;
+    }
+   }
+   delete value.files;
+  }
+  if(value&&typeof value==='object'&&value.storage)value.storage.persistence_notice=storageNote;
+  storageStatus();return value;
+ });rpcTail=operation;return operation;
+}
 async function requestPersistence(){try{persistent=!!(navigator.storage?.persist&&await navigator.storage.persist());log('storage_persist',{granted:persistent});}catch(error){persistent=false;log('storage_persist',{granted:false,message:String(error)});}storageStatus();}
 async function restartAfterCancel(){startupGeneration++;if(activeTransaction)try{activeTransaction.abort();}catch{}if(worker)worker.terminate();for(const p of waiting.values())p.reject(Error('Import abgebrochen'));waiting.clear();rpcTail=Promise.resolve();await start();}
 function download(value,name){const started=performance.now(),url=URL.createObjectURL(new Blob([value],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);log('json_export',{name,duration_ms:performance.now()-started,slow:performance.now()-started>100});}

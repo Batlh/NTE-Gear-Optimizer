@@ -98,14 +98,39 @@ class Probe(Base):
             None,
         )
         if entry is None:
-            return False
+            remaining = next(
+                (
+                    r
+                    for r in C.module_rows(
+                        con.plan,
+                        self.inventory_menu.store.records,
+                        self.inventory_menu.store.archived,
+                    )
+                    if not C.placement(con.plan, r['record']['id']) and r['fits']
+                ),
+                None,
+            )
+            if remaining is None:
+                return False
+            identifier = remaining['record']['id']
+            con.selector.restore_anchor((identifier, 0))
+            yield 0.3
+            entry = next(x for x in con.selector.rendered_rows() if x[0] == identifier)
         identifier, _, widget = entry
         shape = con.row_by_id[identifier]['shape_id']
         anchor = C.possible_places(con.plan, identifier, shape)[0]
         cell = min(C.occupied(shape, *anchor))
         if drag:
             start = widget.to_window(widget.center_x, widget.center_y)
-            yield from self.drag(start, self.cell(*cell))
+            # List preview is deliberately above the finger, unlike grid taps.
+            from kivy.metrics import dp
+
+            x, y = self.cell(*anchor)
+            unit = con.board.width / 5
+            height = (
+                max(row for row, col in C.geometry()['shapes'][shape]['cells']) * unit
+            )
+            yield from self.drag(start, (x, y - height - dp(48) + unit / 2))
         else:
             self.click(widget)
             yield from self.wait(

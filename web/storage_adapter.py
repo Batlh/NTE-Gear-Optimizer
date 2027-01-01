@@ -38,6 +38,8 @@ class WebStorage:
         self.directory.mkdir(parents=True, exist_ok=True)
         self.baseline = {}
         self.pending = None
+        self.comparison_files = {}
+        self.comparison_attempt = None
         self.emit = emit or (lambda value: None)
         self.import_control = None
         self.storage_notices = []
@@ -84,6 +86,12 @@ class WebStorage:
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(text, encoding='utf-8', newline='')
         self.baseline = self.hashes(files)
+        self.comparison_files = {
+            n: text
+            for n, text in files.items()
+            if n in ('comparisons.json', 'comparisons.json.bak')
+        }
+        self.comparison_attempt = None
         self.comparisons.load()
         try:
             select_language(self.comparisons.game_names_language)
@@ -119,6 +127,8 @@ class WebStorage:
                 **{n: v for n, v in self.baseline.items() if n not in scoped_baseline},
                 **hashes,
             },
+            changed,
+            removed,
         )
         return {
             'token': token,
@@ -130,7 +140,83 @@ class WebStorage:
         if not self.pending or token != self.pending[0]:
             raise S.StorageError('Speicherbestätigung gehört nicht zum Vorgang')
         self.baseline = self.pending[1]
+        for name in self.pending[3]:
+            self.comparison_files.pop(name, None)
+        self.comparison_files.update(
+            {
+                name: text
+                for name, text in self.pending[2].items()
+                if name in ('comparisons.json', 'comparisons.json.bak')
+            }
+        )
         self.pending = None
+        self.comparison_attempt = None
+
+    def begin_comparison(self):
+        # Snapshot only this explicit command, not the inventory on every input.
+        self.comparison_attempt = {
+            'vm': S.snapshot(self.vm),
+            'metadata': {
+                name: deepcopy(getattr(self.comparisons, name))
+                for name in (
+                    'records',
+                    'current',
+                    'held_records',
+                    'held_current',
+                    'notices',
+                    'read_only',
+                )
+            },
+        }
+
+    def reject_comparison(self, token=None):
+        if token is not None and (not self.pending or token != self.pending[0]):
+            raise S.StorageError('Speicherabbruch gehört nicht zum Vorgang')
+        attempt = self.comparison_attempt
+        if attempt is None:
+            return
+        for name, value in attempt['metadata'].items():
+            setattr(self.comparisons, name, value)
+        S.restore(self.vm, attempt['vm'])
+        # MEMFS is speculative until the browser transaction completes. Restore
+        # its confirmed raw bytes as well as the named records, so a later read
+        # or retry cannot accidentally persist the failed command.
+        for name in ('comparisons.json', 'comparisons.json.bak'):
+            path = self.directory / name
+            if name in self.comparison_files:
+                path.write_text(
+                    self.comparison_files[name], encoding='utf-8', newline=''
+                )
+            elif path.exists():
+                path.unlink()
+        self.comparison_attempt = None
+        self.pending = None
+
+    def recovery_export(self, name):
+        record = S.make_record(
+            self.vm, name or 'Nicht gesicherter Entwurf', S.data_stamp(self.vm.catalog)
+        )
+        origin = self.comparisons.current
+        if origin:
+            record['data_stamp'] = deepcopy(origin['data_stamp'])
+            record['modified'] = origin['modified']
+            if 'inventory_refs' in origin:
+                record['inventory_refs'] = deepcopy(origin['inventory_refs'])
+        record = S.seal(record)
+        return {
+            'files': [
+                S.canonical(
+                    S.envelope([record], S.data_stamp(self.vm.catalog), self.version)
+                ).decode('utf-8')
+            ]
+        }
+
+    def local_new_comparison(self):
+        from nte_gear_optimizer_app.viewmodel import ComparisonViewModel
+
+        S.restore(self.vm, S.snapshot(ComparisonViewModel(self.vm.catalog)))
+        self.comparisons.current = None
+        return None
 
     def autosave(self, *, edited):
         self.comparisons.save_current(self.vm, edited=edited)
@@ -213,7 +299,22 @@ class WebStorage:
         ] + ['Konsole: ' + name for name in self.console.store.references(identifier)]
 
     def operation(self, message):
+        critical = message['op'] in ('store_named', 'store_new_comparison')
+        if critical:
+            self.begin_comparison()
+        try:
+            return self._operation(message)
+        except Exception:
+            if critical:
+                self.reject_comparison()
+            raise
+
+    def _operation(self, message):
         op = message['op']
+        if op == 'store_recovery_export':
+            return self.recovery_export(message.get('name'))
+        if op == 'store_new_local':
+            return self.local_new_comparison()
         if op.startswith('store_console_'):
             return self.console.operation(message)
         if op == 'store_new_check':

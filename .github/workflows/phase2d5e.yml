@@ -144,3 +144,41 @@ jobs:
         with:
           name: d5e-e02-alt-red-${{ github.run_attempt }}
           path: build/d5e_e02_alt
+
+  e02-new-green:
+    if: contains(github.event.head_commit.message, 'e02-green')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      NTE_TEST_BUILD: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.14.10'
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        if: env.NTE_TEST_BUILD == '1'
+        with:
+          path: .tools/pyodide
+          key: nte-2D-5E-pyodide-${{ hashFiles('tools/fetch_pyodide.py', 'tools/build_web.py', 'requirements-web.txt') }}
+      - run: python -m pip install -r requirements-web.txt -r requirements-dev.txt
+      - run: |
+          if [ ! -f .tools/pyodide/runtime.tar.bz2 ]; then python tools/fetch_pyodide.py 314.0.8 .tools/pyodide; fi
+          python tools/build_web.py build/web-ci-new .tools/pyodide/runtime.tar.bz2 --ci
+          python tools/run_native_parity.py build/native-web-reference.json
+          python -m playwright install --with-deps chromium webkit
+      - shell: python
+        run: |
+          from pathlib import Path
+          import subprocess,sys,json
+          run=subprocess.run([sys.executable,'ci/phase2d5e/web_recovery.py','build/web-ci-new','build/d5e_e02_new','build/native-web-reference.json'],timeout=1500)
+          result=json.loads(Path('build/d5e_e02_new/RESULT.json').read_bytes())
+          assert run.returncode==0 and result['failed']==0,result
+          assert all(x['status']=='PASS' for x in result['cases']),result
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: d5e-e02-new-green-${{ github.run_attempt }}
+          path: build/d5e_e02_new

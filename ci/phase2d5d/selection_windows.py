@@ -42,11 +42,31 @@ class Probe(Base):
         prep.tick = observed
         started = perf_counter()
         prep.start(stock, self.vm.catalog, 'de')
-        yield from self.wait(
-            lambda: prep.cursor == len(stock),
-            'Optional preparation completes without hiding any row',
-            5,
-        )
+        try:
+            yield from self.wait(
+                lambda: prep.cursor == len(stock),
+                'Optional preparation completes without hiding any row',
+                5,
+            )
+        finally:
+            (out / 'PREPARATION_TRACE.json').write_text(
+                json.dumps(
+                    {
+                        'snapshot': prep.snapshot(),
+                        'ticks': len(slices),
+                        'slices_ms': slices,
+                        'busy': self.warmup_busy(),
+                        'active_touches': len(self.active_touches),
+                        'observer_active': self.debug.scroll_observer.metrics.current
+                        is not None,
+                        'events': events,
+                    },
+                    indent=2,
+                )
+                + '\n',
+                encoding='utf-8',
+                newline='\n',
+            )
         elapsed = (perf_counter() - started) * 1000
         snap = prep.snapshot()
         assert snap['pending'] == 0 and snap['uncached'] == 0

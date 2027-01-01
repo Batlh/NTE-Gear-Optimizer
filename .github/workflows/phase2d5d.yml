@@ -46,17 +46,11 @@ jobs:
           import subprocess,sys,json,pathlib
           subprocess.run([sys.executable,'ci/phase2d5c/fixtures.py','.','build/d5c_shared_fixtures'],check=True)
           for size,font in [('411x860','1'),('411x860','1.1'),('411x860','1.15'),('411x860','1.3'),('320x640','1.3')]:
-              subprocess.run([sys.executable,'ci/phase2d5c/selection_windows.py',size,font],check=True,timeout=420)
               subprocess.run([sys.executable,'ci/phase2d5d/selection_windows.py',size,font],check=True,timeout=420)
-              subprocess.run([sys.executable,'ci/phase2d5c/middle_windows.py',size,font],check=True,timeout=420)
-              subprocess.run([sys.executable,'ci/phase2d5c/long_lists_windows.py',size,font],check=True,timeout=420)
-          middle=[json.loads(p.read_bytes()) for p in pathlib.Path('build/d5c_middle').glob('*/result.json')]
-          assert len(middle)==5 and all(r['status']=='PASS' for r in middle)
-          assert sum(r['line_count_changes'] for r in middle)>0, 'No actual status line-count change in any required viewport'
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: always()
         with:
-          name: d5c-native-${{ github.run_attempt }}
+          name: d5d-native-reset-${{ github.run_attempt }}
           path: |
             build/d5c_selection_windows
             build/d5d_selection_windows

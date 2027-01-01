@@ -65,12 +65,65 @@ cached, _ = store._generation(store.path)
 full, _ = store._generation(store.path, force_full=True)
 assert cached == full and len(store.all_records()) == count
 assert before == page_hashes()
+contexts = []
+if count == 2026:
+    original_validator = InventoryStore._validate_group
+    calls = [0]
+
+    def observed(self, *args, **kwargs):
+        calls[0] += 1
+        return original_validator(self, *args, **kwargs)
+
+    InventoryStore._validate_group = observed
+    current_contract = hasattr(InventoryStore, '_matching_cache_context')
+    for i in range(8):
+        builds = ids + (['synthetic-unreferenced'] if i % 2 == 0 else [])
+        prior = calls[0]
+        started = time.perf_counter()
+        changed = InventoryStore(
+            directory, catalog, 'SYNTHETIC', build_ids=builds
+        ).load()
+        elapsed = (time.perf_counter() - started) * 1000
+        assert changed.all_records() == store.all_records()
+        if current_contract:
+            assert calls[0] == prior
+        contexts.append(
+            {
+                'kind': 'unreferenced_id_change',
+                'load_ms': elapsed,
+                'full_validation_calls': calls[0] - prior,
+            }
+        )
+    if referenced:
+        for present in (False, True):
+            prior = calls[0]
+            changed = InventoryStore(
+                directory, catalog, 'SYNTHETIC', build_ids=ids if present else []
+            ).load()
+            observed_calls = calls[0] - prior
+            cached_group, _ = changed._generation(changed.path)
+            full_group, _ = changed._generation(changed.path, force_full=True)
+            assert cached_group == full_group
+            assert (
+                len(changed.records) == count if present else len(changed.deferred) == 1
+            )
+            assert observed_calls >= 1
+            contexts.append(
+                {
+                    'kind': 'reference_returns' if present else 'reference_missing',
+                    'full_validation_calls': observed_calls,
+                    'full_validation_equal': True,
+                }
+            )
+    assert before == page_hashes()
+
 print(
     json.dumps(
         {
             'count': count,
             'referenced': referenced,
             'load_ms': values,
+            'context_probes': contexts,
             'full_validation_equal': True,
             'pages_byte_equal': True,
         }

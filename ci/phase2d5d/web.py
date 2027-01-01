@@ -90,12 +90,11 @@ try:
             stable(page)
             assert page.evaluate('window.__nte_state().character_id') == state
             page.get_by_role('button', name='Neuer Vergleich', exact=True).click()
-            assert (
-                page.get_by_role(
-                    'button', name='Speichern und neu beginnen', exact=True
-                ).count()
-                == 1
+            save_button = page.get_by_role(
+                'button', name='Speichern und neu beginnen', exact=True
             )
+            save_button.wait_for(state='visible')
+            assert save_button.count() == 1
             page.get_by_role(
                 'button', name='Ohne Speichern neu beginnen', exact=True
             ).click()

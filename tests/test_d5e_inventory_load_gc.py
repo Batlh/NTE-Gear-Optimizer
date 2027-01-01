@@ -244,3 +244,12 @@ def test_unknown_policy_is_skipped_without_blocking_valid_data():
     with ValidatedLoadGC(api=api, policy=SimpleNamespace(mode='BASE')):
         pass
     assert api.calls == []
+
+
+def test_application_policy_stop_during_load_restores_without_new_freeze():
+    api = GC()
+    policy = GestureGCPolicy(lambda: False, api=api, clock=lambda: 0)
+    with ValidatedLoadGC(policy=policy, api=api) as scope:
+        policy.stop()
+    assert api.threshold == (700, 10, 10) and api.enabled and api.frozen == 0
+    assert not scope.promoted and 'freeze' not in api.calls

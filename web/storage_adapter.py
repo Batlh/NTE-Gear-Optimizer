@@ -158,6 +158,11 @@ class WebStorage:
         self.comparison_attempt = {
             'vm': S.snapshot(self.vm),
             'visible_result': deepcopy(self.vm.last_result),
+            'working_files': {
+                name: (self.directory / name).read_text(encoding='utf-8', newline='')
+                for name in ('comparisons.json', 'comparisons.json.bak')
+                if (self.directory / name).is_file()
+            },
             'metadata': {
                 name: deepcopy(getattr(self.comparisons, name))
                 for name in (
@@ -184,13 +189,14 @@ class WebStorage:
         # never written to a comparison file or exported as stored output.
         self.vm.last_result = attempt['visible_result']
         # MEMFS is speculative until the browser transaction completes. Restore
-        # its confirmed raw bytes as well as the named records, so a later read
-        # or retry cannot accidentally persist the failed command.
+        # the exact pre-command working bytes and named records. This includes
+        # an unsaved autosave draft after an earlier storage failure; IndexedDB
+        # remains at the separate confirmed baseline until a real ACK.
         for name in ('comparisons.json', 'comparisons.json.bak'):
             path = self.directory / name
-            if name in self.comparison_files:
+            if name in attempt['working_files']:
                 path.write_text(
-                    self.comparison_files[name], encoding='utf-8', newline=''
+                    attempt['working_files'][name], encoding='utf-8', newline=''
                 )
             elif path.exists():
                 path.unlink()

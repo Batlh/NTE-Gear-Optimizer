@@ -21,6 +21,7 @@ class ValidatedLoadGC:
         p = self.policy
         return p is None or (
             getattr(p, 'mode', None) == 'BASE'
+            and not getattr(p, 'closed', True)
             and getattr(p, 'requested', 'UNKNOWN') is None
             and not getattr(p, 'pause_owned', True)
             and not getattr(p, 'freeze_owned', True)

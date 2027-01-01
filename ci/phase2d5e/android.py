@@ -53,7 +53,7 @@ records = stock(catalog, 'B')
 
 
 def intent(*args):
-    ui.adb('shell', 'am', 'start', '-n', ACTIVITY, *args)
+    ui.adb('shell', 'am', 'start', '--activity-single-top', '-n', ACTIVITY, *args)
 
 
 def oracle(name):
@@ -91,7 +91,8 @@ def place_one(by_drag=False):
     choices = [
         (r, C.possible_places(plan, r['id'], r['native_shape_id']['value']))
         for r in records
-        if r['id'] not in {p['item_id'] for p in plan['placements']}
+        if r['record_type'] == 'MODULE'
+        and r['id'] not in {p['item_id'] for p in plan['placements']}
     ]
     choices = [(r, p) for r, p in choices if p]
     if not choices:
@@ -208,8 +209,43 @@ try:
         for a in catalog['Arks']
         if selection_warning(catalog['Arks'], a['ArkID'], expected)
     )
+    ui.choose('Ark', 'ARK_E8_Q')
+    labels('ark_without_level')
+    key = 'level:ark_level'
+    rect, s = ui.reach(lambda s: s['inputs'][key]['rect'], lambda s: s['page_scroll'])
+    ui.tap(rect, s)
+    wait(lambda s: s['inputs'][key]['focus'], 'Actual level editor focused')
+    ui.adb('shell', 'input', 'text', '80')
+    s = wait(lambda s: s['inputs'][key]['text'] == '80', 'Actual Android text80')
+    from nte_gear_optimizer_app.ark_values_display import ark_values
+
+    expected_text = ark_values(catalog, 'ARK_E8_Q', '80')
+    assert expected_text and any(x['text'] == expected_text for x in s['page_labels'])
+    labels('ark_level80')
+    ui.adb('shell', 'input', 'keyevent', '4')
     ui.choose('Ark', wanted)
-    labels('ark')
+    labels('mismatch')
+    counts = []
+    for i in range(20):
+        ui.choose('Charakter', None if i % 2 == 0 else 'AKANE')
+        s = ui.fresh()
+        counts.append(s['ark_values_bindings'])
+        labels('character_switch_' + str(i))
+    assert len(set(counts)) == 1, counts
+    ui.choose('Ark', None)
+    labels('remove_ark')
+    ui.choose('Charakter', None)
+    labels('remove_character')
+    for step in (1, 2, 3):
+        s = ui.fresh()
+        tap(s['next'], s, 'Next')
+        wait(lambda s: s['step'] == step, 'Actual step button')
+        labels('step_' + str(step))
+    for step in (2, 1, 0):
+        s = ui.fresh()
+        tap(s['back'], s, 'Previous')
+        wait(lambda s: s['step'] == step, 'Actual back button')
+        labels('back_' + str(step))
     settings()
     action('Inventar')
     wait(

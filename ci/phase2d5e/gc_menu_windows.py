@@ -93,7 +93,12 @@ def wrap(cls, name, section):
         finally:
             if ACTIVE is not None and ACTIVE.measuring:
                 ACTIVE.spans.append(
-                    {'section': section, 'start': started, 'end': time.perf_counter()}
+                    {
+                        'section': section,
+                        'start': started,
+                        'end': time.perf_counter(),
+                        'thread': threading.get_ident(),
+                    }
                 )
 
     setattr(cls, name, measured)
@@ -118,6 +123,7 @@ class Probe(Base):
         global ACTIVE
         ACTIVE = self
         self.spans = []
+        self.main_thread = threading.get_ident()
         self.release = None
         self.target = None
         gc.callbacks.append(gc_observed)
@@ -157,6 +163,42 @@ class Probe(Base):
         Window.bind(on_flip=self.flip)
         return result
 
+    def complete_menu(self):
+        popup, buttons = self.active_debug
+        if not popup.parent or not buttons:
+            return False
+        if not {'Konsole planen', 'Module', 'Arks', 'Kassetten'}.issubset(buttons):
+            return False
+        measured = []
+        for widget in popup.walk():
+            if not hasattr(widget, 'texture_size') or not getattr(widget, 'text', ''):
+                continue
+            ready = (
+                widget.opacity > 0
+                and widget.width > 0
+                and widget.height > 0
+                and min(widget.texture_size) > 0
+                and widget.texture is not None
+                and widget.texture.id > 0
+                and widget.get_root_window() is not None
+            )
+            if not ready:
+                return False
+            measured.append(
+                {
+                    'text': widget.text,
+                    'size': list(widget.size),
+                    'pos': list(widget.to_window(widget.x, widget.y)),
+                    'texture_size': list(widget.texture_size),
+                    'texture_id': widget.texture.id,
+                    'opacity': widget.opacity,
+                }
+            )
+        if not measured:
+            return False
+        self.ready_menu = measured
+        return True
+
     def flip(self, *_):
         if (
             self.measuring
@@ -164,6 +206,7 @@ class Probe(Base):
             and self.active_debug
             and 'Konsole planen' in self.active_debug[1]
             and any(s['section'] == 'menu' for s in self.spans)
+            and self.complete_menu()
         ):
             self.output = time.perf_counter()
 
@@ -188,6 +231,8 @@ class Probe(Base):
         assert len(loads) == 1
         assert self.release is not None
         self.measurement = {
+            'main_thread': self.main_thread,
+            'complete_menu_observations': self.ready_menu,
             'release_to_output_ms': (self.output - self.release) * 1000,
             'release': self.release,
             'output': self.output,

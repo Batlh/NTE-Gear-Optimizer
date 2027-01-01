@@ -399,6 +399,11 @@ def install_probe(app):
             'frame': [frame.left, frame.top, frame.right, frame.bottom],
             'header': {name: rect(w) for name, w in app.header_widgets.items()},
             'step': app.vm.step,
+            'ark_values_bindings': len(
+                app.ark_values_label.get_property_observers('texture_size')
+            )
+            if getattr(app, 'ark_values_label', None) is not None
+            else None,
             'page_labels': [
                 {
                     'text': w.text,

@@ -114,7 +114,7 @@ class InventoryMenu:
             started = perf_counter()
             try:
                 from functools import partial
-                from .inventory_load_gc import ValidatedLoadGC
+                from nte_gear_optimizer_app.inventory_load_gc import ValidatedLoadGC
 
                 store = InventoryStore(directory, catalog, version, build_ids=builds)
                 policy = getattr(getattr(self.app, 'debug', None), 'gc_policy', None)

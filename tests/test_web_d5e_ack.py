@@ -154,3 +154,22 @@ def test_other_named_mutations_cannot_leave_unconfirmed_phantom_names(
     assert pending['comparison_transaction'] is True
     s.reject_comparison(pending['token'])
     assert s.comparisons.records == before and s.raw_files() == durable
+
+
+def test_failed_named_command_preserves_already_unsaved_working_draft(tmp_path):
+    s = store(tmp_path)
+    s.hydrate({})
+    durable = {}
+    s.vm.choose_character('AKANE')
+    s.autosave(edited=True)
+    persist(s, durable)
+    s.vm.ark_level = '80'
+    s.autosave(edited=True)
+    state = S.snapshot(s.vm)
+    working = s.raw_files()
+    old_durable = deepcopy(durable)
+    s.operation({'op': 'store_named', 'name': 'Synthetic unsaved working draft'})
+    pending = s.stage()
+    s.reject_comparison(pending['token'])
+    assert S.snapshot(s.vm) == state and s.raw_files() == working
+    assert durable == old_durable and not s.comparisons.records

@@ -209,8 +209,9 @@ with ns['ns']['sync_playwright']() as pw:
                 elif case in (2, 3, 4):
                     result_before = None
                     if case == 3:
-                        for _ in range(3):
-                            rpc(page, op='next')
+                        for _ in range(3 - view(page)['step']):
+                            page.locator('#next').click()
+                            settle(page)
                         result_before = page.evaluate('window.__nte_state().result')
                         assert result_before is not None
                         before_state, before_db = view(page), database(page)

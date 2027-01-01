@@ -66,7 +66,9 @@ for count, reference in sorted(set((r['count'], r['referenced']) for r in rows))
             'referenced': reference,
             'paired_ratios': ratios,
             'median_ratio': statistics.median(ratios),
-            'speed_goal': 'PASS' if statistics.median(ratios) <= 0.7 else 'OPEN',
+            'speed_goal': 'PASS' if max(ratios) <= 0.7 else 'OPEN',
+            'round_status': ['PASS' if ratio <= 0.7 else 'OPEN' for ratio in ratios],
+            'strict_goal_rule': 'Every paired round <=0.70; median reported separately, no outliers removed',
             'functional': 'PASS',
         }
     )

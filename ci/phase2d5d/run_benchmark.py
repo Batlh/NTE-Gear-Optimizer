@@ -239,3 +239,52 @@ for position in (0, 350):
     encoding='utf-8',
     newline='\n',
 )
+
+# Same-runner UI pipeline, five alternating fresh processes per source.
+menu = []
+for round_index in range(5):
+    order = ['2D5C', 'CURRENT'] if round_index % 2 == 0 else ['CURRENT', '2D5C']
+    for label in order:
+        destination = OUT / f'menu_{label}_{round_index}'
+        subprocess.run(
+            [
+                sys.executable,
+                str(ROOT / 'ci/phase2d5d/menu_windows.py'),
+                str(roots[label]),
+                str(destination),
+            ],
+            cwd=roots[label],
+            env=dict(os.environ, KIVY_GL_BACKEND='angle_sdl2', KIVY_NO_ARGS='1'),
+            check=True,
+            timeout=180,
+        )
+        row = json.loads((destination / 'RESULT.json').read_bytes())
+        menu.append({'source': label, 'round': round_index, **row})
+        (OUT / 'MENU_PIPELINE_RAW.json').write_text(
+            json.dumps(menu, indent=2) + '\n', encoding='utf-8', newline='\n'
+        )
+menu_summary = []
+for field in ('load_ms', 'load_end_to_output_ms'):
+    ratios = []
+    for i in range(5):
+        pair = {r['source']: r['measurement'][field] for r in menu if r['round'] == i}
+        ratios.append(pair['CURRENT'] / pair['2D5C'])
+    menu_summary.append(
+        {
+            'section': field,
+            'paired_ratios': ratios,
+            'median_ratio': statistics.median(ratios),
+        }
+    )
+(OUT / 'MENU_PIPELINE_SUMMARY.json').write_text(
+    json.dumps(
+        {
+            'rows': menu_summary,
+            'source_scope': 'Same exact shared driver, hash-bound frozen 5c and current source, 2026 synthetic records, identical visible menu',
+        },
+        indent=2,
+    )
+    + '\n',
+    encoding='utf-8',
+    newline='\n',
+)

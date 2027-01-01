@@ -1,0 +1,139 @@
+"""Hosted real-pointer load-to-visible-menu probe, identical across old/current sources."""
+
+from pathlib import Path
+from copy import deepcopy
+import functools, json, os, sys, time, uuid
+
+assert os.environ.get('GITHUB_ACTIONS') == 'true' and sys.platform == 'win32'
+ROOT, OUT = map(Path, sys.argv[1:])
+OUT.mkdir(parents=True, exist_ok=False)
+sys.path[:0] = [str(ROOT / 'src'), str(ROOT / 'tools')]
+source = ROOT / 'ci/phase2d2/current_windows.py'
+sys.argv = [str(source), '411x860', '1']
+raw = source.read_text(encoding='utf-8').split('\napp = Probe()')[0]
+raw = raw.replace('build/d2_current_windows', (OUT / 'helper').as_posix())
+ns = {'__file__': str(source), '__name__': '_shared_load_menu'}
+exec(compile(raw, str(source), 'exec'), ns)
+Base = ns['Probe']
+Window = ns['Window']
+from nte_gear_optimizer_app.app import ComparisonApp
+from nte_gear_optimizer_app.inventory_store import InventoryStore
+from nte_gear_optimizer_app.inventory_canonical import seal
+from nte_gear_optimizer_app.inventory_menu import InventoryMenu
+from nte_gear_optimizer_app.settings_menu import SettingsMenu
+from nte_gear_optimizer_app.legacy_reference import load_extended_catalog
+
+ACTIVE = None
+
+
+def wrap(cls, name, section):
+    original = getattr(cls, name)
+
+    @functools.wraps(original)
+    def measured(self, *args, **kwargs):
+        started = time.perf_counter()
+        try:
+            return original(self, *args, **kwargs)
+        finally:
+            if ACTIVE is not None and ACTIVE.measuring:
+                ACTIVE.spans.append(
+                    {'section': section, 'start': started, 'end': time.perf_counter()}
+                )
+
+    setattr(cls, name, measured)
+
+
+for cls, name, section in [
+    (InventoryStore, 'load', 'load'),
+    (InventoryStore, 'different_stamp_count', 'different_stamp_count'),
+    (InventoryStore, 'newer_count', 'newer_count'),
+    (InventoryMenu, '_menu', 'menu'),
+    (SettingsMenu, 'popup', 'popup'),
+]:
+    wrap(cls, name, section)
+
+
+class Probe(Base):
+    @property
+    def user_data_dir(self):
+        return str(OUT / 'app_data')
+
+    def build(self):
+        global ACTIVE
+        ACTIVE = self
+        self.spans = []
+        self.measuring = False
+        self.output = None
+        catalog = load_extended_catalog()
+        records = json.loads(
+            (
+                ROOT
+                / 'tests/fixtures/inventory_2c2b/INVENTAR_TEST_2000_SYNTHETISCH.json'
+            ).read_bytes()
+        )['records']
+        for i in range(26):
+            row = deepcopy(records[i])
+            row['id'] = str(uuid.UUID(int=i + 1, version=4))
+            records.append(seal(row))
+        InventoryStore(self.user_data_dir, catalog, 'SYNTHETIC').commit(records=records)
+        result = ComparisonApp.build(self)
+        Window.bind(on_flip=self.flip)
+        return result
+
+    def flip(self, *_):
+        if (
+            self.measuring
+            and self.output is None
+            and self.active_debug
+            and 'Konsole planen' in self.active_debug[1]
+            and any(s['section'] == 'menu' for s in self.spans)
+        ):
+            self.output = time.perf_counter()
+
+    def scenarios(self):
+        yield 0.3
+        self.click(self.settings_button)
+        yield from self.wait(
+            lambda: self.active_debug and 'Inventar' in self.active_debug[1],
+            'Settings by real released OS click',
+        )
+        self.measuring = True
+        self.click(self.active_debug[1]['Inventar'])
+        yield from self.wait(
+            lambda: self.output is not None,
+            'First actual Window flip with inventory menu',
+            20,
+        )
+        self.measuring = False
+        assert len(self.inventory_menu.store.all_records()) == 2026
+        loads = [s for s in self.spans if s['section'] == 'load']
+        assert len(loads) == 1
+        self.measurement = {
+            'load_ms': (loads[0]['end'] - loads[0]['start']) * 1000,
+            'load_end_to_output_ms': (self.output - loads[0]['end']) * 1000,
+            'endpoint': 'First Window.on_flip with attached inventory modal and actual menu actions; not physical display time',
+            'spans': self.spans,
+        }
+        self.active_debug[0].export_to_png(str(OUT / 'visible_menu.png'))
+
+    def finish(self):
+        Window.unbind(on_flip=self.flip)
+        (OUT / 'RESULT.json').write_text(
+            json.dumps(
+                {
+                    'status': self.result['status'],
+                    'measurement': getattr(self, 'measurement', None),
+                    'failure': self.result.get('stacktrace'),
+                },
+                indent=2,
+            )
+            + '\n',
+            encoding='utf-8',
+            newline='\n',
+        )
+        super().finish()
+
+
+app = Probe()
+app.run()
+assert app.result['status'] == 'PASS', app.result

@@ -28,7 +28,7 @@ jobs:
           path: build/d5d_benchmark
 
   native-ui:
-    if: "!contains(github.event.head_commit.message, 'web-only') && !contains(github.event.head_commit.message, 'interaction-only') && !contains(github.event.head_commit.message, 'benchmark-only') && !contains(github.event.head_commit.message, 'observe-legacy-open') && !contains(github.event.head_commit.message, 'legacy-console-only')"
+    if: "!contains(github.event.head_commit.message, 'web-only') && !contains(github.event.head_commit.message, 'interaction-only') && !contains(github.event.head_commit.message, 'benchmark-only') && !contains(github.event.head_commit.message, 'observe-legacy-open') && !contains(github.event.head_commit.message, 'legacy-console-only') && !contains(github.event.head_commit.message, 'menu-only')"
     runs-on: windows-2025
     timeout-minutes: 90
     env:
@@ -58,7 +58,7 @@ jobs:
             build/d5c_long_lists
 
   storage-load:
-    if: "!contains(github.event.head_commit.message, 'native-only')"
+    if: "!contains(github.event.head_commit.message, 'native-only') && !contains(github.event.head_commit.message, 'menu-only')"
     runs-on: windows-2025
     timeout-minutes: 30
     steps:
@@ -76,7 +76,7 @@ jobs:
           path: build/d5d_load
 
   web-reset:
-    if: "!contains(github.event.head_commit.message, 'interaction-only') && !contains(github.event.head_commit.message, 'benchmark-only') && !contains(github.event.head_commit.message, 'observe-legacy-open') && !contains(github.event.head_commit.message, 'legacy-console-only') && !contains(github.event.head_commit.message, 'native-only')"
+    if: "!contains(github.event.head_commit.message, 'interaction-only') && !contains(github.event.head_commit.message, 'benchmark-only') && !contains(github.event.head_commit.message, 'observe-legacy-open') && !contains(github.event.head_commit.message, 'legacy-console-only') && !contains(github.event.head_commit.message, 'native-only') && !contains(github.event.head_commit.message, 'menu-only')"
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     env:
@@ -107,3 +107,22 @@ jobs:
             build/d5d_web
             build/web
             build/web_headers.txt
+
+  menu-smoke:
+    if: "contains(github.event.head_commit.message, 'menu-only')"
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.14.10'
+      - run: python -m pip install -r requirements-app.txt -r requirements-dev.txt
+      - run: python ci/phase2d5d/menu_smoke.py
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: d5d-menu-smoke-${{ github.run_attempt }}
+          path: build/d5d_menu_smoke

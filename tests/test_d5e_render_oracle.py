@@ -62,3 +62,11 @@ def test_wrong_or_missing_observed_geometry_is_not_accepted():
     assert signature(fresh) != signature(wrong)
     missing = board([], (8.0, 637.444, 77.356, 77.356), False)
     assert signature(fresh) != signature(missing)
+
+
+def test_cancelled_clear_is_not_a_completed_clear():
+    predicate = oracle_function('is_completed_clear')
+    assert predicate('RANDOM_205501_9_CLEAR')
+    assert not predicate('RANDOM_205501_14_CANCEL_CLEAR')
+    assert not predicate('RANDOM_205503_17_CANCEL_CLEAR')
+    assert not predicate('SAVE_FAILED_CLEAR')

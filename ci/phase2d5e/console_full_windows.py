@@ -36,6 +36,10 @@ from nte_gear_optimizer_app.game_names import select_language
 from nte_gear_optimizer_app.inventory_store import InventoryStore
 
 
+def is_completed_clear(case):
+    return case.startswith('RANDOM_') and case.split('_', 3)[-1] == 'CLEAR'
+
+
 def draw_reference(board):
     # Kivy's rectangle Line getters do not expose pending construction data.
     # Materialize only the fresh reference in an offscreen CI framebuffer.
@@ -203,7 +207,7 @@ class Probe(Base):
             + str(expected_summary['occupied'])
             + '/20 · Werte / Zurück'
         )
-        if case.startswith('RANDOM_') and case.endswith('_CLEAR'):
+        if is_completed_clear(case):
             expected_footer = 'Geleert · 0/20 · Werte / Zurück'
             if con.plan['placements']:
                 problems.append('clear_did_not_empty_plan')

@@ -19,10 +19,39 @@ class Probe(Base):
         yield from self.wait(
             lambda: self.active_debug and label in self.active_debug[1], label
         )
+        button = self.active_debug[1][label]
+        scroll = self.active_debug_scroll
+        if scroll is not None:
+
+            def visible():
+                sx, sy = scroll.to_window(*scroll.pos)
+                x, y = button.to_window(button.center_x, button.center_y)
+                return (
+                    sx + 2 < x < sx + scroll.width - 2
+                    and sy + 12 < y < sy + scroll.height - 12
+                )
+
+            for attempt in range(4):
+                if visible():
+                    break
+                sx, sy = scroll.to_window(*scroll.pos)
+                _, y = button.to_window(button.center_x, button.center_y)
+                low, high = sy + 0.2 * scroll.height, sy + 0.8 * scroll.height
+                start, end = (low, high) if y < sy + 12 else (high, low)
+                yield from self.drag(
+                    (sx + 0.8 * scroll.width, start), (sx + 0.8 * scroll.width, end)
+                )
+                yield from self.wait(
+                    lambda: not self.warmup_busy(),
+                    'Settings action scroll reaches actual stillstand',
+                )
+            assert visible(), (
+                'Action must be visibly reachable before one OS click',
+                label,
+            )
         sequence = max(
             (event.get('seq', 0) for event in self.debug.trace.events), default=0
         )
-        button = self.active_debug[1][label]
         self.click(button)
         yield from self.wait(
             lambda: any(
